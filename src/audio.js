@@ -1,5 +1,5 @@
 import {clamp} from './math.js';
-const music=['gate','garden','forge','tide'];
+const music=['gate','garden','forge','tide','spire'];
 function trackSource(name){
   const asset=document.getElementById('score-'+name);
   return asset?asset.textContent:'./'+name+'.mp3';
@@ -32,7 +32,7 @@ export class Sound {
   }
   setTrack(g,overlay){
     this.quiet=!!(g.modal||overlay);
-    const id=g.modal==='win'?'gate':g.room.goal==='boss'&&!g.clear?'warden':music[g.room.act];
+    const id=g.modal==='win'?'gate':g.room.goal==='boss'&&!g.clear&&g.room.act!==4?'warden':music[g.room.act];
     if(id!==this.desired){this.desired=id;this.sync();}
   }
   sync(){
@@ -99,6 +99,22 @@ export class Sound {
       noise(3120,490,amp*.461,.13);
     };
     switch(name){
+      // A rewind, the two seals and the ratchet have different envelopes.
+      // One cue covers the entire fan even when several blades turn at once.
+      case 'rewind':
+        noise(376,5873,.35,.387,0,.231,1.45);
+        for(const d of [0,.078,.181])tone(377,1419,.088*(1-3*d),.326,d);
+        noise(5665,1243,.261,.211,.248);break;
+      case 'ratchet':
+        for(const d of [0,.087,.215])noise(2203,728,.175,.081,d,.002,1.14);
+        tone(257,149,.093,.184,.217,'triangle');break;
+      case 'return':noise(7621,1241,.183,.285,0,.035);tone(687,335,.067,.224);break;
+      case 'lock':bell(141,.492,3.756);tone(106,42,.51,.574);noise(2612,332,.38,.298);break;
+      case 'moon':bell(618,.273,1.588);break;
+      case 'sun':bell(424,.281,1.833);break;
+      case 'unlatch':
+        noise(978,4795,.43,.411,0,.149);noise(2923,318,.52,.481,.204);
+        tone(181,44,.466,.517,.193);bell(336,.311,2.437);break;
       case 'answer':bell(389,.126,1.465);break;
       case 'bell':case 'win':bell(name==='win'?213:167,.723,4.724);tone(122,36,.61,.553);break;
       case 'start':case 'cleared':bell(311,.268,2.899);break;

@@ -7,7 +7,7 @@ import {el,tool,keycap,countTime} from './hud.js';
 import {vows,slots,statText,derive,itemStats,rarity,weapons,linkAction,uniques,smithCost,salvageValue,elements,perks,districts,equipIcon,stats} from '../game/catalog.js';
 import {needed,blessings,maxPotions,capacity} from '../game/run.js';
 import {enemies} from '../game/encounters.js';
-import {riverGifts} from '../game/catalog.js';
+import {skyGifts,riverGifts} from '../game/catalog.js';
 import {goals,curses,rewards,makeRoom,stageCount,crossingStage} from '../game/rooms.js';
 import {floorPlan} from './chart.js';
 export const btn=(action,label,mark='',style='',disabled=false)=>`<button class="button ${style}" data-act="${action}" ${disabled?'disabled':''}>${mark?icon(mark,20):''}<span>${label}</span></button>`;
@@ -175,7 +175,7 @@ function rescue(g){
     actionRow(btn('back','Вернуться','arrow','quiet')),'rescue-panel');
 }
 function crossing(){
-  return framed(title('Три голоса · Развилка','Огни под мостом','Город можно поднять. Но далеко внизу, где не осталось жилых крыш, мелькает фонарь. Кто-то всё ещё ждёт лодку.')+`
+  return framed(title('Три голоса · Развилка','Огни под мостом','Под мостом качается фонарь. Над горном замерли часы. Меднояр спасён. Куда понесёте последний звон?')+`
     <div class="choices crossing">
       <button class="choice" data-act="ending" style="--accent:#ffd38a">
         ${numbered(0)}${art('bell','#ffd38a')}<h3>Поднять город</h3>
@@ -185,8 +185,12 @@ function crossing(){
         ${numbered(1)}${art('boat','#a5ecff')}<h3>Спуститься к воде</h3>
         <p>Провести лодки через затонувший посад и одолеть Лоцмана.</p><small>Ещё четыре площадки · Новые дары</small>
       </button>
+      <button class="choice" data-act="ascend" style="--accent:#cdb8ff">
+        ${numbered(2)}${art('hourglass','#cdb8ff')}<h3>Подняться в башню</h3>
+        <p>Призвать своё эхо и запустить часы Полуночницы.</p><small>Ещё четыре площадки · Эхо на U</small>
+      </button>
     </div>
-    <p class="muted">Оба решения засчитают победу. Даже если вы падёте в посаде, город спасён.</p>
+    <p class="muted">Город спасён. Даже если вы падёте в посаде или башне, победа на мосту останется в Летописи.</p>
     ${actionRow(btn('back','Вернуться за добычей','arrow','quiet'))}`,'crossing-panel');
 }
 function learned(h){
@@ -224,7 +228,7 @@ function verdict(g){
 function routeMap(g) {
   const h=g.hero,boss=g.room.goal==='boss',act=g.routes[0].act;
   const map=g.routes.map((r,i)=>{
-    const gift=r.act===3?uniques[riverGifts[r.goal]]:null;
+    const gift=r.act===4?uniques[skyGifts[r.goal]]:r.act===3?uniques[riverGifts[r.goal]]:null;
     const curse=curses[r.curse],risk=r.curse!=='none';
     return `<button data-act="route:${i}" class="choice path ${risk?'risk':''}">
       ${numbered(i)}${floorPlan(makeRoom(r),i)}
@@ -232,17 +236,19 @@ function routeMap(g) {
       <small>${goals[r.goal].label} · ${r.stage+1}/${stageCount(r.stage)}</small>
       <h3>${r.title}</h3><p>${goals[r.goal].text}</p>
       ${risk?'<div class="oath">'+curse.label+' · '+curse.text+'</div>':''}
-      <div class="prizes">${r.rewards.map(k=>k==='river'?'<span class="river-prize">'+icon(gift.icon,19)+gift.name+'</span><small>'+gift.text+'</small>':'<span>'+icon(rewards[k].icon,17)+rewards[k].text+'</span>').join('')}</div></button>`;
+      <div class="prizes">${r.rewards.map(k=>k==='river'||k==='spire'?'<span class="river-prize">'+icon(gift.icon,19)+gift.name+'</span><small>'+gift.text+'</small>':'<span>'+icon(rewards[k].icon,17)+rewards[k].text+'</span>').join('')}</div></button>`;
   }).join('');
   const district=districts[act];
-  const subtitle=act===3?(boss?district.opening:g.routes.length===1?'Во время девятого вала встаньте в круг у лодки. Спасённые лодки дают залп по Лоцману с вашим большим звоном.':'Две пристани, два дара. Каждый можно унести в новый поход через Летопись.'):boss?districts[g.room.act].ending+' '+district.opening:g.stage===0?district.opening:
+  const subtitle=act===4?(boss?'В башне нажмите U, чтобы призвать эхо. Оно повторит ваш путь, удары и заклинания за последние четыре секунды.':
+    g.routes.length===1?'Когда остановятся часы, встаньте в голубую луну и нажмите U. Бегите к золотому солнцу, пока эхо идёт по вашим следам. Солнце защитит от удара.':
+    'Вещи башни можно запомнить в Летописи. Призванное клавишей U эхо тоже ловит звёзды.'):act===3?(boss?district.opening:g.routes.length===1?'Во время девятого вала встаньте в круг у лодки. Спасённые лодки дают залп по Лоцману с вашим большим звоном.':'Две пристани, два дара. Каждый можно унести в новый поход через Летопись.'):boss?districts[g.room.act].ending+' '+district.opening:g.stage===0?district.opening:
     g.routes.length===1?'За этими воротами вас ждёт '+enemies[district.boss].name+'.':'Оба пути ведут к смотрителю. Светлая метка показывает, где вы появитесь.';
-  return framed(title(district.name+' · Глава '+roman[act],act===3?(boss?'В затонувший посад':g.routes.length===1?'Последний причал':'Куда править?'):boss?'Возвращён '+(g.room.act?'второй':'первый')+' голос':g.routes.length===1?'Врата смотрителя':'Куда дальше?',subtitle)+`
+  return framed(title(district.name+' · Глава '+roman[Math.min(act,3)],act===4?(boss?'К замершим часам':g.routes.length===1?'Бьёт полночь':'Выше крыш'):act===3?(boss?'В затонувший посад':g.routes.length===1?'Последний причал':'Куда править?'):boss?'Возвращён '+(g.room.act?'второй':'первый')+' голос':g.routes.length===1?'Врата смотрителя':'Куда дальше?',subtitle)+`
     <div class="progress-map">${Array.from({length:stageCount(g.routes[0].stage)},(_,i)=>'<i class="'+(i<=g.stage?'done ':'')+(i&&i%4===0?'watcher ':'')+'" title="'+(i+1)+'"></i>').join('')}</div>
     ${g.trial?.status==='ready'?'<div class="rescue-offer">'+btn('rescue','Вылазка • Освободить спутника','rook','minor')+'<span>Необязательно · '+g.trial.duration+' с</span></div>':''}
-    ${invitation(g)||act!==3&&g.routes.length===2?`<div class="pledge">
+    ${invitation(g)||act<3&&g.routes.length===2?`<div class="pledge">
       ${invitation(g)?btn('court','Палата масок '+keycap('O'),'helm','minor audition'):''}
-      ${act!==3&&g.routes.length===2?btn('pledge',g.pledged?'Проба огнём включена':'Проба огнём',g.pledged?'check':'forge',g.pledged?'minor burning':'minor')+'<span>Ещё два мастера · 1 эмаль и реликвия или именная вещь</span>':'<span>Последний вызов в этом районе · по желанию</span>'}
+      ${act<3&&g.routes.length===2?btn('pledge',g.pledged?'Проба огнём включена':'Проба огнём',g.pledged?'check':'forge',g.pledged?'minor burning':'minor')+'<span>Ещё два мастера · 1 эмаль и реликвия или именная вещь</span>':'<span>Последний вызов в этом районе · по желанию</span>'}
     </div>`:''}
     <div class="choices routes">${map}</div>
     <div class="map-tools">${gold(h.gold)} ${smithLink(h)} ${btn('bag','Снаряжение '+keycap('I'),'bag','minor')}${shop(g)}</div>
@@ -280,6 +286,7 @@ function guide(a) {
        ${cue('Пробел','Рывок с неуязвимостью, 2 заряда')}
        ${cue('Q','Навык выбранной стихии')}
        ${cue('E','Большой звон при полном заряде')}
+       ${cue('U','Эхо пути в Башне Полуночи')}
        ${cue('R','Глоток живой крови')}
        ${cue('F','Взять предмет или действовать рядом')}
        ${cue('I|Tab','Снаряжение или план площадки')}
@@ -298,6 +305,8 @@ function guide(a) {
        <h4>Палата масок</h4><p>После выбора стихии на карте пути нажмите O. В каждом из первых трёх районов можно вызвать одного мастера. Победите за 42 с, чтобы освоить его приём. Повторная победа повышает ранг. На половине здоровья мастер ставит защиту на четыре секунды. Точный рывок ломает её, восстанавливает приём и сокращает ожидание Q на 3 с. Увидеть свои приёмы можно в снаряжении. После поединка здоровье, глотки, мана и звон вернутся к прежним значениям.</p>
        <h4>Спутники</h4><p>В каждом из первых трёх районов на карте пути и на площадке появится клетка. Выберите, кого спасать. Подберите два золотых ключа и успейте назад до конца отсчёта. Рывок рвёт сеть ловчего. Повторный выбор того же спутника повышает его ранг. Между боями Y меняет спутника.</p>
        <h4>Мастерская</h4><p>N открывает клейма после боя. Клеймо на доспехе и на оружии в руках дают особый эффект. Смена оружия меняет и пару. Проба огнём на карте добавит двух мастеров и награду за победу.</p>
+       <h4>Башня Полуночи</h4><p>После третьего голоса можно взойти на башню. U раз в 12 с призывает эхо, повторяющее последние 4 с ваших движений, ударов, Q и E. Удары эха слабее ваших. Стрелка бьёт по красной полосе. Близнецы связаны нитью, победите второго за 9 с. Звёзды можно ловить самому или послать за ними эхо.</p>
+       <h4>Две печати</h4><p>На вершине часы дважды замрут. Пройдите по голубой луне, нажмите U и бегите в золотое солнце. Когда эхо повторит ваш путь через луну, вы вернёте городу минуту и оглушите Полуночницу. Даже одно солнце убережёт от удара. При каждой остановке U готово снова.</p>
        <h4>Затонувший посад</h4><p>После третьего голоса вас ждёт выбор. Внизу держитесь у маяков, пока они не зажгутся. Лодка плывёт, пока вы в круге её света. От водоворотов уходите рывком. Следите за бирюзовыми стрелками на краю экрана.</p>
        <h4>Девятый вал</h4><p>Две лодки попадают в бурю по очереди. К концу отсчёта войдите в круг у лодки. Рывок и звон спасут вас, но не лодку. Спасённые лодки сами обстреливают врагов и по сигналу E бьют по Лоцману.</p>
        <h4>Звон и добыча</h4><p>Бейте врагов, чтобы наполнить золотую шкалу. Большой звон прерывает атаки и отражает снаряды. Настоящий колокол можно ударить оружием или клавишей F.</p>
@@ -343,32 +352,51 @@ function character(a){
     (p.wins>0?btn('chronicle',p.memory?'Память · '+uniques[p.memory]?.name:'Выбрать память','manual','minor'):'')+'</div>'+
     actionRow(btn('play','Вступить в бой','play','primary')),'select-panel');
 }
+function medalList(p){
+  if(!p.medals)return '';
+  const paths=['city','river','spire'];
+  const rows=Object.entries(vows).map(([id,v])=>{
+    const ranks=paths.map(k=>p.medals[id]?.[k]);
+    return '<div><b>'+v.name+'</b>'+ranks.map(n=>n==null?'<span>—</span>':'<strong>'+(n?'+'+n:'◆')+'</strong>').join('')+'</div>';
+  });
+  return '<details class="medals"><summary>Победы классов · Высший Излом</summary>'+
+    '<div><b>С 2.0</b><span>Город</span><span>Посад</span><span>Башня</span></div>'+rows.join('')+'</details>';
+}
 function chronicle(a){
   const p=a.profile;
-  const total=Object.keys(uniques).length;
+  const all=Object.values(uniques),filter=a.shelf||'all';
+  const district=id=>Object.values(skyGifts).includes(id)?'spire':Object.values(riverGifts).includes(id)?'river':'city';
+  const shown=all.filter(({id})=>filter==='all'||(filter==='found'?p.found.includes(id):district(id)===filter));
+  const labels={all:'Все',found:'Найденные',city:'Город',river:'Посад',spire:'Башня'};
+  const tabs=Object.entries(labels).map(([id,name])=>'<button data-act="shelf:'+id+'" aria-pressed="'+(filter===id)+'" '+(id==='found'&&!p.found.length?'disabled':'')+'>'+name+'</button>').join('');
   return framed(title('Летопись','Память города')+`
     <div class="summary"><div><strong>${p.wins}</strong>Побед</div><div><strong>${p.voices} / 3</strong>Голосов</div><div><strong>${p.maxKills}</strong>Рекорд убийств</div><div><strong>${p.best?countTime(p.best):'—'}</strong>Лучшее время</div></div>
     ${p.returns?'<p class="river-record">Спасений посада · '+p.returns+' &nbsp; Лучший поход · '+countTime(p.bestReturn)+' &nbsp; Лодок · '+p.boats+' / 2</p>':''}
     ${maskKeys.some(k=>p.masks?.[k])?'<div class="mask-record">Высшие ранги '+maskKeys.map(id=>'<span style="color:'+masks[id].hex+'">'+icon(masks[id].icon,16)+masks[id].name+' '+(roman[p.masks[id]-1]||'—')+'</span>').join('')+'</div>':''}
-    <h4>Именные вещи · ${p.found.length} из ${total}</h4>
-    <div class="legend">${Object.values(uniques).map(u=>{
+    ${p.summits?'<p class="sky-record">Восхождений · '+p.summits+' &nbsp; Лучший поход · '+countTime(p.bestSummit)+' &nbsp; Минут возвращено · '+p.saved+' / 2</p>':''}
+    ${medalList(p)}
+    <h4>Именные вещи · ${p.found.length} из ${all.length}<span class="shelf" role="group" aria-label="Отбор именных вещей">${tabs}</span></h4>
+    <div class="legend">${shown.map(u=>{
       const seen=p.found.includes(u.id);
       const active=p.memory===u.id;
       return '<button data-act="memory:'+u.id+'" '+(!seen||!p.wins?'disabled':'')+' aria-pressed="'+active+'" class="'+(seen?active?'chosen':'':'unknown')+'">'+icon(seen?active?'check':u.icon:'seal',22)+'<span><b>'+(seen?u.name:'Неизвестно')+'</b><small>'+(seen?u.text:slots[u.slot].name)+'</small></span></button>';
     }).join('')}</div>
-    <p class="muted">${p.wins?'Выберите один открытый дар для новых походов. Повторное нажатие снимает выбор. Такая же вещь не удваивает дар.':'Собирайте именные вещи. После первой победы один из их даров можно взять в новый поход.'}</p>
+    <p class="muted">${p.wins?(p.memory?'<b>Память · '+uniques[p.memory].name+'</b>':'Выберите дар для нового похода.')+' Повторное нажатие снимает выбор. Такая же вещь не удваивает дар.':'Собирайте именные вещи. После первой победы один из их даров можно взять в новый поход.'}</p>
     `+actionRow(btn('export','Сохранить в файл','manual','minor'),btn('import','Загрузить файл','bag','minor'),back()),'book');
 }
 function end(g,winner) {
-  const h=g.hero,river=g.stage>crossingStage;
+  const h=g.hero,river=g.stage>crossingStage,sky=g.sky;
   const stories=['Туман поднялся. На пристани горят фонари, но обе лодки унесло в море.',
     'Из тумана выходит лодка. На берег сходят последние звонари. На воде качается ещё один пустой фонарь.',
     districts[3].ending];
   const boats=g.tide?.convoy.length||0;
-  const line=winner?(river?stories[boats]+' Спасено лодок • '+boats+' из 2.':districts[2].ending):river?'Город поднят, но лодки остались внизу. Победа на мосту сохранена.':'Последняя площадка — '+g.room.title+'. Город запомнит возвращённые голоса.';
-  return framed((winner?'<div class="dawn-mark">'+sigil+'</div>':'')+title(winner?river?'Четвёртая глава • Эпилог':'Три голоса • Эпилог':river?'Три голоса • Победа':'Летопись прервана',winner?river?'Вода отступает':'Над Меднояром рассвет':river?'Утрачен последний причал':'Звон угас',line)+`
+  const minute=['Полуночница роняет ключ. Часы снова идут. Только на крыше башни до самого рассвета бродят две потерянные тени.',
+    'Над башней взмыл золотой стриж. На лестнице звонарь разминулся с собственной тенью. Внизу кто-то подхватил его песню.',districts[4].ending];
+  const line=sky?(winner?minute[sky.saved]+' Возвращено минут • '+sky.saved+' из 2.':'Башня по-прежнему спит. Внизу зажигаются окна. Победа на мосту сохранена.'):winner?(river?stories[boats]+' Спасено лодок • '+boats+' из 2.':districts[2].ending):river?'Город поднят, но лодки остались внизу. Победа на мосту сохранена.':'Последняя площадка — '+g.room.title+'. Город запомнит возвращённые голоса.';
+  return framed((winner?'<div class="dawn-mark">'+sigil+'</div>':'')+title(winner?river?'Четвёртая глава • Эпилог':'Три голоса • Эпилог':river?'Три голоса • Победа':'Летопись прервана',winner?sky?['После полуночи','Минута в подарок','Город встречает утро'][sky.saved]:river?'Вода отступает':'Над Меднояром рассвет':sky?'Часы замерли':river?'Утрачен последний причал':'Звон угас',line)+`
     <div class="summary"><div><strong>${countTime(g.time)}</strong>В бою</div><div><strong>${h.kills}</strong>Побеждено</div><div><strong>${h.level}</strong>Уровень</div><div><strong>${h.bosses} / ${river?4:3}</strong>${river?'Смотрителей':'Голосов'}</div></div>
     ${h.vow==='mage'||h.linked||h.evades?'<p class="muted">'+[h.vow==='mage'?'Звёзды '+h.starCount+' · Сверхновые '+h.novaCount:'',h.linked?'Связки '+h.linked:'',h.evades?'Ответы '+h.answers+' из '+h.evades:''].filter(Boolean).join(' &nbsp; · &nbsp; ')+'</p>':''}
+    ${h.reprises?'<p class="sky-record">Эхо · '+h.reprises+' &nbsp; Повторено ударов и чар · '+h.replayed+'</p>':''}
     ${h.companion?'<p class="muted">Спутник • '+familiars[h.companion].name+' · ранг '+h.friends[h.companion]+' · Спасено '+h.rescues+'</p>':''}
     ${h.duels.length?'<p class="muted">Поединки · '+h.duels.filter(d=>d.won).length+' / '+h.duels.length+' &nbsp; Срабатывания масок · '+h.rites+'</p>':''}
     ${h.inscriptions||h.ordeals?'<p class="muted">Клейма · '+h.inscriptions+' &nbsp; Срабатывания пар · '+h.chords+' &nbsp; Пробы огнём · '+h.ordeals+'</p>':''}

@@ -1,6 +1,7 @@
 import {TAU,angle,clamp,dist,shift} from '../math.js';
 import {elements} from './catalog.js';
 import {clearSight,safePoint} from './rooms.js';
+import {midnightFloor} from './spire.js';
 import {strike} from './ai.js';
 
 export const colorOf=g=>elements[g.hero.element]?.color||0xffbd62;
@@ -92,7 +93,7 @@ function shatter(g,e){
   }
 }
 export function damage(g,e,mult,opts={}) {
-  if(!e||e.dead||e.born>.286||e.champion&&g.duel?.guard)return 0;
+  if(!e||e.dead||e.born>.286||e.champion&&g.duel?.guard||e.type==='midnight'&&g.sky?.lock)return 0;
   const h=g.hero,s=g.stats,traits=s.traits,p=h.perks;
   const {magic,passive=false,crit=false,third=false,tech=false,push=0,origin=h}=opts;
   const marked=e.chill>0, frozen=e.freeze>0, burning=e.fire>0;
@@ -132,6 +133,10 @@ export function damage(g,e,mult,opts={}) {
   let amount=Math.round(Math.max(1,raw*g.random.range(.937,1.063)));
   if(e.champion&&g.duel?.round===0){
     amount=Math.min(amount,e.hp-Math.ceil(e.maxHp*.5));
+    if(amount<=0)return 0;
+  }
+  if(e.type==='midnight'&&e.phase<2){
+    amount=Math.min(amount,e.hp-midnightFloor(e));
     if(amount<=0)return 0;
   }
   e.hp-=amount;e.flash=.136;
@@ -180,6 +185,14 @@ export function hurt(g,amount,source,enemy) {
     const m=(h.perks.thorn||0)*.65+s.thorns/s.damage;
     for(const q of g.foes)if(dist(h,q)<3.13)damage(g,q,m,{passive:true});
     g.fx('burst',h,.281,{size:3.13,color:0xeca363});
+  }
+  if(s.traits.mirrorplate&&h.shardCd<=0){
+    h.shardCd=9;
+    shield(g,s.maxHp*.12);
+    const a=source?angle(h,source):h.facing;
+    for(let j=0;j<8;j++)g.shoot(h,a+TAU*j/8,13.911,1.074,0x8bedff,{
+      life:.831,r:.245,shape:'arrow',pierce:true,answer:true,magic:h.element});
+    g.fx('burst',h,.451,{size:1.87,color:0x8bedff,count:15});
   }
   if(s.traits.thunder){chain(g,h,4,.766);gain(g,8);}
   if(h.hp<=0&&s.traits.mercy&&h.mercy<=0){
@@ -252,12 +265,24 @@ export function pulseFields(g,dt) {
     }
   }
   g.fields=g.fields.filter(f=>f.left>0);
-  for(let i=g.marks.length-1;i>=0;i--){
-    const m=g.marks[i];m.left-=dt;
+  // A hit can kill a twin and replace marks with a list without its tether.
+  // Walk the original references backwards. Never tick a replacement twice
+  // or resolve a warning that was canceled by an earlier hit this frame.
+  const pending=g.marks;
+  for(let cursor=pending.length-1;cursor>=0;cursor--){
+    const m=pending[cursor],i=g.marks===pending?cursor:g.marks.indexOf(m);
+    if(i<0)continue;
+    m.left-=dt;
     if(m.owner&&!g.foes.some(e=>e.id===m.owner&&!e.dead)){g.marks.splice(i,1);continue;}
     if(m.left>0)continue;
     g.marks.splice(i,1);
-    if(m.friendly==='coal'){
+    if(m.friendly==='pendulum'||m.friendly==='falling'){
+      const axe=m.friendly==='pendulum',color=axe?0xffc671:0x86ecff;
+      g.fx('burst',m,.518,{size:m.r,count:15,color,meteor:!axe});
+      if(axe)g.fx('slash',m,.38,{a:0,side:1,size:m.r,arc:Math.PI,color});
+      for(const q of g.foes)if(!q.dead&&dist(q,m)<q.r+m.r)damage(g,q,axe?2.731:.735,{magic:g.hero.element,passive:true});
+      if(axe)g.emit('smash');
+    }else if(m.friendly==='coal'){
       g.fx('burst',m,.416,{size:m.r,count:16,color:0xff7125});
       for(const e of g.foes)if(!e.dead&&dist(e,m)<m.r+e.r){
         ignite(e,2);damage(g,e,1.12+.25*m.rank,{magic:'ember',passive:true});

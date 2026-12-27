@@ -43,7 +43,7 @@ class App {
     this.home();
     if(!this.storage)this.toast('Хранилище недоступно • сохраняйте поход в файл через Esc',6000);
     else if(this.migrated)this.toast('Перенесена летопись из 1.'+(this.migrated-1)+' • старые данные сохранены',4400);
-    window.addEventListener('resize',()=>{if(!this.contextLost)this.stage.resize();this.ui.resize();});
+    window.addEventListener('resize',()=>this.queueResize());
     window.addEventListener('blur',()=>this.unfocus());
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)this.unfocus();
@@ -56,7 +56,7 @@ class App {
       this.toast('Графический контекст потерян. Ждём восстановления…',12000);
     });
     el('field').addEventListener('webglcontextrestored',()=>{
-      this.contextLost=false;this.stage.resize();this.lastPaint=0;
+      this.contextLost=false;this.queueResize();
       this.toast('Графика восстановлена');
     });
     el('ui').addEventListener('click',e=>{
@@ -118,19 +118,26 @@ class App {
     const url=URL.createObjectURL(blob);
     const link=document.createElement('a');
     link.href=url;link.download='Mednoyar-'+new Date().toISOString().slice(0,10)+'.json';
-    link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+    link.hidden=true;document.body.append(link);
+    link.click();setTimeout(()=>{link.remove();URL.revokeObjectURL(url);},5000);
   }
   importRun(){
     if(this.run.started)return;
-    const input=document.createElement('input');
-    input.type='file';input.accept='.json,application/json';
+    // Native pickers in embedded browsers need a connected file input.
+    // A new selection may be the very same file after cancelling the preview.
+    const input=el('journey-file');input.value='';this.pending=null;
     input.onchange=async()=>{
       try{
-        const file=input.files?.[0];if(!file||this.run.started)return;
+        const file=input.files?.[0];input.value='';
+        if(!file||this.run.started||this.overlay!=='chronicle')return;
         if(file.size>1600000)throw new Error();
-        this.pending=unpack(await file.text());
-        if(!this.run.started)this.panel('transfer');
-      }catch{this.pending=null;this.panel('badfile');}
+        const next=unpack(await file.text());
+        if(this.run.started||this.overlay!=='chronicle')return;
+        this.pending=next;this.panel('transfer');
+      }catch{
+        this.pending=null;
+        if(!this.run.started&&this.overlay==='chronicle')this.panel('badfile');
+      }
     };
     input.click();
   }
@@ -270,7 +277,7 @@ class App {
       if(mode==='engrave')this.back();else this.openForge();
     }else if(digit!==null&&(digit<3||mode==='loot')){
       const g=this.run;
-      const action={court:'duel:'+maskKeys[digit],crossing:['ending','descend'][digit],rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
+      const action={court:'duel:'+maskKeys[digit],crossing:['ending','descend','ascend'][digit],rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
       if(action)this.handle(action);
     }else if(code==='KeyI'||code==='KeyB'){
       if(mode==='bag')this.back();else if(mode==='map'||mode==='pause')this.openBag();
@@ -292,7 +299,11 @@ class App {
       case 'adopt':this.acceptImport();return;
       case 'back':this.back();return;
       case 'audio':this.toggleSound();return;
-      case 'pause':case 'settings':case 'help':case 'character':case 'chronicle':case 'restart':
+      case 'chronicle':this.shelf='all';this.panel(name);return;
+      case 'shelf':
+        if(this.overlay!=='chronicle'||!['all','found','city','river','spire'].includes(arg))return;
+        this.shelf=arg;this.redraw();return;
+      case 'pause':case 'settings':case 'help':case 'character':case 'restart':
         this.panel(name);return;
       case 'fullscreen':
         try{
@@ -321,7 +332,7 @@ class App {
         if(arg==='audio'){this.toggleSound();return;}
         s[arg]=!s[arg];
         if(arg==='numbers')g.numbers=s.numbers;
-        if(arg==='quality'){this.stage.quality=Number(s.quality);if(!this.contextLost)this.stage.resize();}
+        if(arg==='quality'){this.stage.quality=Number(s.quality);this.queueResize();}
         this.write(prefs,JSON.stringify(s));break;
       case 'zoom':this.setZoom(s.zoom+(arg==='out'?-.0625:.0625));break;
       case 'select':this.focusItem=arg;break;
@@ -350,6 +361,7 @@ class App {
       case 'pet':cyclePet(g);break;
       case 'ending':g.cross(false);break;
       case 'descend':g.cross(true);break;
+      case 'ascend':g.cross('spire');break;
       case 'route':g.travel(Number(arg));break;
       case 'talent':g.chooseTalent(arg);break;
       case 'reroll':g.rerollChoices();break;
@@ -366,6 +378,9 @@ class App {
       default:return;
     }
     this.events();this.redraw();this.save();
+    if(name==='memory'&&this.overlay==='chronicle'&&Object.hasOwn(uniques,arg)){
+      document.querySelector('[data-act="memory:'+arg+'"]')?.scrollIntoView({block:'nearest'});
+    }
   }
   events(){
     const g=this.run;
@@ -379,8 +394,17 @@ class App {
     if(save)this.save();
     if(this.shown!==(this.overlay||g.modal))this.redraw();
   }
+  queueResize(){
+    // Resizing a canvas clears it. Keep the current image until we can draw
+    // both layers in one frame, including on the slower title and pause loops.
+    this.resizePending=true;
+  }
   frame(now){
     if(this.contextLost){this.prev=now;requestAnimationFrame(this.frame);return;}
+    if(this.resizePending){
+      this.stage.resize();this.ui.resize();
+      this.resizePending=false;this.lastPaint=0;
+    }
     const dt=clamp((now-this.prev)*.001,0,.092);
     this.prev=now;
     const g=this.run;

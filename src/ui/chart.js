@@ -1,8 +1,9 @@
+import {echoPose} from '../game/echo.js';
 import {DX,DZ,RX,RZ,TAU,TILT} from '../math.js';
 import {rarity,districts} from '../game/catalog.js';
 
-const colors={light:'#65efff',ebb:'#9995e5',cage:'#85ebce',key:'#fff17a',you:'#aff6ff',enemy:'#ff7a66',chief:'#ffad5c',anchor:'#d59dfa',shrine:'#fb87ae',gate:'#ffd779',item:'#c8def2'};
-const legend={light:'Свет',ebb:'Водоворот',cage:'Клетка',key:'Ключ',you:'Вы',enemy:'Враг',chief:'Вожак',anchor:'Якорь',shrine:'Алтарь',gate:'Врата',item:'Вещь'};
+const colors={echo:'#75f8ef',moon:'#81ecfe',sun:'#ffcc6d',star:'#9affe9',light:'#65efff',ebb:'#9995e5',cage:'#85ebce',key:'#fff17a',you:'#aff6ff',enemy:'#ff7a66',chief:'#ffad5c',anchor:'#d59dfa',shrine:'#fb87ae',gate:'#ffd779',item:'#c8def2'};
+const legend={echo:'Эхо',moon:'Луна',sun:'Солнце',star:'Звезда',light:'Свет',ebb:'Водоворот',cage:'Клетка',key:'Ключ',you:'Вы',enemy:'Враг',chief:'Вожак',anchor:'Якорь',shrine:'Алтарь',gate:'Врата',item:'Вещь'};
 
 // Fit the full projected floor, including the far corners of a narrow hall.
 export function chartBounds(room,width,height){
@@ -68,7 +69,7 @@ export function drawChart(ctx,g,w,h){
     ctx.lineWidth=1.49/scale;ctx.strokeStyle=stroke;
     ctx.strokeRect(r.left+padding,r.back+padding,rw-2*padding,rh-2*padding);
   }
-  if(r.bell||r.goal==='boss'){
+  if(r.bell||r.goal==='hands'||r.goal==='boss'){
     ctx.lineWidth=.077;
     for(const rad of [r.radius-.32,r.radius]){
       ctx.beginPath();ctx.arc(r.centre.x,r.centre.z,rad,0,TAU);
@@ -99,6 +100,12 @@ export function drawChart(ctx,g,w,h){
     entries.add('cage');diamond(...pos(g.trial),9*k,colors.cage);
     if(g.trial.keys.length)entries.add('key');
     for(const key of g.trial.keys)circle(...pos(key),6.32*k,colors.key);
+  }
+  if(g.tape?.actor){entries.add('echo');circle(...pos(echoPose(g.tape.actor)),6*k,colors.echo);}
+  if(g.sky&&!g.clear){
+    const {star,lock}=g.sky;
+    if(star){entries.add('star');diamond(...pos(star),10*k,colors.star);}
+    if(lock)for(const id of ['moon','sun']){entries.add(id);circle(...pos(lock[id]),9*k,colors[id]);}
   }
   if(g.tide&&!g.clear){
     const points=g.tide.lanterns.filter(p=>p.charge<1);
@@ -164,7 +171,7 @@ export function floorPlan(r,index) {
       return '<path transform="translate('+x+' '+y+')" fill="#d37b78" d="M0-6 3-2 0 2 -3-2Z"/>';
     return '<path d="M'+fixed(x-k)+' '+y+'v-'+fixed(up)+'h'+fixed(2*k)+'v'+fixed(up)+'q-'+fixed(k)+' '+fixed(.98*k)+' -'+fixed(k*2)+' 0" fill="#231c21" stroke-width=".64"/>'+ring(x,fixed(y-up),k,'fill="#674931" stroke-width=".75"');
   };
-  const medallion=r.bell||r.goal==='boss'?ring(ox,oz,r.radius*scale,'stroke-width="1.2"')+ring(ox,oz,(r.radius-.47)*scale,'stroke-dasharray="2 3"'):'';
+  const medallion=r.bell||r.goal==='hands'||r.goal==='boss'?ring(ox,oz,r.radius*scale,'stroke-width="1.2"')+ring(ox,oz,(r.radius-.47)*scale,'stroke-dasharray="2 3"'):'';
   const desc=districts[r.act].name+' · '+r.title;
   return '<svg class="sketch" viewBox="0 0 266 110" role="img" aria-label="План площадки '+desc+'" xmlns="http://www.w3.org/2000/svg">'+
     '<defs><linearGradient id="floor'+index+'" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".17"/><stop offset="1" stop-color="currentColor" stop-opacity=".03"/></linearGradient></defs>'+

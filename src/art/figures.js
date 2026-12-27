@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {celestial,visor,bodyClock,spindle,addClockwork,poseClockwork,swallow,fly} from './clockwork.js';
 import {maskKeys} from '../game/masks.js';
 import {masksOfOffice,animalMask,courtTrain,maskArm} from './masquerade.js';
 import {dance} from './dance.js';
@@ -243,6 +244,7 @@ function cloak(m,cloth,trim,length=1.25) {
 export function figure(type,material,style={}) {
   if(['rook','moth','newt','keyShape','cage'].includes(type))return familiarModel(type,material,part);
   if(['skiff','litLamp','darkLamp'].includes(type))return harborModel(type,material,part);
+  if(type==='swift')return swallow(material,part);
   if(type==='lamprey')return lamprey(material,part);
   if(type==='brute'||type==='stag')return brute(type,material,style);
   if(type==='hound'||type==='spore'||type==='anchor')return wild(type,material);
@@ -328,6 +330,7 @@ export function pose(r,f,t) {
   const {x,z,facing}=f;
   root.position.set(x,0,z);
   root.rotation.y=facing;
+  if(r.type==='swift')return fly(r,f,t);
   if(r.eel)return poseEel(r,f,t);
   if(r.beast)return poseBeast(r,f,t);
   if(r.wild)return poseWild(r,f,t);
@@ -607,8 +610,8 @@ function hammer(m,p,boss){
 function foeHumanoid(type,material){
   const root=new T.Group(),body=new T.Group(),torso=new T.Group();
   root.add(body);body.add(torso);
-  const mask=masksOfOffice[type],p=mask||maritime[type]||kits[type],queen=type==='matron',smith=type==='founder';
-  const robe=type==='owl'||type==='mourner'||queen||type==='witch'||type==='censer',heavy=type==='boar'||type==='pilot'||smith||type==='keeper';
+  const mask=masksOfOffice[type],p=mask||celestial[type]||maritime[type]||kits[type],queen=type==='matron',smith=type==='founder';
+  const robe=type==='midnight'||type==='astrologer'||type==='owl'||type==='mourner'||queen||type==='witch'||type==='censer',heavy=type==='armiger'||type==='boar'||type==='pilot'||smith||type==='keeper';
   const add=(parent,id,fn,...at)=>part(parent,material,type+id,fn,...at);
   torso.position.y=robe?1.08:.884;
   add(torso,'coat',m=>{
@@ -623,6 +626,7 @@ function foeHumanoid(type,material){
     }
     if(robe)mantle(m,p,queen);
     else soldier(m,p);
+    if(celestial[type])bodyClock(m,p,type);
     if(mask)courtTrain(m,p,type);
     if(heavy){
       for(let j=0;j<3;j++){
@@ -642,7 +646,8 @@ function foeHumanoid(type,material){
     }
   });
   const head=add(torso,'skull',m=>{
-    if(mask)animalMask(m,p,type);
+    if(celestial[type])visor(m,p,type);
+    else if(mask)animalMask(m,p,type);
     else if(type!=='pilot'){
       if(heavy)foundryHelm(m,p,smith);
       else wraithHead(m,p,queen,type!=='husk'&&type!=='boatman');
@@ -656,7 +661,8 @@ function foeHumanoid(type,material){
     arms.push(add(torso,'arm'+s,m=>{gauntlet(m,p,s,false);gauntlet(m,p,s,true);},s*(heavy?.411:.322),.386,0));
   }
   const weapon=add(arms[0],'item',m=>{
-    if(mask)maskArm(m,p,type,crossbow);
+    if(celestial[type])spindle(m,p,type);
+    else if(mask)maskArm(m,p,type,crossbow);
     else if(maritime[type])riverWeapon(m,p,type);
     else if(heavy)hammer(m,p,smith);
     else if(robe)hangingStaff(m,p,queen);
@@ -664,7 +670,9 @@ function foeHumanoid(type,material){
     else if(type==='bow')crossbow(m,p.metal,p.edge);
     else sword(m,0x9b867d,p.edge,.936);
   },-.126,-.462,.341);
-  return {root,body,torso,head,arms,legs,weapon,wheel,robe,heavy,type,cohort:true};
+  const rig={root,body,torso,head,arms,legs,weapon,wheel,robe,heavy,type,cohort:true};
+  if(celestial[type])addClockwork(rig,p,add);
+  return rig;
 }
 function poseCohort(r,f,t){
   const {body,torso,arms,legs,head,weapon,robe,heavy,type}=r;
@@ -680,7 +688,8 @@ function poseCohort(r,f,t){
     if(!robe)legs[i].rotation.set(-.078+s*(.164+.591*gait),.208*s,.087*s+.174*hit*s);
     arms[i].rotation.set(-.102+s*.34*gait,.251*s,.106*s+s*breath);
   }
-  if(r.wheel){
+  if(celestial[type])poseClockwork(r,f,t);
+  else if(r.wheel){
     r.wheel.rotation.z=t*.239+1.849*windup+.657*hit;
     arms[0].rotation.x-=windup*.853+hit*.381;
     arms[0].rotation.z-=windup*.651;
@@ -773,4 +782,3 @@ function poseWild(r,f,t){
     legs[i].rotation.x=sign*(step*f.speed*.679+.378*spring+.367*f.windup)+.072;
   }
 }
-

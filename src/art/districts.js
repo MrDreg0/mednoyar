@@ -3,6 +3,7 @@
 import {Batch,tone,tint,WOOD,LEAF,IRON,BRASS,CLOTH,STONE,GLOW,COAL,WATER,MOLTEN} from './mesh.js';
 import {brass,copper,darkGold,bark,ironDark,gold,black,ash} from './palette.js';
 import {TAU,clamp} from '../math.js';
+import {observatory} from './observatory.js';
 import {harbor} from './harbor.js';
 import {chain} from './carving.js';
 
@@ -133,6 +134,7 @@ function castings(m,room,theme,scene) {
   }
 }
 export function districtWorks(m,room,theme,scene){
+  if(room.act===4)observatory(m,room,theme,scene);
   if(room.act===3)harbor(m,room,theme,scene);
   if(room.act===1)rill(m,room,theme,scene);
   if(room.act===2)castings(m,room,theme,scene);

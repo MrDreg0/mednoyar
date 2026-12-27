@@ -1,3 +1,4 @@
+import {eraseTape} from './echo.js';
 import {dist,angle,shift,TAU,rng} from '../math.js';
 import {spawn} from './encounters.js';
 import {safePoint} from './rooms.js';
@@ -13,6 +14,7 @@ export function enterCourt(g){
   g.modal='court';g.saveSoon();return true;
 }
 function fresh(g){
+  eraseTape(g);
   const h=g.hero;
   Object.assign(h,newMarks(),{attack:null,attackCd:0,techCd:0,reserveCd:0,comboTime:0,
     linkWindow:0,switchCd:0,comboReady:0,spellCd:0,invul:0,shield:0,shieldTime:0,echo:0,

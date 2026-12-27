@@ -5,7 +5,8 @@ export const districts=[
   {name:'Каменный дозор',hue:'#edb56b',boss:'stag',opening:'Внизу под мостом спят тысячи людей. Пока медные цепи держат город, есть время вернуть трём колоколам их голоса.',ending:'Из расколотых рогов вырывается низкий гул. Впервые за долгие годы снизу отвечает вода.'},
   {name:'Висячие сады',hue:'#65decf',boss:'matron',opening:'После потопа сады подняли над облаками. Корни обвили второй колокол так тесно, что его голос слышит только вода.',ending:'Вода уходит вниз по пустым лестницам. В небе загорается последняя плавильная печь.'},
   {name:'Горны рассвета',hue:'#ff9160',boss:'founder',opening:'Литейщик переплавляет колокола в якоря. Ещё один удар молота — и весь Меднояр опустится на дно.',ending:'Три голоса сплетаются в один. Под мостами вспыхивают окна. Город просыпается, и вместе с ним просыпаются те, кто давно считал себя потерянным.'},
-  {name:'Затонувший посад',hue:'#94dcff',boss:'pilot',opening:'Под первым мостом бьётся о камень пустая лодка. Кто-то зажёг на ней фонарь. Старый посад всё ещё ждёт переправы.',ending:'Из-под воды медленно выходят крыши. На пристани одна за другой загораются лампы. Под первым мостом больше нет пустых лодок.'}
+  {name:'Затонувший посад',hue:'#94dcff',boss:'pilot',opening:'Под первым мостом бьётся о камень пустая лодка. Кто-то зажёг на ней фонарь. Старый посад всё ещё ждёт переправы.',ending:'Из-под воды медленно выходят крыши. На пристани одна за другой загораются лампы. Под первым мостом больше нет пустых лодок.'},
+  {name:'Башня Полуночи',hue:'#c3b5ff',boss:'midnight',opening:'Над горном застыла минута, когда город ушёл под воду. На циферблате всё ещё бьются тени тех, кто пытался его спасти.',ending:'Две тени стали золотыми стрижами. С первым взмахом крыльев пошли часы на башне. Со вторым ответили все часы Меднояра.'}
 ];
 export const elements={
   ember:{name:'Искра',skill:'Звездопад',icon:'ember',color:0xff861c,hex:'#ffa559',
@@ -51,6 +52,7 @@ const makeStats=[
 ];
 export const stats=Object.fromEntries(makeStats.map(([key,name,unit,base,growth])=>[key,{name,unit,base,growth}]));
 export const statText=(key,v)=> (v>0?'+':'')+v+stats[key].unit+' '+stats[key].name.toLowerCase();
+export const skyGifts={hands:'pendulum',twins:'mirrorplate',comets:'falling',boss:'key'};
 export const riverGifts={lights:'wick',ferry:'sail',brine:'gaff',boss:'wheel'};
 const uniqueList=[
   ['pyre','Уголь святого','weapon','Приём оставляет под врагами горящие угли.','ember'],
@@ -68,6 +70,10 @@ const uniqueList=[
   ['wick','Свеча перевозчика','chest','Навык стихии оставляет у ног целебную росу. Оставайтесь в ней ради трёх волн лечения и щита.','lamp'],
   ['sail','Попутный ветер','boots','Особый приём возвращает заряд рывка и ускоряет бег на 24% на 3 с.','boat'],
   ['gaff','Багор с отмели','weapon','Каждый третий удар притягивает до трёх врагов и ранит их. Багор не сдвигает великанов.','gaff'],
+  ['pendulum','Маятник полудня','weapon','После приёма через секунду над целью опустится топор маятника. Поражает врагов в круге.','hourglass'],
+  ['mirrorplate','Звёздная броня','chest','Каждые 9 с при получении удара выпускает восемь сквозных осколков и даёт щит на 12% здоровья.','shield'],
+  ['falling','Сапоги звездолова','boots','Попав по врагу рывком, обрушьте на него три звезды. Один раз за рывок.','star'],
+  ['key','Ключ Полуночи','charm','U призывает эхо последних четырёх секунд в любом районе. В самой башне эхо на треть сильнее.','hourglass'],
   ['wheel','Штурвал лоцмана','charm','Большой звон на 7 с призывает два блуждающих огня. Они вращаются вокруг вас и жгут врагов.','helm']
 ];
 export const uniques=Object.fromEntries(uniqueList.map(([id,name,slot,text,icon])=>[id,{id,name,slot,text,icon}]));
@@ -100,7 +106,7 @@ export function rollItem(random,id,level,options={}){
   const points=(base.amount+(level-1)*base.growth)*random.range(.92,1.1);
   item.rolls.push([base.base,Math.round(points*rarity[tier].base)]);
   if(tier===3) {
-    const u=options.unique?uniques[options.unique]:random.pick(Object.values(uniques).filter(x=>x.slot===slot&&!Object.values(riverGifts).includes(x.id)));
+    const u=options.unique?uniques[options.unique]:random.pick(Object.values(uniques).filter(x=>x.slot===slot&&!Object.values(riverGifts).includes(x.id)&&!Object.values(skyGifts).includes(x.id)));
     item.unique=u.id;
     item.name=u.name;
   } else item.name=random.pick(named[gear||slot])+(tier>0?' '+random.pick(suffix):'');

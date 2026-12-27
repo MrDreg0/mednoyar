@@ -1,6 +1,7 @@
 import {angle,dist,TAU,shift,wrap,clamp} from '../math.js';
 import {duelingCall} from './court.js';
 import {intercept} from './answer.js';
+import {stopClock,midnightCall,spireCall} from './spire.js';
 import {shelter} from './river.js';
 import {enemies,spawn,wave} from './encounters.js';
 import {clearSight,constrain,free,safePoint} from './rooms.js';
@@ -26,6 +27,7 @@ function startBossAction(g,e,d) {
   const phase=e.phase,h=g.hero;
   const point={x:h.x,z:h.z};
   const n=e.cycle++;
+  if(e.type==='midnight')return midnightCall(g,e,d,n,prophecy);
   if(e.type==='pilot'){
     const action=['tow','locks','sweep','wheel','wake','surge','locks'][n%7];
     if(action==='tow'){
@@ -115,6 +117,7 @@ function startBossAction(g,e,d) {
 function startAction(g,e,d) {
   if(e.champion)return duelingCall(g,e,d,prophecy);
   if(e.boss)return startBossAction(g,e,d);
+  if(['armiger','astrologer','swift'].includes(e.type))return spireCall(g,e,d,prophecy);
   if(e.type==='boatman'){
     if(d>2.655)prophecy(e,'lane',e,1.152,{width:.685,r:8.2,style:'steel',hook:true,hit:e.hit*.784,recovery:1.476});
     else prophecy(e,'cone',e,.791,{arc:1.139,r:3.16,style:'steel',recovery:1.317});
@@ -164,7 +167,7 @@ export function strike(g,t,e) {
     const count=t.count||1;
     for(let j=0;j<count;j++){
       const angle=t.a+(count===1?0:(j/(count-1)-.5)*t.arc*2);
-      g.shoot(t,angle,t.velocity,t.hit,col,{enemy:true,shape:t.shot==='bolt'?'arrow':'orb',life:2.46,r:t.shot==='bolt'?.154:.207});
+      g.shoot(t,angle,t.velocity,t.hit,col,{enemy:true,shape:t.shot==='bolt'?'arrow':t.reverse?'sickle':'orb',life:2.46,...(t.reverse?{reverse:1.176}:{}),r:t.shot==='bolt'?.154:.207});
     }
     g.emit('shot');
   }else if(t.charge&&e){
@@ -241,6 +244,7 @@ export function brain(g,e,dt){
   const h=g.hero;
   const d=dist(e,h);
   e.speed=0;
+  if(g.sky?.lock||e.type==='midnight'&&stopClock(g,e))return;
   if(e.champion&&g.duel?.guard||e.born>0||e.stun>0||e.freeze>0&&!e.boss&&!e.champion||e.dead)return;
   if(e.dormant){
     if(e.hp===e.maxHp&&d>7.763&&g.roomTime<14)return;
@@ -250,7 +254,7 @@ export function brain(g,e,dt){
   dt*=pace;
   if(e.charge){advanceCharge(g,e,dt);return;}
   if(e.boss){
-    if(!e.cast?.skiff&&e.phase<2&&e.hp<e.maxHp*(e.phase===0?.689:.346)){
+    if(e.type!=='midnight'&&!e.cast?.skiff&&e.phase<2&&e.hp<e.maxHp*(e.phase===0?.689:.346)){
       e.phase++;e.frenzy=1.391;e.cast=null;e.cool=1.46;
       if(e.type==='pilot'){
         // Each change of watch puts one skiff in danger. Once the flood
@@ -326,4 +330,3 @@ export function brain(g,e,dt){
   e.x+=Math.sin(direction)*speed*dt;e.z+=Math.cos(direction)*speed*dt;
   constrain(g.room,e,e.r);
 }
-

@@ -422,7 +422,8 @@ export function buildWalls(m,room,theme,scene) {
   const width=R-L,depth=F-B,x=(R+L)*.5,z=(B+F)*.5;
   parapet(m,x,F+.057,0,width+.73,theme,scene,0);
   parapet(m,L-.083,z,-Math.PI*.5,depth+.63,theme,scene,1);
-  if(room.opening){
+  if(room.act===4)skyRail(m,L,R,B,theme,scene);
+  else if(room.opening){
     const join=L+5.14;
     colonnade(m,(L+join)*.5,B,0,join-L+.4,theme,scene,0);
     skyRail(m,join,R,B,theme,scene);
@@ -486,4 +487,3 @@ export function skyline(m,room,theme) {
     });
   }
 }
-

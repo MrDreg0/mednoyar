@@ -43,6 +43,6 @@ export function gild(g,slot){
   h.enamel-=2;item.boost=3;g.statRefresh(true);g.emit('forge');g.saveSoon();return true;
 }
 export function pledge(g){
-  if(g.modal!=='map'||!g.clear||g.routes.length!==2||g.routes[0].act===3)return false;
+  if(g.modal!=='map'||!g.clear||g.routes.length!==2||g.routes[0].act>=3)return false;
   g.pledged=!g.pledged;g.saveSoon();return true;
 }

@@ -1,8 +1,27 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 1.9 · Astra-based · Created with Astra Persistent
+Version 2.0 · Astra-based · Created with Astra Persistent
 
 The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
 No installation, server or internet connection is required after download.
+
+THE MIDNIGHT SPIRE
+
+At the third bell, press G and choose 3. The tower grants an echo to any
+hero. Press U to replay your last four seconds of movement, attacks,
+weapon techniques, Q and E at reduced strength. It recharges in 12 seconds.
+
+Avoid the clock hand, cut the twins' tether and catch falling stars.
+Your echo can catch a star while you fight elsewhere. On the roof, watch
+out for returning blades. Time stops twice. Step onto the blue moon,
+press U and run to the gold sun. The echo follows your path to the moon.
+Both seals together stun the boss, restore K and Q and return a minute.
+The sun alone protects you. Each stop recharges U and both dashes.
+Press H at the end to watch the clock turn to dawn. Each saved minute
+sets one of the two shadows free as a golden swift.
+
+After winning, pick Ключ Полуночи in Летопись to bring the echo to the
+first bell of a new run. The Chronicle also tracks each hero's best
+Fracture for the city, the river and the tower starting in 2.0.
 
 THE COURT OF MASKS
 
@@ -86,11 +105,11 @@ the cage before time runs out. Dodge to break free from a net.
 The rook marks targets, the moth heals and the salamander burns groups.
 Switch between fights with Y or rescue the same species to raise its rank.
 
-TWO ENDINGS
+THREE PATHS AT THE THIRD BELL
 
 After defeating the Blind Founder, open the gate with G. Choose 1 to bring
-the city back or 2 to keep going for four battles in the Drowned Quarter.
-Your victory at the bridge is safe even if you fall during the crossing.
+the city back, 2 to descend to the Drowned Quarter or 3 to climb the tower.
+Both extra paths add four battles. Your bridge victory is safe on either.
 
 Light three lamps by standing near them. Stay inside the moving ferry's
 circle to escort it. Roll clear of whirlpools before they erupt.
@@ -110,11 +129,13 @@ the browser and address. Moving an offline file may hide its previous saves.
 If upgrading from 1.0, keep a backup of the original HTML. Use the same
 path, name and browser profile to copy progress into a new versioned slot.
 From 1.1 on, export a save with Летопись → Сохранить в файл. Import with
-Летопись → Загрузить файл. Export an existing active run before replacing it.
+Летопись → Загрузить файл. Back up an active run before replacing it.
+A local HTML file and a website use separate storage. Use the same transfer
+when moving from one to the other. Completed runs stay complete.
 
-A run saved at the old final gate can take either path in 1.9. If the game
+A save at the old final gate has all three options in 2.0. If the game
 reports that storage is unavailable, export a file before closing the tab.
 
 Defeat the first three guardians to unlock more starting vows. After a victory,
-use the Chronicle to carry a discovered item gift into your next run.
+use the Chronicle to choose one of 20 named item gifts for your next run.
 Enter 848131773 on the character screen to try a reproducible world seed.

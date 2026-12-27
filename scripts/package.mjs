@@ -22,7 +22,7 @@ const sources=['package.json','package-lock.json','.gitignore','README.md','LICE
   ...await tree('docs/screenshots',/\.png$/),
   ...await tree('src',/\.(js|html|css)$/),...await tree('scripts',/\.mjs$/),...await tree('tests',/\.mjs$/),
   'docs/STYLE.md','docs/TESTING.md','docs/QUICKSTART.txt',
-  'assets/gate.mp3','assets/garden.mp3','assets/forge.mp3','assets/warden.mp3','assets/tide.mp3'];
+  'assets/gate.mp3','assets/garden.mp3','assets/forge.mp3','assets/warden.mp3','assets/tide.mp3','assets/spire.mp3'];
 const name=releaseName+'-source.zip';
 await writeFile('release/'+name,await portableZip('.',sources));
 execFileSync('unzip',['-tq','release/'+name]);

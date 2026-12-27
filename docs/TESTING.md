@@ -7,14 +7,24 @@ npm ci
 npm run release
 npm run check:release
 npm test
-npm run test:balance
+npm run test:balance -- --extended
+npm run test:expeditions -- --extended
 npm run test:schools -- --extended
+npm run test:ascent -- --extended
 npm run test:samples
 ```
 
-The release check compares the web archive with the contents of `dist/`, verifies license texts and checks the five local tracks, eight font subsets and game code in the offline file. To verify downloaded assets on macOS, place the files in the same folder as `SHA256SUMS.txt` and run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding. The packager fixes ZIP entry timestamps and permissions on temporary copies. With the same source tree, installed dependencies and ZIP tool, a clean build should reproduce the downloaded HTML and both ZIP files. Run `npm run package` after `npm run release`, then compare the new checksum file with the original. Different toolchains may produce different compression.
+The release check compares the web archive with the contents of `dist/`, verifies license texts and checks the six local tracks, eight font subsets and game code in the offline file. To verify downloaded assets on macOS, place the files in the same folder as `SHA256SUMS.txt` and run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding. The packager fixes ZIP entry timestamps and permissions on temporary copies. With the same source tree, installed dependencies and ZIP tool, a clean build should reproduce the downloaded HTML and both ZIP files. Run `npm run package` after `npm run release`, then compare the new checksum file with the original. Different toolchains may produce different compression.
 
-The Node tests cover world generation, reachability, combat, equipment, saving, resurrection and complete runs. The balance script exercises a range of starting conditions and difficulty settings. It separately reports summons, star damage events and supernovas for each element. The default suite simulates 90 journeys to the third bell and 45 attempts at the fourth district. Two river profiles differ only in whether they use rolls after the third gate. The other three bring companions and stamps, with one taking every smith's trial and two entering Fracture V and X. The driver reacts every simulation tick, so the results do not estimate human completion rates.
+The Node tests cover world generation, reachability, combat, equipment, saving, resurrection and complete runs. The balance script exercises a range of starting conditions and difficulty settings. It separately reports summons, star damage events and supernovas for each element. The default suite simulates 90 journeys to the third bell and 45 attempts at the fourth district. Two river profiles differ only in whether they use rolls after the third gate. The other three bring companions and stamps, with one taking every smith's trial and two entering Fracture V and X. Add `-- --extended` for 75 more journeys. All fifteen class and element combinations attempt the spire without an echo, with an echo, on Fracture V, on Fracture X, and on Fracture X with the Midnight Key. Compare the last two to measure the effect of the Key. The driver reacts every simulation tick, so the results do not estimate human completion rates.
+
+### Mixed campaigns
+
+`npm run test:expeditions` plays 24 complete campaigns. Add `-- --extended` for 240. The driver varies the world, class, element, route, companions, training, stamps, memory, dodging, echo usage and Fracture. A defeat counts as a completed game. A timeout, a missing guardian or a non-finite hero state fails the check. The default sequence is 314159. Replay any one case with `SWEEP_SEED=314159 CASE_NO=12 npm run test:expeditions`. Change the sequence to try a different set of worlds.
+
+### The Midnight Spire
+
+`npm run test:ascent` visits all eight paths across the roof. Add `-- --extended` to run every path as every hero. The driver alternates the four new memories, a run without a gift, each element and several difficulties. One fifth of the runs deliberately ignore U and rely on the sun. The script round-trips the active recording, contact cursor, clocks, twins and both stops through the save reader.
 
 ### Schools
 
@@ -27,6 +37,9 @@ On macOS the test runner defaults to the bundled Playwright WebKit engine in a d
 ```sh
 npx playwright install webkit
 export CURRENT=webkit
+npm run test:midnight
+npm run test:spire
+npm run test:journey -- --proof --mage --rescue --court --inscribe --spire --compact
 npm run test:court -- --standalone
 npm run test:journey -- --proof --mage --court --rescue --inscribe --compact
 npm run test:answer
@@ -39,8 +52,10 @@ npm run test:defeat -- --standalone
 npm run test:perf -- --standalone
 npm run test:mage -- --standalone
 npm run test:workshop
+npm run test:resize
 npm run test:edges -- --standalone
 npm run test:edges -- --standalone --tour --all-sizes
+npm run test:edges -- --standalone --tour --all-sizes --spire
 npm run test:tide
 npm run test:endings
 npm run test:quota
@@ -56,6 +71,8 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 
 | Script | Coverage |
 | --- | --- |
+| `test:midnight` | Import checkpoints through the Chronicle with diagnostics disabled. Check the third path, clickable U, HUD, rejected files, seven save round trips, a moon imprint that resolves after a reload, all 20 gifts and 15 class records. |
+| `test:spire` | Import a simulated journey at the third bell. Fight through the dial, twins, stars and all three phases of the keeper. Return both minutes, choose the Key and call an echo in the first battle of a new run. |
 | `test:court` | Import a cleared belfry through the Chronicle. Check the route map and Court on four viewports, fight each master and activate all three techniques in the next encounter. Export and reimport a guarded duel in progress. |
 | `test:answer` | Dodge the opening hammer by timing a real Space press with each of the five classes. Reload one pending seal, use all four weapon replies and cast each elemental skill in a fight. Add `-- --spells` for the three elemental scenes alone. |
 | `test:night` | Sample the final image at the belfry, gate, garden, forge, river, flood and dawn. Check the two weather and brightness options, menu bounds at three sizes and settings after reload. Add `-- --compare /path/to/1.6/Mednoyar.html` to compare the opening against 1.6. |
@@ -67,6 +84,7 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 | `test:perf` | Frame intervals on both quality settings |
 | `test:mage` | Select the Stargazer, summon, resume with the star still active, use the keyboard and target a vortex by mouse |
 | `test:workshop` | Obtain the starting gear, preview and apply stamps at three viewport sizes, opt into a trial and resume mid-fight |
+| `test:resize` | Check 36 frames immediately after a viewport change on the title screen, in photo mode and in combat |
 | `test:edges` | Walk to all four corners at maximum zoom, sample visible pixels at three aspect ratios and return to the bell |
 | `test:tide` | Import six late checkpoints in a fresh browser, continue each, export a file, reject a corrupt copy and resume. Check the fork, map and full Chronicle at four sizes. |
 | `test:endings` | Play the same flood three ways. Save both boats, miss the second or fall at the pier. Check the epilogue, the original city win and the river records after reload. |
@@ -80,23 +98,39 @@ Add `--from /path/to/earlier/Mednoyar.html` to the standalone transfer command t
 The optional `test:samples` arguments are local source directories. The script imports the combat driver in each directory, so use only trusted source archives. It samples the run whenever a panel changes and at intervals during combat, checks migration with the current loader and attempts a tick. The result includes one generated save per version just before the third gate. Only these synthetic fixtures and temporary profiles are needed. Add `--extended` to test four seeds per starting weapon, including assisted play and Fractures IV and X. This also covers a ten-digit world seed, alternate routes and elemental builds.
 
 ```sh
-npm run test:samples -- ../source-1.0 ../source-1.1 ../source-1.2 ../source-1.3 ../source-1.4 ../source-1.5 .
+npm run test:samples -- ../source-1.0 ../source-1.1 ../source-1.2 ../source-1.3 ../source-1.4 ../source-1.5 ../source-1.6 ../source-1.7 ../source-1.8 ../source-1.9 .
 npm run test:transfer -- --standalone --fresh --from ../1.0/Mednoyar.html --at-gate output/checkpoints/v1.0.json
 ```
 
-With `--at-gate` the older build first loads and saves its own fixture in the temporary profile. After checking the migration, the test uses the keyboard to choose the river at the old final gate and verifies that the Chronicle recorded one city win. Match the fixture version to the older HTML.
+With `--at-gate` the older build first loads and saves its own fixture in the temporary profile. After checking the migration, the test uses the keyboard to choose the river at the old final gate and verifies that the Chronicle recorded one city win. Add `--spire` to try the tower from the same gate. Match the fixture version to the older HTML.
 
 ### Campaign and camera coverage
 
 The usual `--proof` route starts from a new character. Use `--river` for the full 17-encounter campaign, all 12 guardian phases, the separate city and river records, and a fresh run using the Pilot’s Wheel. Set `RIVER=111` to choose all three cursed crossings. The default is `000`. For a shorter river check, `--from-gate` imports a simulated run at the third bell and plays the last four encounters in the browser.
 
-The regular `test:edges` plays the opening battle in the browser. With `--tour`, the script imports 17 cleared-room checkpoints from one legal simulation through the Chronicle. Each route uses keyboard input at maximum zoom. It inspects the final frame with the HUD hidden. `--all-sizes` tests every corner at all three aspect ratios, plus a return to the interior, for 221 samples. `FIRST_ROOM` and `LAST_ROOM` are inclusive and zero-based.
+Use `--spire` in place of `--river` to ascend. Set `SPIRE=111` for the three cursed doors or `000` for the other set. `MINUTES=0` skips the echo and steps into the sun twice. `MINUTES=1` uses both plates on the first stop. `MINUTES=2` tries both stops. Each checks the corresponding epilogue. Combine `--court --rescue --inscribe` to include duels, companions and the smiths. `test:spire` starts from an imported gate. The longer `test:journey` command above begins at character selection.
+
+A full spire proof run also checks that the sunrise is visible after a resize and the epilogue buttons fit at four resolutions from 1024×576 to 1440×900. To check the camera during a single uninterrupted campaign, add `--corners` to the journey command. The driver walks to all four corners after each victory and leaves the zoom at its maximum for the following fights. Use `FIRST_ROOM=13` for just the last chapter.
+
+```sh
+SPIRE=111 MINUTES=0 npm run test:journey -- --proof --spire --compact --corners
+MINUTES=2 npm run test:journey -- --proof --mage --rescue --court --inscribe --spire --compact
+```
+
+To test one recovered minute on the static build, start `npm start` in another terminal. This route uses a reserve weapon and fights the same master in each district. The driver checks that rank III is recorded and the Midnight Key works in the next run. Set `URL` if your preview uses a different address.
+
+```sh
+DPR=1 W=1280 H=720 MINUTES=1 GEAR=sword ELEMENT=ember SCHOOLS=kite,kite,kite SPIRE=010 \
+  npm run test:journey -- --web --proof --relay --court --spire --compact
+```
+
+The regular `test:edges` plays the opening battle in the browser. With `--tour`, the script imports 17 cleared-room checkpoints from one legal simulation through the Chronicle. Each route uses keyboard input at maximum zoom. It inspects the final frame with the HUD hidden. `--all-sizes` tests every corner at all three aspect ratios, plus a return to the interior, for 221 samples. A separate `--spire` tour covers the four tower rooms and adds 52 samples. `FIRST_ROOM` and `LAST_ROOM` are inclusive and zero-based.
 
 ### Recovery and WebKit
 
 `npm run test:quota` simulates a failed browser write to each save slot in turn, then loads a damaged record. It verifies that the old slots survive and the current journey can still be exported, imported and played when storage becomes available. The test changes the storage implementation only for one page in its disposable browser profile.
 
-`npm run test:recovery` simulates two evictions of the current game canvas through the optional WebGL context loss extension. It checks that the game pauses, restores its scene, renders across five viewport changes, resumes and saves. It never resets the system graphics device.
+`npm run test:recovery` simulates two evictions of the current game canvas through the optional WebGL context loss extension. It checks that the game pauses, restores its scene, renders across five viewport changes, resumes and saves. It never resets the system graphics device. Pass `-- --fresh` to run the same check at the first bell without a checkpoint.
 
 For an independent WebKit smoke check, run `npm run test:webkit`. The script uses a temporary Playwright WebKit profile. It disables the game's sound, music and effects before launch, blocks HTTP and HTTPS requests, checks a fresh Stargazer run, exports it, resumes two imported river encounters and restores the original download. This check is independent of the user's Safari profile.
 
@@ -106,6 +140,6 @@ For the web build, run `npm start` and execute `npm run test:smoke -- --web` or 
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The smoke, layout, transfer, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Add `--court` to fight a different master at the start of each district. Set `SCHOOLS=kite,kite,kite` for a specialist run. Timing, drops and the final build vary between runs.
+The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The smoke, layout, transfer, midnight, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Add `--court` to fight a different master at the start of each district. Set `SCHOOLS=kite,kite,kite` for a specialist run. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

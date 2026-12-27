@@ -61,8 +61,8 @@ export function checkpoints(){
 }
 
 // A compositor capture includes the actual output of the full-screen pass.
-export async function sampleFrame(p){
-  const buf=await p.screenshot();
+export async function sampleFrame(p,clip){
+  const buf=await p.screenshot({clip});
   return p.evaluate(async encoded=>{
     const img=new Image();img.src='data:image/png;base64,'+encoded;
     await img.decode();
@@ -78,4 +78,38 @@ export async function sampleFrame(p){
     }
     return {avg:Math.round(light*4/a.length),percent:Math.round(detail*400/a.length)};
   },buf.toString('base64'));
+}
+
+// A deterministic tower run with all three schools and companions.
+// All files are collected from real choices, before and during the new fights.
+export function spireCheckpoints(){
+  const cleared=new Map(),milestones=new Map(),book=emptyBook();
+  const {win}=drive({seed:848131773,gear:'staff',element:'frost',path:2,pets:['rook','moth','newt'],
+    forge:['frost','storm'],hardPath:true,duels:['boar','owl','kite'],spire:'000',onStep(g){
+      if(g.stage<12||g.over)return;
+      if(g.baseTime&&!g.recorded)recordProgress(book,g);
+      const capture=(id,collection=milestones)=>{
+        if(collection.has(id))return;
+        recordProgress(book,g);collection.set(id,pack(book,g));
+      };
+      if(g.modal==='crossing')capture('crossing');
+      if(g.modal==='map'&&g.routes[0].act===4)capture('map'+g.stage);
+      if(!g.modal&&g.clear&&!g.pendingLevels)capture(g.stage,cleared);
+      if(g.modal||g.clear||!g.sky)return;
+      const s=g.sky,t=g.tape;
+      if(g.room.goal==='hands'&&g.roomTime>.85&&t?.cool===0&&!t.actor)capture('dial');
+      if(g.room.goal==='hands'&&g.marks.some(m=>m.hand))capture('sweep');
+      if(g.room.goal==='twins'&&t?.actor&&t.actor.next>0)capture('tether');
+      if(s.twin)capture('twin');
+      if(s.star&&s.next===1)capture('star');
+      if(s.lock){
+        const p=s.lock,id=g.boss.phase;
+        capture('stop'+id);
+        if(!p.lunar&&p.imprinted)capture('imprinted'+id);
+        if(!p.lunar&&p.imprinted&&p.solar)capture('trace'+id);
+      }
+      if(s.saved===2)capture('restored');
+    }});
+  assert.ok(win);assert.equal(cleared.size,5);
+  return {cleared,milestones};
 }

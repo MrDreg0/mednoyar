@@ -178,12 +178,12 @@ export class LowerCity {
       scene.add(mesh);return mesh;
     });
   }
-  update(camera,eye,height,opening){
+  update(camera,eye,height,opening,tower=false){
     const x=eye.x*RX+eye.z*RZ,z=eye.x*DX+eye.z*DZ;
     const depth=[96,82,68];
     for(const [i,mesh] of this.strata.entries()){
       const parallax=[.093,.158,.412][i];
-      const ridgeHeight=[.254,.116,-.079][i]+(opening?.043:0);
+      const ridgeHeight=[.254,.116,-.079][i]+(opening?.043:0)-(tower?.195:0);
       mesh.position.set(-x*parallax,height*ridgeHeight-z*.298*parallax,-depth[i]);
       mesh.position.applyQuaternion(camera.quaternion).add(camera.position);
       mesh.quaternion.copy(camera.quaternion);
@@ -196,7 +196,9 @@ export class LowerCity {
 // Days end with the existing sunrise after each final encounter.
 export const nightSky=`
   vec3 nightSky(vec2 uv,vec3 haze,float region,float daylight,float lightning){
-    vec2 a=(uv-vec2(.5,.914))*vec2(pixel.y/pixel.x,1.)+vec2(.107,0.);
+    bool tower=region>3.5;
+    vec2 a=(uv-vec2(.5,tower?.836:.914))*vec2(pixel.y/pixel.x,1.)+vec2(tower?.069:.107,0.);
+    if(tower)a*=.644;
     float d=length(a);
     vec2 cloud=uv*vec2(.406,.717)+vec2(.0059*time,.00041*time);
     float low=texture2D(rock,cloud).b;
@@ -217,6 +219,15 @@ export const nightSky=`
     vec3 disc=icy*face+vec3(.215,.181,.116);
     color=mix(color,disc,body);
     color=mix(color,haze*(.214+.711*vapour),stratus*.47);
+    if(tower){
+      vec2 p=uv*vec2(pixel.y/pixel.x,1.)*112.;
+      float id=fract(sin(dot(floor(p),vec2(45.27,391.219)))*813.9);
+      float star=length(fract(p)-vec2(.42,.56));
+      float tail=max(0.,.36-star);
+      color=mix(color,vec3(.049,.034,.133)+vec3(.104,.047,.193)*vapour,.55*smoothstep(.063,.171,d));
+      if(id>.935)color+=vec3(.659,.814,1.)*(1.-body)*(.691+.211*cos(time*id*4.+id*216.))*(exp(-19.*star)+tail*.347);
+      color+=icy*.091*exp(-553.*abs(d-.073));
+    }
     float stroke=0.;
     if(lightning>.012){
       // A long, soft discharge behind the far roofs. No screen-wide flash.
@@ -242,7 +253,7 @@ const drops=Array.from({length:1060},()=>({
   speed:dropSeed.range(.81,1.27),scale:dropSeed.range(.331,1.)
 }));
 export function weather(flakes,room,time,dawn,quality,eye){
-  const garden=room.act===1,forge=room.act===2,rain=!garden&&!forge;
+  const garden=room.act===1,forge=room.act===2,tower=room.act===4,rain=!garden&&!forge&&!tower;
   const count=(quality?1:.49)*(rain?1060:412);
   const gust=.24+.11*Math.sin(time*.67)+.04*Math.sin(time*1.471);
   const strength=(1.-dawn*.83)*(quality?1:.73);
@@ -251,7 +262,14 @@ export function weather(flakes,room,time,dawn,quality,eye){
     if(Math.abs(eye.x-d.x)>18||Math.abs(eye.z-d.z)>17)continue;
     const t=(time*d.speed*(rain?.919:.087)+d.phase)%1;
     const s=d.scale;
-    if(rain){
+    if(tower){
+      const a=time*d.speed*.62+d.phase*11.37;
+      const x=d.x+Math.cos(a)*1.353,z=d.z+Math.sin(a)*1.623;
+      const y=7.174*t,fade=Math.min(1,t*5,(1-t)*6)*strength;
+      const c=i%4===0?0xffbf66:0xbcddff;
+      flakes.spark.add(x,y,z,.058*s+.022,.189*s+.021,c,.48*fade,.317*Math.cos(a));
+      if(i%8===0)flakes.halo.add(x,y,z,.53,.58,c,.16*fade);
+    }else if(rain){
       const x=d.x+gust*7.71*t,z=d.z-.43*t;
       const y=(1-t)*8.15;
       flakes.spark.add(x,y,z,.019+s*.009,.391+s*.34,0xb3dbff,strength*(.08+.207*s)*Math.min(1,t*9),gust*.871);

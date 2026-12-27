@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const source='release/Mednoyar.html';
 const zip='release/'+releaseName+'-web.zip';
-const tracks=['gate','garden','forge','warden','tide'];
+const tracks=['gate','garden','forge','warden','tide','spire'];
 const files=['index.html','LICENSES.txt',...tracks.map(name=>name+'.mp3')];
 const extract=(...args)=>execFileSync('unzip',args,{maxBuffer:32*1024*1024});
 extract('-tq',zip);
@@ -39,7 +39,7 @@ for(const name of tracks){
 const stripped=game.replace(/<script type="application\/octet-stream" id="score-\w+">[^<]+<\/script>\n/g,'')
   .replace('<script type="text/plain" id="licenses">'+legal+'</script>','');
 assert.equal(stripped===web,true,'offline and static site game code differ');
-console.log('Verified ZIP, seven files, matching game, five tracks ('+bytes+' bytes), licences and eight font subsets.');
+console.log('Verified ZIP, eight files, matching game, six tracks ('+bytes+' bytes), licences and eight font subsets.');
 for(const path of [source,zip]){
   const bytes=await readFile(path);
   console.log(createHash('sha256').update(bytes).digest('hex')+'  '+path);

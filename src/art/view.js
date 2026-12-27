@@ -7,6 +7,7 @@ import {belfry,pavement,buildWalls,skyline} from './masonry.js';
 import {uniforms,metalAndStone,N_LIGHTS,DYNAMIC} from './material.js';
 import {relics} from './garden.js';
 import {features} from './landmarks.js';
+import {movingWorks} from './observatory.js';
 import {districtWorks} from './districts.js';
 import {Embers,rgb} from './particles.js';
 import {DX,DZ,RX,RZ,TILT,UP,clamp,dist,mix} from '../math.js';
@@ -132,7 +133,7 @@ export class View {
   resize() {
     const w=this.w=Math.max(1,window.innerWidth),h=this.h=Math.max(1,window.innerHeight);
     const ratio=Math.min(devicePixelRatio,this.quality===1?1.55:1,Math.sqrt((this.quality===1?1820000:920000)/(w*h)));
-    const width=Math.floor(w*ratio),height=Math.floor(h*ratio);
+    const width=Math.max(1,Math.floor(w*ratio)),height=Math.max(1,Math.floor(h*ratio));
     this.renderer.setSize(width,height,false);
     this.target.setSize(width,height);
     this.post.uniforms.pixel.value.set(1/width,1/height);
@@ -178,6 +179,7 @@ export class View {
     add(relics,294);
     add(features,1063);
     if(room.act)add(districtWorks,1459);
+    if(room.act===4)movingWorks(stage,add);
     if(room.bell) {
       const {x,z,yaw}=room.bell;
       add(m=>belfry(m,x,z,yaw,theme,stage),72);
@@ -283,7 +285,7 @@ export class View {
       stage.tongue.rotation.x=-1.5*bell;
     }
     this.updateCamera();
-    this.city.update(this.camera,this.focus,this.height,stage.room.opening);
+    this.city.update(this.camera,this.focus,this.height,stage.room.opening,act===4);
     this.lights(time,fx);
     this.flakes.begin(stage,time,1+pulse);
     if(decorate)decorate(this.flakes);

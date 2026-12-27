@@ -11,6 +11,7 @@ import {rng,dist,clamp,angle,shift,TAU} from '../math.js';
 import {districts} from './catalog.js';
 
 export const rewards={
+  spire:{label:'Полночь',icon:'hourglass',text:'Именная вещь башни'},
   river:{label:'Дно',icon:'boat',text:'Именная вещь посада'},
   steel:{label:'Оружейная',icon:'sword',text:'Оружие с чарами или лучше'},
   copper:{label:'Казна',icon:'coin',text:'50 медяков и запасной глоток'},
@@ -29,6 +30,9 @@ export const curses={
   oath:{label:'Без милости',text:'Зелье возвращает половину обычного здоровья'}
 };
 export const goals={
+  hands:{label:'Куранты',text:'Одолейте три волны на движущемся циферблате'},
+  twins:{label:'Двойники',text:'Убейте второго за 9 с, иначе первый возродится. Всего две попытки возрождения.'},
+  comets:{label:'Звездолов',text:'Поймайте три падучие звезды в голубых кругах'},
   lights:{label:'Маяки',text:'Стойте у маяков, чтобы зажечь все три огня'},
   ferry:{label:'Переправа',text:'Ведите лодку, держась в круге света'},
   brine:{label:'Глубина',text:'Отбейте три волны у водоворотов'},
@@ -65,8 +69,26 @@ export function riverRoutes(random,stage){
   }));
 }
 
+const rooftops={
+  hands:['Циферблат востока','Куранты высоты','Медное полуденье'],
+  twins:['Зеркальный пролёт','Галерея близнецов','Путь отражений'],
+  comets:['Мост звездолова','Лунный акведук','Осколки неба'],
+  boss:['Последняя минута']
+};
+export function spireRoutes(random,stage){
+  if(stage<crossingStage||stage>=finalStage)return [];
+  const leg=stage-crossingStage;
+  const pair=[['hands','comets'],['twins','hands'],['comets','twins'],['boss']][leg];
+  return pair.map((goal,i)=>({
+    act:4,stage:stage+1,goal,layout:{hands:10,twins:11,comets:12,boss:13}[goal],
+    title:rooftops[goal][leg]||rooftops[goal][0],seed:random.int(1,1e8),
+    curse:i?random.pick(['thunder','sparks','haste','scales']):'none',
+    rewards:['spire',...(i?[leg===2?'heart':'altar']:[])]
+  }));
+}
 export function nextRoutes(random,stage,history=[]){
   const to=stage+1;
+  if(to>crossingStage&&history.at(-1)?.act===4)return spireRoutes(random,stage);
   if(to>crossingStage)return riverRoutes(random,stage);
   const act=Math.floor((to-1)/4),step=(to-1)%4;
   if(step===3)return [{stage:to,act,goal:'boss',curse:'none',rewards:['boss'],layout:4,seed:random.int(1,1e8),title:titles[act][4]}];
@@ -90,7 +112,7 @@ export function makeRoom(route) {
     return {...r,goal:'intro',curse:'none',stage:0,title:r.name,features:[],exit:{x:2.1,z:2.09},rewards:[]};
   }
   const random=rng(route.seed), {act,layout,goal}=route;
-  const [w,d]=[[29,15.8],[22,21],[26,19.6],[24,18.7],[23,19.9],[31,17.2],[26,21],[30,17.6],[23.6,21.3],[25.2,22]][layout];
+  const [w,d]=[[29,15.8],[22,21],[26,19.6],[24,18.7],[23,19.9],[31,17.2],[26,21],[30,17.6],[23.6,21.3],[25.2,22],[24.8,21.6],[31,17.8],[27.2,20.52],[25.64,23.4]][layout];
   const left=-w*.5,right=w*.5,back=-d*.5,front=d*.5;
   const z=goal==='boss'?0:random.range(-1.55,1.55);
   const room={...route,id:route.seed,left,right,back,front,arcades:(act+layout)%3,
@@ -104,7 +126,26 @@ export function makeRoom(route) {
     if(r>0)room.blocks.push({x,z,r});
   };
   const themeProp=['statue','willow','crucible','beacon'][act];
-  if(act===3){
+  if(act===4){
+    const sign=random.pick([-1,1]);
+    room.reflection=sign;
+    if(layout===13)room.start={x:-4.61,z:5.178};
+    for(const s of [-1,1]){
+      feature('orrery',s*(layout===11?11.693:8.421),-6.214,1,layout===13?1.15:1);
+      feature('spire',s*(layout===11?10.72:8.57),6.29,.771);
+      if(layout===11){
+        for(const side of [-1,1])feature('column',side*3.151,s*4.226,.736,1.187);
+        feature('standard',s*7.63,-4.68*sign,.42);
+      }else if(layout===12){
+        feature('column',s*4.64,-4.357*sign,.673);
+        feature('spire',s*4.719,4.886*sign,.726);
+      }
+    }
+    if(layout===11){
+      room.bell={x:0,z:0,yaw:0};
+      room.blocks.push({x:0,z:0,r:1.61},{x:-2.87,z:0,r:.87},{x:2.87,z:0,r:.87});
+    }
+  }else if(act===3){
     const sign=random.pick([-1,1]);
     room.reflection=sign;
     if(layout===9)room.start={x:-5.27,z:5.26};

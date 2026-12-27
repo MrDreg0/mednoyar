@@ -1,3 +1,4 @@
+import {eraseTape} from './echo.js';
 import {angle,shift,dist,TAU} from '../math.js';
 import {safePoint} from './rooms.js';
 import {newMarks} from './masks.js';
@@ -45,7 +46,7 @@ export function beginRescue(g,pick){
   const t=g.trial;
   if(!g.clear||g.modal!=='rescue'||!Object.hasOwn(familiars,pick)||t?.status!=='ready')return false;
   Object.assign(t,{status:'active',left:t.duration,pick,pulse:4.8,step:0});
-  g.clear=false;g.modal='';
+  eraseTape(g);g.clear=false;g.modal='';
   const h=g.hero;
   h.invul=Math.max(h.invul,1.1);h.charges=2;
   const a=angle(t,h);
@@ -70,7 +71,7 @@ export function dropKey(g,e){
 }
 function finish(g,success){
   const h=g.hero,t=g.trial;
-  Object.assign(h,newMarks());t.keys=[];g.foes=[];g.clear=true;g.clearAt=g.time;
+  eraseTape(g);Object.assign(h,newMarks());t.keys=[];g.foes=[];g.clear=true;g.clearAt=g.time;
   g.projectiles=[];g.marks=[];g.fields=[];h.stars=[];h.snared=0;h.departure=null;h.answer=null;
   t.status=success?'free':'failed';
   if(success){

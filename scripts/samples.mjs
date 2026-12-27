@@ -17,7 +17,7 @@ for(const dir of dirs){
   assert.ok(v>=1&&v<=VERSION);
   const {drive}=await load('tests/driver.mjs');
   let total=0,gate=null;
-  const id='1.'+(v-1);
+  const id=v===11?'2.0':'1.'+(v-1);
   const times={};
   const profiles=[{seed:848131773,path:2,river:'111',forge:['frost','storm'],hardPath:true}];
   if(extended)profiles.push(

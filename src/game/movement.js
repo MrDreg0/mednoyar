@@ -1,6 +1,7 @@
 
 import {TAU,angle,clamp,dist,shift,wrap} from '../math.js';
 import {clearSight,free,safePoint,constrain} from './rooms.js';
+import {recordBeat,spool,playback,pendulum,fallingStars} from './echo.js';
 import {brain} from './ai.js';
 import {pairedAttack} from './court.js';
 import {masksTick,echoMask,trace,feather} from './masks.js';
@@ -48,7 +49,8 @@ function swing(g,a,third,tech,side,linked=false) {
 function strikePlayer(g,k) {
   const h=g.hero,gear=h.equip.weapon.gear;
   if((k.third||k.tech)&&h.reserve&&!k.linked)h.linkWindow=2.8;
-  if(k.tech&&!k.played){k.played=true;playHarmony(g,'tech');}
+  recordBeat(g,gear,k);
+  if(k.tech&&!k.played){k.played=true;playHarmony(g,'tech');pendulum(g,k);}
   if(k.third)playHarmony(g,'third');
   if(k.third&&g.stats.traits.gaff&&!g.clear)riverGaff(g);
   if(k.linked){
@@ -91,7 +93,7 @@ function processMove(g,dt,i) {
     g.emit('drink');g.fx('burst',h,.553,{size:1.216,color:0xe46054});
   }
   if(i.ring&&h.resonance>=99.99){
-    h.resonance=0;
+    recordBeat(g,'peal');h.resonance=0;
     playHarmony(g,'ring');g.peal(h);if(!g.clear)volley(g);
     h.invul=Math.max(h.invul,.763);
     if(h.perks.shock)h.techCd=0;
@@ -119,8 +121,9 @@ function processMove(g,dt,i) {
     h.dash=Math.max(0,h.dash-dt);
     h.facing=h.dashAngle;move(g,Math.sin(h.facing)*step,Math.cos(h.facing)*step);
     h.speed=1;h.travel=h.dashAngle;h.step+=dt*22;
-    if(h.perks.dash||s.traits.glass){
+    if(h.perks.dash||s.traits.glass||s.traits.falling){
       for(const e of g.foes)if(!e.dead&&!h.dashed.includes(e.id)&&dist(e,h)<e.r+.799){
+        if(s.traits.falling&&!h.dashed.length)fallingStars(g,e);
         h.dashed.push(e.id);
         if(h.perks.dash)damage(g,e,h.perks.dash*1.1,{magic:h.element});
         if(s.traits.glass)chill(g,e,4);
@@ -132,7 +135,7 @@ function processMove(g,dt,i) {
   if(i.spell&&h.element&&h.spellCd<=0){
     h.spellCd=s.spellTime;h.facing=aim;h.chant=.512;
     const at=safePoint(g.room,shift(h,aim,Math.min(7.38,desired?dist(h,desired):3.6)),.23);
-    castElement(g,at);supernova(g,at);feather(g);
+    recordBeat(g,'spell',{at});castElement(g,at);supernova(g,at);feather(g);
     if(s.traits.wick&&!g.clear)g.fields.push({id:g.id++,kind:'dew',x:h.x,z:h.z,r:2.84,duration:2.971,left:2.971,period:1.12,tick:.12,rank:2});
   }
   if(i.tech&&h.techCd<=0&&(!h.attack||!h.attack.tech)){
@@ -182,6 +185,10 @@ function processMove(g,dt,i) {
 function projectileTick(g,dt) {
   for(const p of g.projectiles){
     if(p.life<=0)continue;
+    if(p.enemy&&p.reverse!=null&&(p.reverse-=dt)<=0){
+      delete p.reverse;p.a+=Math.PI;p.color=0xffad60;g.emit('return');
+      g.fx('sparks',p,.233,{size:.598,color:p.color,count:5});
+    }
     p.life-=dt;
     p.x+=Math.sin(p.a)*p.speed*dt;
     p.z+=Math.cos(p.a)*p.speed*dt;
@@ -228,7 +235,7 @@ function separate(g){
     const len=Math.sqrt(l2);
     const n=len?{x:dx/len,z:dz/len}:{x:1,z:0};
     const amount=r-len+.002;
-    const q=a.stationary?1:b.stationary?0:weight;
+    const q=a.stationary||a.boss&&g.sky?.lock?1:b.stationary||b.boss&&g.sky?.lock?0:weight;
     a.x-=n.x*amount*(1-q);a.z-=n.z*amount*(1-q);
     b.x+=n.x*amount*q;b.z+=n.z*amount*q;
   };
@@ -245,7 +252,7 @@ function separate(g){
   constrain(g.room,h);
   for(const e of agents)constrain(g.room,e);
 }
-const timers=['chant','wind','switchCd','reserveCd','comboReady','linkWindow','attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
+const timers=['shardCd','chant','wind','switchCd','reserveCd','comboReady','linkWindow','attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
 const eTimers=['cut','born','stun','ward','frenzy','hitAnim','flash','freeze','iceTime','burn','orbCd'];
 function countdown(x,keys,dt){
   for(const k of keys)x[k]=Math.max(0,(x[k]||0)-dt);
@@ -259,7 +266,9 @@ export function action(g,dt,input){
     if(h.dashCd<=0){h.charges++;h.dashCd=s.dashTime;}
   }else h.dashCd=s.dashTime;
   petTick(g,dt);pulseStars(g,dt);
+  spool(g,dt,input.echo);
   processMove(g,dt,input);
+  playback(g,dt);
   if(g.clear)return;
   if(g.duel)pairedAttack(g,dt);
   if(h.duels.length)masksTick(g,dt);

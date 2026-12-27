@@ -100,7 +100,7 @@ kbd{font:700 12px/18px var(--body);text-transform:uppercase;letter-spacing:.45px
 #objective{font-size:16px;color:#fff1dd}
 #mission{color:#eec98c;font-size:15px}
 #boss{position:absolute;top:21px;left:50%;width:32%;max-width:534px;text-align:center;transform:translateX(-50%);filter:drop-shadow(0 1px 6px #070509)}
-#bossTitle{font:700 clamp(19px,1.81vw,28px)/1.07 var(--display);letter-spacing:.4px}
+#bossTitle{background:linear-gradient(90deg,transparent,#0d0b13bf 23%,#0d0b13bf 77%,transparent);text-shadow:0 1px 2px #09060c;font:700 clamp(19px,1.81vw,28px)/1.07 var(--display);letter-spacing:.4px}
 #bossTrack{position:relative;border:1px solid #a67746;background:#201011;height:12px;margin-top:7px;outline:2px solid #08080a}
 #bossTrack i{display:block;position:absolute;top:-2px;height:14px;left:34.6%;background:#140d11;border-right:1px solid #b6884d;width:3px}
 #bossTrack i:last-child{left:68.9%}
@@ -368,10 +368,26 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
   .summit .summary strong{font-size:26px}
   .summit .end-panel footer .button{font-size:16px;padding-inline:13px}
 }
-@media(min-width:901px) and (max-height:710px){
+/* A fully equipped run has five lines of optional statistics. Keep both
+   exits in view alongside the waking city, including on small laptops. */
+.end-panel .finish-loadout{margin-top:10px}
+@media(min-width:901px) and (max-height:860px){
+  .summit .end-panel{max-width:min(520px,49vw);padding:20px 19px}
+  .summit .end-panel h1{font-size:clamp(31px,2.8vw,37px)}
+  .dawn-mark{margin-bottom:7px}
+  .dawn-mark .sigil{width:45px;height:45px}
+  .summit .end-panel .muted{margin-top:6px}
+  .summit .lead{font-size:16px;margin-top:7px}
+  .summit .summary{margin:13px auto 10px;gap:8px}
+  .summit .end-panel footer{margin-top:13px}
+  .summit .finish-loadout{margin:10px auto;gap:4px 13px;font-size:16px}
+}
+@media(min-width:901px) and (max-height:688px){
   .dawn-mark{display:none}
-  .summit .summary{margin:13px auto}
-  .summit .end-panel{padding-block:17px}
+  .summit .end-panel{padding-block:15px}
+  .summit .end-panel .muted{margin-top:3px;font-size:14px}
+  .summit .summary,.summit .finish-loadout{margin:7px auto}
+  .summit .end-panel footer{margin-top:9px}
 }
 
 
@@ -381,7 +397,9 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 .wear .item-slot span{font-size:clamp(10px,.95vw,13px)}
 .link-note{font-size:15px;color:#c4dbc8;line-height:1.25;margin:8px 0}
 .link-note b{color:#9eeecc}
-#key-switch.primed,#key-attack.primed{box-shadow:0 0 15px #58c6b3ba,inset 0 0 9px #50c2a66b;border-color:#abffdd}
+#key-echo strong.qty{font-size:13px;right:2px;bottom:4px;line-height:1.05;padding:1px 2px;color:#abffea;background:#0d1118c9;border-radius:2px}
+#key-echo strong.qty:empty{display:none}
+#key-echo.primed,#key-switch.primed,#key-attack.primed{box-shadow:0 0 15px #58c6b3ba,inset 0 0 9px #50c2a66b;border-color:#abffdd}
 #link-tip{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);padding:4px 15px;color:#bcffdf;background:#10181be6;border-block:1px solid #52897687;font-size:15px;text-align:center}
 #interact:not([hidden])~#link-tip,#hud:has(#interact:not([hidden])) #link-tip{display:none}
 @media(max-height:730px){#link-tip{bottom:90px;font-size:14px}}
@@ -431,7 +449,7 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 }
 
 /* Drowned Quarter */
-.choices.crossing{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px}
+.choices.crossing{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:20px}
 .crossing .choice p{margin-bottom:19px;max-width:27ch}
 .crossing .choice small{margin-top:auto;color:var(--accent)}
 .prizes .river-prize,.river-record{color:#abeafb}
@@ -439,6 +457,14 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 .book{width:min(1090px,96vw)}
 .book .legend{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 9px}
 .book .summary{margin:14px auto}
+.book h4{align-items:center;flex-wrap:wrap;gap:6px}
+.book .shelf{display:flex;gap:4px}
+.shelf button{font:700 15px/1.24 var(--body);letter-spacing:0;color:#c6b7a1;padding:1px 9px;border:1px solid transparent}
+.shelf button[aria-pressed=true]{border-color:#ad8751;color:#ffe4a8;background:#b68a521b}
+.shelf button:enabled:hover{color:#fff1c9;text-shadow:0 0 8px #d8843f}
+.shelf button:disabled{opacity:.5}
+.book .muted b{color:#f1d291;margin-right:8px}
+@media(max-width:760px){.book .shelf{gap:1px}.shelf button{font-size:13px;padding:2px 4px}}
 .guide-page{overflow:auto;max-height:58vh;scrollbar-color:#90714a #191219;padding-right:9px}
 @media(max-width:959px){.book .legend{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:770px){.book .legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -543,7 +569,10 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 .lesson{font-size:15px;color:#d8c6ad;margin-top:8px;line-height:1.17}
 .lesson b{color:var(--accent);display:inline-flex;align-items:center;gap:5px;margin-right:7px}
 #schools,#schools span,.mask-record,.mask-record span{display:flex;align-items:center;gap:4px}
-#schools{font-size:14px;font-weight:700;gap:10px;margin:2px 0 0 12px;text-shadow:0 1px 3px #090d10}
+#status:has(#schools){width:clamp(235px,min(29.4vw,max(298px,22vw)),344px)}
+#schools span{white-space:nowrap}
+#schools b:empty{display:none}
+#schools{font-size:14px;flex-wrap:wrap;font-weight:700;gap:2px 8px;margin:2px 0 0 12px;text-shadow:0 1px 3px #090d10}
 .mask-record{justify-content:center;gap:16px;margin:12px auto 0;flex-wrap:wrap;color:var(--muted)}
 .duelist #bossTrack i{display:none}
 .duelist #bossTrack i:first-of-type{display:block;left:50%}
@@ -561,3 +590,25 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 @media(max-width:760px){.mask-cards{grid-template-columns:1fr}.mask-cards .vow-seat{height:224px}.rites{font-size:16px}.court-panel{max-width:498px}}
 .guarding #bossHp{background:linear-gradient(#fff1a8,#ce8124 40%,#67421c 89%,#b48450)}
 .guarding #bossTitle{color:#ffdd81}
+
+/* The ledger opens on request. Transfer controls stay outside the scroll area. */
+.sky-record{color:#cebaff}
+.book .medals{color:#d3c7e3;font-size:15px;margin:6px 0 0}
+.medals summary{cursor:pointer;color:#eac48d;border-block:1px solid #ae82474f;line-height:1.61}
+.medals summary:hover{color:#feecb5}
+.medals>div{display:grid;grid-template-columns:1.6fr repeat(3,1fr);width:min(430px,97%);margin:auto}
+.medals>div b{text-align:left;font-weight:500}
+.medals strong{color:#ffd492}
+.medals>div:first-of-type{color:#bcab9e;margin-top:5px}
+.book:has(.medals[open]){overflow-y:auto;scrollbar-width:thin;scrollbar-color:#99734b #131118}
+.crossing-panel{width:min(1030px,96vw)}
+.crossing .choice{padding-inline:14px}
+.crossing .choice[data-act="ascend"]{background-image:radial-gradient(ellipse at 50% 15%,#41306065,#17121d35)}
+@media(max-height:760px){
+  .crossing .choice{padding-block:10px}
+  .crossing .choice p{margin-bottom:9px}
+  .choices.crossing{margin-block:10px}
+  .book .sky-record,.book .medals{font-size:14px}
+}
+@media(max-width:900px){.crossing .choice h3{font-size:20px}}
+@media(max-width:600px){.crossing .choice{padding-block:8px}#shortcuts:has(#key-echo){max-width:98vw;padding-inline:6px}}

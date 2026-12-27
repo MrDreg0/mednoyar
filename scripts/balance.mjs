@@ -91,3 +91,50 @@ for(const [id,options] of [
   if(id==='normal')assert.ok(won.length);
 }
 await writeFile('output/river-balance.json',JSON.stringify(portRuns,null,2));
+
+// Compare the tower at each end of the difficulty curve. Every profile
+// starts from the belfry with each of the fifteen class/element pairs.
+if(process.argv.includes('--extended')){
+  const {vows,elements}=await import('../src/game/catalog.js');
+  const ascents=[];
+  const veteran={pets:['rook','moth','newt'],duels:['boar','owl','kite'],forge:['storm','frost'],hardPath:true};
+  const aggregate=rows=>rows.reduce((a,r)=>a+r,0);
+  const mean=rows=>Math.round(aggregate(rows)/Math.max(1,rows.length));
+  for(const [label,options] of [
+    ['no echo',{echo:false}],['first climb',{}],['Fracture V',{danger:5,...veteran}],
+    ['Fracture X',{danger:10,...veteran}],['X with the Key',{danger:10,...veteran,memory:'key'}]
+  ]){
+    const rows=[];
+    for(const [j,[heroClass,{gear}]] of Object.entries(vows).entries()){
+      for(const [k,element] of Object.keys(elements).entries()){
+        const n=3*j+k,seed=seeds[n%seeds.length],spire=(n%8).toString(2).padStart(3,'0');
+        let lost=0,last=0,atGate=0,atRoof=0;
+        const phases=new Set();
+        const {game:g,stage,win,time,revives}=drive({heroClass,gear,element,seed,spire,path:n%3,...options,
+          onStep(s){
+            if(s.stage<=12)return;
+            atGate||=s.time;
+            lost+=Math.max(0,last-s.hero.hp);last=s.hero.hp;
+            if(s.stage!==16)return;
+            atRoof||=s.time;
+            if(s.boss)phases.add(s.boss.phase);
+          }});
+        assert.ok(g.over,'unfinished tower run '+[label,heroClass,element,seed,spire,stage].join('/'));
+        if(win){
+          assert.equal(phases.size,3);
+          if(options.echo===false)assert.equal(g.hero.reprises+g.sky.saved,0);
+        }
+        const row={label,heroClass,element,seed,spire,stage,win,revives,minutes:g.sky?.saved||0,
+          echo:g.hero.reprises,actions:g.hero.replayed,damage:Math.round(lost),
+          climb:atGate?Math.round(time-atGate):null,boss:atRoof?Math.round(time-atRoof):null};
+        rows.push(row);ascents.push(row);
+      }
+    }
+    const deep=rows.filter(r=>r.climb!==null),won=deep.filter(r=>r.win);
+    console.log('spire',label,'at gate',deep.length,'wins',won.length,'of',rows.length,
+      'mean HP lost',mean(deep.map(r=>r.damage)),'climb (s)',mean(won.map(r=>r.climb)),
+      'last boss (s)',mean(won.map(r=>r.boss)),'minutes',aggregate(won.map(r=>r.minutes)),'of',won.length*2);
+    assert.ok(won.length>0,'no tower wins for '+label);
+  }
+  await writeFile('output/spire-balance.json',JSON.stringify(ascents,null,2));
+}

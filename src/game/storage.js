@@ -33,6 +33,16 @@ export function cleanBook(p){
   for(const key of maskKeys)if(natural(p?.masks?.[key],3)&&p.masks[key]>0){
     b.masks??={};b.masks[key]=p.masks[key];
   }
+  if(b.wins&&natural(p?.summits,b.wins)&&p.summits>0){
+    b.summits=p.summits;b.saved=natural(p.saved,2)?p.saved:0;
+    b.bestSummit=finite(p.bestSummit)&&p.bestSummit>0?p.bestSummit:0;
+  }
+  for(const vow of Object.keys(vows))for(const path of ['city','river','spire']){
+    const level=p?.medals?.[vow]?.[path];
+    if(natural(level,10)){
+      b.medals??={};b.medals[vow]??={};b.medals[vow][path]=level;
+    }
+  }
   return b;
 }
 
@@ -42,12 +52,19 @@ export function mergeBooks(a,b){
   p.best=a.best&&b.best?Math.min(a.best,b.best):a.best||b.best;
   p.bestReturn=a.bestReturn&&b.bestReturn?Math.min(a.bestReturn,b.bestReturn):a.bestReturn||b.bestReturn||0;
   p.found=Array.from(new Set([...a.found,...b.found]));
+  p.summits=Math.max(a.summits||0,b.summits||0);p.saved=Math.max(a.saved||0,b.saved||0);
+  p.bestSummit=a.bestSummit&&b.bestSummit?Math.min(a.bestSummit,b.bestSummit):a.bestSummit||b.bestSummit||0;
+  p.medals={};
+  for(const vow of Object.keys(vows))for(const path of ['city','river','spire']){
+    const level=Math.max(a.medals?.[vow]?.[path]??-1,b.medals?.[vow]?.[path]??-1);
+    if(level>=0){p.medals[vow]??={};p.medals[vow][path]=level;}
+  }
   p.memory=b.memory||a.memory||null;
   p.masks=Object.fromEntries(maskKeys.map(id=>[id,Math.max(a.masks?.[id]||0,b.masks?.[id]||0)]));
   return cleanBook(p);
 }
 
-// The three-bell victory stands even if the player later dies in the river.
+// A three-bell victory survives defeat on either optional path.
 // Separate flags prevent re-counting either ending on reload or pagehide.
 export function recordProgress(p,g){
   const h=g.hero;
@@ -58,12 +75,24 @@ export function recordProgress(p,g){
   }
   p.voices=Math.max(p.voices,Math.min(3,h.bosses));
   p.found=Array.from(new Set([...p.found,...g.discoveries]));
+  function medal(path){
+    p.medals??={};const row=p.medals[h.vow]??={};
+    row[path]=Math.max(row[path]||0,g.danger);
+  }
+  if(g.baseTime!=null)medal('city');
   if(g.baseTime!=null&&!g.recorded){
     g.freshDanger=g.danger>=p.maxDanger&&g.danger<10;
     g.recorded=true;p.wins++;p.best=p.best?Math.min(g.baseTime,p.best):g.baseTime;
     p.maxDanger=Math.max(p.maxDanger,Math.min(10,g.danger+1));
   }
-  if(g.modal==='win'&&g.stage===finalStage&&!g.riverRecorded){
+  if(g.modal==='win'&&g.stage===finalStage&&g.sky&&!g.summitRecorded){
+    medal('spire');
+    p.saved=Math.max(p.saved||0,g.sky.saved);
+    g.summitRecorded=true;p.summits=(p.summits||0)+1;
+    p.bestSummit=p.bestSummit?Math.min(g.time,p.bestSummit):g.time;
+  }
+  if(g.modal==='win'&&g.stage===finalStage&&g.tide&&!g.riverRecorded){
+    medal('river');
     p.boats=Math.max(p.boats||0,g.tide.convoy.length);
     g.riverRecorded=true;p.returns++;p.bestReturn=p.bestReturn?Math.min(g.time,p.bestReturn):g.time;
   }
@@ -133,16 +162,59 @@ function validItem(item){
   if(item.unique)requireValue(has(uniques,item.unique)&&uniques[item.unique].slot===item.slot);
   requireValue(Array.isArray(item.rolls)&&item.rolls.length<=12&&item.rolls.every(row=>Array.isArray(row)&&has(stats,row[0])&&natural(row[1],100000)));
 }
-function validPlan(r,stage){
-  requireValue(record(r)&&stage<=finalStage&&r.stage===stage&&r.act===Math.max(0,Math.floor((stage-1)/4)));
+function validPlan(r,stage,version){
+  const expected=Math.max(0,Math.floor((stage-1)/4));
+  requireValue(record(r)&&stage<=finalStage&&r.stage===stage&&(r.act===expected||version>=11&&stage>crossingStage&&r.act===4));
   requireValue(typeof r.title==='string'&&r.title.length>0&&has(goals,r.goal)&&has(curses,r.curse));
   requireValue(Array.isArray(r.rewards)&&r.rewards.length<=4&&r.rewards.every(id=>has(rewards,id)));
-  requireValue(r.goal==='intro'?stage===0:stage>0&&natural(r.layout,9)&&Number.isSafeInteger(r.seed));
+  requireValue(r.goal==='intro'?stage===0:stage>0&&natural(r.layout,13)&&Number.isSafeInteger(r.seed));
   if(stage>crossingStage){
     requireValue(r.reflection==null||r.reflection===1||r.reflection===-1);
-    requireValue(r.layout===({lights:6,ferry:7,brine:8,boss:9})[r.goal]&&r.rewards.includes('river'));
+    const above=r.act===4,layouts=above?{hands:10,twins:11,comets:12,boss:13}:{lights:6,ferry:7,brine:8,boss:9};
+    requireValue(r.layout===layouts[r.goal]&&r.rewards.includes(above?'spire':'river')&&!r.rewards.includes(above?'river':'spire'));
     requireValue((stage===finalStage)===(r.goal==='boss'));
-  }else requireValue(!['lights','ferry','brine'].includes(r.goal)&&!r.rewards.includes('river')&&(!stage||r.layout<=5));
+  }else requireValue(!['lights','ferry','brine','hands','twins','comets'].includes(r.goal)&&!r.rewards.some(k=>k==='river'||k==='spire')&&(!stage||r.layout<=5));
+}
+function validateSpire(g,h){
+  const s=g.sky,t=g.tape,r=g.room,spires=['midnight','swift','armiger','astrologer'];
+  requireValue(natural(h.reprises)&&natural(h.replayed)&&finite(h.shardCd)&&h.shardCd>=0&&h.shardCd<=9);
+  const boolean=n=>typeof n==='boolean';
+  const validFilm=(track,start,end)=>{
+    const f=track.frames,b=track.beats;
+    requireValue(Array.isArray(f)&&f.length>0&&f.length<=86&&Array.isArray(b)&&b.length<=106);
+    requireValue(f.every((p,i)=>Array.isArray(p)&&p.length===12&&finite(...p.slice(0,11))&&Math.abs(p[1])<150&&Math.abs(p[2])<150
+      &&has(weapons,p[11])&&natural(p[10],7)&&p[0]>=start-.101&&p[0]<=end&&(!i||f[i-1][0]<p[0])));
+    requireValue(b.every((p,i)=>point(p)&&finite(p.time,p.a,p.power)&&p.power>0&&p.power<1e7&&p.time>=start-1e-5&&p.time<=end
+      &&(!i||b[i-1].time<=p.time)&&[1,-1].includes(p.side)&&[p.tech,p.third,p.linked].every(boolean)
+      &&(has(weapons,p.kind)||p.kind==='spell'||p.kind==='peal')&&(p.kind==='spell'?point(p.at):p.at===null||point(p.at))));
+  };
+  if(t!==null){
+    requireValue(record(t)&&!g.clear&&finite(t.cool)&&t.cool>=0&&t.cool<=12);
+    validFilm(t,g.time-4,g.time);
+    const a=t.actor;
+    if(a!==null){
+      requireValue(record(a)&&finite(a.end,a.at)&&a.end>=g.time-4.08&&a.end<=g.time&&a.at<=a.end&&a.at>=a.end-4);
+      validFilm(a,a.end-4,a.end);
+      requireValue(natural(a.next,a.beats.length)&&a.frames.at(-1)[0]===a.end);
+    }
+  }
+  requireValue(g.foes.every(e=>!spires.includes(e.type)||r.act===4&&(e.type!=='midnight'||r.goal==='boss'&&e.boss&&natural(e.phase,2))));
+  requireValue(g.projectiles.every(p=>p.reverse==null||finite(p.reverse)&&p.reverse>0&&p.reverse<=1.176));
+  if(r.act!==4){requireValue(s===null);return;}
+  requireValue(record(s)&&r.reflection**2===1&&finite(s.turn,s.pulse)&&natural(s.saved,r.goal==='boss'?2:0)
+    &&natural(s.missed,3)&&natural(s.rebirths,2)&&natural(s.next,3)&&!g.pledged&&!g.trial&&!g.duel);
+  requireValue(g.routes.every(route=>route.act===4));
+  requireValue(r.goal==='comets'&&s.next<3?point(s.star)&&finite(s.star.left)&&s.star.left>=-3.31&&s.star.left<=3.17&&!g.clear:s.star===null);
+  requireValue(r.goal!=='twins'||s.next<=2);
+  if(s.twin!==null)requireValue(r.goal==='twins'&&s.next===1&&s.rebirths<2&&[1,-1].includes(s.twin.side)&&point(s.twin)
+    &&finite(s.twin.left)&&s.twin.left>0&&s.twin.left<=9&&!g.clear);
+  const p=s.lock;
+  if(p!==null){
+    const e=g.foes.find(e=>e.type==='midnight');
+    requireValue(record(p)&&r.goal==='boss'&&!g.clear&&e&&e.phase>0&&!e.dead&&s.saved<e.phase&&point(p.moon)&&point(p.sun)
+      &&[p.lunar,p.solar,p.imprinted].every(boolean)&&finite(p.left,p.duration)&&p.left>0&&p.left<=p.duration&&p.duration<=12
+      &&e.hp===Math.floor(e.maxHp*(e.phase===1?.689:.346)));
+  }
 }
 function validateCourt(g,h){
   requireValue(Array.isArray(h.duels)&&h.duels.length<=3&&natural(h.rites));
@@ -188,7 +260,7 @@ export function unpack(raw){
   requireValue(Number.isSafeInteger(g.seed)&&natural(g.id)&&natural(g.fxId)&&record(g.bestiary)&&record(g.counts));
   requireValue(finite(g.time,g.roomTime,g.bellTime,g.chime,g.shake)&&g.time>=0&&g.roomTime>=0);
   requireValue(!Object.keys(g).some(key=>Object.hasOwn(Run.prototype,key)));
-  validPlan(r,g.stage);
+  validPlan(r,g.stage,parsed.version);
   requireValue(point(r.centre)&&point(r.start)&&point(r.exit));
   requireValue(!r.shrine||point(r.shrine)&&has(blessings,r.shrine.blessing));
   requireValue(!r.bell||point(r.bell));
@@ -213,7 +285,7 @@ export function unpack(raw){
   }
   if(parsed.journey.version>=6){
     requireValue(g.baseTime==null||Number.isFinite(g.baseTime)&&g.baseTime>=0&&g.baseTime<=g.time&&g.stage>=crossingStage);
-    requireValue(r.act!==3||g.baseTime!=null);
+    requireValue(r.act<3||g.baseTime!=null);
     if(r.act===3){
       const t=g.tide;
       requireValue(t&&Number.isFinite(t.crest)&&t.crest>=0&&t.crest<=1&&r.reflection**2===1&&natural(t.next,4)&&Number.isFinite(t.turn)&&Number.isFinite(t.pulse)&&Number.isFinite(t.shot));
@@ -249,10 +321,13 @@ export function unpack(raw){
   for(const key of ['foes','drops','routes','marks','fields','projectiles','orbs','choices','discoveries','history'])requireValue(Array.isArray(g[key]));
   requireValue(g.marks.every(m=>!m?.surge&&!m?.skiff));
   requireValue(g.foes.every(e=>e&&(!(e.cast?.skiff||e.cast?.surge)||e.type==='pilot'&&g.stage===finalStage&&e.cast.kind==='ring')
-    &&(e.type!=='pilot'||g.stage===finalStage)));
+    &&(e.type!=='pilot'||g.stage===finalStage&&r.act===3)));
   requireValue(g.fields.every(f=>f&&(f.kind!=='wakeFire'||f.side===0||f.side===1)));
   requireValue(g.routes.length<=2&&g.history.length<=finalStage+1&&g.history.every(r=>record(r)&&natural(r.stage,finalStage)));
-  for(const offer of g.routes)validPlan(offer,g.stage+1);
+  for(const offer of g.routes)validPlan(offer,g.stage+1,parsed.version);
+  requireValue(!g.routes.length||g.routes.every(o=>o.act===g.routes[0].act&&(g.stage<=crossingStage||o.act===r.act)));
+  if(parsed.version>=11)validateSpire(g,h);
+  else requireValue(!g.foes.some(e=>['midnight','swift','armiger','astrologer'].includes(e?.type)));
   if(parsed.journey.version>=10)validateCourt(g,h);
   requireValue(g.foes.every(e=>e&&(has(masks,e.type)?parsed.journey.version>=10&&g.duel?.unit===e.id&&e.champion===true:!e.champion)));
   requireValue(g.foes.length<=240&&g.foes.every(e=>point(e)&&has(enemies,e.type)&&natural(e.id)&&finite(e.hp,e.maxHp,e.facing,e.scale,e.r,e.born)&&(!e.cast||validCall(e.cast))));

@@ -6,12 +6,13 @@ import {session} from './session.mjs';
 import {adopt,checkpoints,click,sampleFrame,visible} from './test-files.mjs';
 
 process.env.BUILD='release/Mednoyar.html';
-const {cleared}=checkpoints();
+const fresh=process.argv.includes('--fresh');
 await session(async({page:p,shot})=>{
   const wait=ms=>p.waitForTimeout(ms);
   const key=k=>p.keyboard.press(k);
   const data=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).data,keys().journey);
-  await adopt(p,cleared.get(16));await click(p,'play');await wait(638);
+  if(!fresh)await adopt(p,checkpoints().cleared.get(16));
+  await click(p,'play');await wait(638);
   const original=await data();
   const stale=[];
   p.on('console',m=>{
@@ -34,7 +35,7 @@ await session(async({page:p,shot})=>{
   assert.deepEqual(await evict(),[true,false]);
   await visible(p,'savequit').waitFor({state:'visible',timeout:8000});
   const paused=await data();
-  assert.equal(paused.stage,16);assert.equal(paused.seed,original.seed);
+  assert.equal(paused.stage,fresh?0:16);assert.equal(paused.seed,original.seed);
   assert.ok(paused.time>=original.time);
   await key('Escape');await p.keyboard.down('a');await wait(418);await p.keyboard.up('a');
   await key('h');await wait(240);
@@ -57,7 +58,8 @@ await session(async({page:p,shot})=>{
   await click(p,'play');await wait(387);await key('Escape');
   const next=await data();
   assert.ok(next.time>paused.time&&next.hero.x!==paused.hero.x);
-  assert.deepEqual(next.tide.convoy,original.tide.convoy);
+  assert.equal(next.seed,original.seed);
+  if(!fresh)assert.deepEqual(next.tide.convoy,original.tide.convoy);
   assert.deepEqual(stale,[]);
   console.log('Graphics context restored twice, room rendered after resize, gameplay and save resumed.');
 },{name:'recovery',width:1440,height:900,limit:175});

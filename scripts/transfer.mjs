@@ -9,6 +9,7 @@ let exported,older,reference;
 const target=process.argv.includes('--standalone')?'release/Mednoyar.html':'dist/index.html';
 const previous=process.argv[process.argv.indexOf('--from')+1];
 const migrate=process.argv.includes('--from');
+const spire=process.argv.includes('--spire');
 // Optional fixture exported by a historical project's own combat driver.
 // This loads a run only in the disposable offline browser, before migration.
 const gate=process.argv.includes('--at-gate')?JSON.parse(await readFile(process.argv[process.argv.indexOf('--at-gate')+1],'utf8')):null;
@@ -114,16 +115,16 @@ if(process.argv.includes('--fresh')){
     if(gate){
       await p.keyboard.press('Escape');await p.keyboard.press('g');
       await p.locator('[data-act="descend"]:visible').waitFor({timeout:20000});
-      await p.keyboard.press('2');
+      await p.keyboard.press(spire?'3':'2');
       await p.locator('[data-act="route:0"]:visible').waitFor({timeout:20000});
       await p.keyboard.press('1');await p.waitForTimeout(866);await p.keyboard.press('Escape');
       const final=await journey();
-      assert.equal(final.data.stage,13);assert.equal(final.data.room.goal,'lights');
-      assert.ok(final.data.recorded&&final.data.tide.lanterns.length===3);
+      assert.equal(final.data.stage,13);assert.equal(final.data.room.goal,spire?'hands':'lights');
+      assert.ok(final.data.recorded&&(spire?final.data.sky&&final.data.tape.frames.length>2:final.data.tide.lanterns.length===3));
       const profile=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),keys().book);
       assert.equal(profile.wins,1);assert.equal(profile.returns,0);
-      console.log('The migrated final gate opened the river. City win recorded once.');
-      await shot('waterfront');
+      console.log('The migrated final gate opened the',spire?'tower.':'river.','City win recorded once.');
+      await shot(spire?'tower':'waterfront');
     }
     console.log('Fresh isolated profile imported v'+JSON.parse(older||exported).version+' and resumed in v'+VERSION);
   },{name:'transfer-new',width:1280,height:720,limit:200});

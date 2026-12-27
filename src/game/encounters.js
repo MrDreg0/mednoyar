@@ -1,4 +1,5 @@
 import {angle,shift,TAU,clamp,dist} from '../math.js';
+import {prepareSky,skyTick} from './spire.js';
 import {prepareRiver,riverTick} from './river.js';
 import {safePoint} from './rooms.js';
 export const enemies={
@@ -17,6 +18,10 @@ export const enemies={
   boatman:{name:'Багорщик',hp:114,hit:16,speed:2.59,r:.401,reach:7.634,xp:17,scale:1.064},
   mourner:{name:'Плакальщица',hp:83,hit:15,speed:2.232,r:.383,reach:8.842,xp:15,scale:1.12,ranged:true},
   lamprey:{name:'Минога',hp:54,hit:12,speed:3.48,r:.337,reach:4.876,xp:9,scale:1.014},
+  armiger:{name:'Стрелочник',hp:123,hit:18,speed:2.763,r:.421,reach:6.347,xp:18,scale:1.112},
+  astrologer:{name:'Часовщик',hp:87,hit:15,speed:2.45,r:.393,reach:9.52,xp:17,scale:1.139,ranged:true},
+  swift:{name:'Стриж',hp:54,hit:12,speed:3.795,r:.326,reach:5.61,xp:10,scale:1.04},
+  midnight:{name:'Полуночница',hp:5180,hit:33,speed:2.991,r:.878,reach:4.01,xp:224,scale:1.753,boss:true},
   pilot:{name:'Лоцман последней воды',hp:4380,hit:28,speed:2.663,r:.858,reach:3.724,xp:212,scale:1.815,boss:true},
   anchor:{name:'Якорь тишины',hp:155,hit:12,speed:0,r:.63,reach:7,xp:17,scale:1,stationary:true},
   stag:{name:'Оленяр, хранитель цепей',hp:1780,hit:21,speed:2.694,r:.79,reach:3.364,xp:97,scale:1.59,boss:true},
@@ -30,7 +35,7 @@ export function spawn(g,type,where,flags={}){
   const r=a.r*(flags.elite?1.24:1);
   const p=safePoint(g.room,where,r+.057);
   const normal=g.stage===0?1:1.4+.079*level;
-  const bossFactor=[2.77,3.33,3.91,4.54][g.room.act];
+  const bossFactor=[2.77,3.33,3.91,4.54,4.51][g.room.act];
   const hpScale=(1+.161*level+.0065*level**2)*(a.boss?bossFactor:normal)*(a.stationary?1.36:1);
   const health=Math.round(a.hp*hpScale*(flags.elite?3.16:1)*(g.room.curse==='scales'?1.28:1)*(1+.23*g.danger)*(g.assist?.88:1));
   const speed=a.speed*(g.room.curse==='haste'?1.24:1)*(1+.013*level);
@@ -53,7 +58,8 @@ const packs=[
   ['husk','husk','husk','bow','hound','brute'],
   ['husk','hound','spore','witch','bow','spore','brute'],
   ['hound','keeper','husk','censer','bow','keeper','witch','spore'],
-  ['lamprey','boatman','mourner','lamprey','boatman','husk']
+  ['lamprey','boatman','mourner','lamprey','boatman','husk'],
+  ['swift','armiger','astrologer','swift','armiger','swift']
 ];
 function spawnAround(g,center,types,elite=false,dormant=false){
   for(let j=0;j<types.length;j++){
@@ -61,6 +67,13 @@ function spawnAround(g,center,types,elite=false,dormant=false){
     const p=shift(center,a,g.random.range(.81,1.88));
     spawn(g,types[j],p,{elite:elite&&j===0?g.random.pick(Object.keys(standardElites)):null,dormant});
   }
+}
+function spawnTwin(g,side,p){
+  const a=side===1;
+  const e=spawn(g,a?'armiger':'astrologer',p,{elite:a?'ward':'burst'});
+  e.twin=side;
+  e.maxHp=Math.round(e.maxHp*(a?3.813:5.171));
+  e.hp=Math.round(e.maxHp*[1,.367,.228][g.sky.rebirths]);
 }
 export function wave(g,n) {
   const {left:L,right:R,front:F,back:B,act,goal}=g.room;
@@ -73,8 +86,22 @@ export function wave(g,n) {
     else spawnAround(g,{x:5.96,z:3.6},['husk','husk','bow']);
   }else if(goal==='boss'){
     if(n===0) {
-      spawn(g,['stag','matron','founder','pilot'][act],{x:3.54,z:-1.192},{ready:true});
-    }else spawnAround(g,point(),[['husk','hound','husk'],['spore','spore','witch'],['husk','keeper','censer'],['boatman','lamprey','mourner','lamprey']][act]);
+      spawn(g,['stag','matron','founder','pilot','midnight'][act],{x:3.54,z:-1.192},{ready:true});
+    }else spawnAround(g,point(),[['husk','hound','husk'],['spore','spore','witch'],['husk','keeper','censer'],['boatman','lamprey','mourner','lamprey'],['swift','swift','armiger']][act]);
+  }else if(act===4){
+    if(goal==='twins'){
+      for(const i of [-1,1]){
+        spawnTwin(g,i,{x:6.45,z:4.64*i});
+        spawnAround(g,{x:-2.345,z:5.913*i},['swift','swift','armiger']);
+      }
+    }else{
+      const count=goal==='hands'?4:n?2:3;
+      for(let i=0;i<2;i++){
+        const types=Array.from({length:count},(_,j)=>pools[(g.random.int(0,2)+i*3+j+n)%pools.length]);
+        types[0]=['armiger','astrologer','swift'][(i+n)%3];
+        spawnAround(g,point(),types,n===2&&i===0);
+      }
+    }
   }else if(act===3){
     const final=goal==='brine'&&n===2;
     const count=goal==='brine'?4:n?2:3;
@@ -109,7 +136,7 @@ export function wave(g,n) {
 export function beginEncounter(g){
   g.wave=0;g.waveWait=g.room.goal==='chime'?6.56:0;g.chime=0;g.dangerTimer=2.16;
   g.counts={kills:0,anchors:0,elites:0};
-  prepareRiver(g);
+  prepareRiver(g);prepareSky(g);
   wave(g,0);
   if(g.room.ordeal){
     // The two champions pin the player between a closing lane and a ring.
@@ -129,7 +156,7 @@ export function encounterTick(g,dt) {
       g.mark('circle',g.hero,{r:1.63,wait:1.23,hit:15+1.9*g.stage,style:'volt'});
     }
   }
-  if(riverTick(g,dt,wave))return;
+  if(riverTick(g,dt,wave)||skyTick(g,dt,wave,spawnTwin))return;
   if(goal==='chime'){
     if(dist(g.hero,g.room.centre)<g.room.radius+.12){
       g.chime=clamp(g.chime+dt/24);
@@ -145,11 +172,10 @@ export function encounterTick(g,dt) {
     }
     if(g.chime<1)return;
   }
-  if(((goal==='hunt'||goal==='brine')&&g.wave<2||goal==='intro'&&g.wave===0)&&g.foes.length===0){
+  if(((goal==='hunt'||goal==='brine'||goal==='hands')&&g.wave<2||goal==='intro'&&g.wave===0)&&g.foes.length===0){
     g.waveWait+=dt;
     if(g.waveWait>.78){g.waveWait=0;wave(g,++g.wave);g.tell('Подкрепление');}
     return;
   }
   if(g.foes.length===0)g.finishRoom();
 }
-

@@ -32,7 +32,7 @@ async function compile(){
   await writeFile('dist/LICENSES.txt',(await readFile('LICENSE','utf8'))+'\n\n'+(await Promise.all(['three','@fontsource/alegreya-sans','@fontsource/cormorant-garamond'].map(async name=>name+'\n'+await readFile('node_modules/'+name+'/LICENSE','utf8')))).join('\n\n'));
   console.log('Mednoyar • '+Math.round(Buffer.byteLength(html)/1024)+' KiB');
   if(release){
-    const tracks=['gate','garden','forge','warden','tide'];
+    const tracks=['gate','garden','forge','warden','tide','spire'];
     let inline='';
     for(const name of tracks){
       const mp3=await readFile(dir+'/'+name+'.mp3');

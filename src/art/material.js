@@ -136,7 +136,7 @@ const fragmentShader=`
         n=normalize(n+vec3(ripple.x-.5,0.,ripple.y-.5)*.163*wet*rain);
         col*=mix(vec3(1.),vec3(.697,.814,.94),wet*.716);
       }
-      if(region>2.5&&p.y<.06&&n.y>.83){
+      if(region>2.5&&region<3.5&&p.y<.06&&n.y>.83){
         // Wet paving in the lower city, interrupted by joints and chipped edges.
         float ripple=texture2D(stone,p.xz*vec2(.418,.281)+time*vec2(-.037,.114)).b;
         n=normalize(n+vec3(.067,.0,.124)*(ripple-.5));
@@ -214,7 +214,7 @@ const fragmentShader=`
         float angle=sat(dot(n,normalize(dir+viewDir)));
         highlights+=radiance*wet*(.316+.341*sand)*pow(angle,23.);
       }
-      if(region>2.5&&n.y>.82&&p.y<.066&&!moving){
+      if(region>2.5&&region<3.5&&n.y>.82&&p.y<.066&&!moving){
         float gleam=pow(sat(dot(n,normalize(dir+viewDir))),15.);
         highlights+=radiance*gleam*(.158+.346*coarse+depth*(.167+.559*streak));
       }
@@ -238,7 +238,7 @@ const fragmentShader=`
       float back=sat(dot(n,normalize(vec3(.82,.46,.52))));
       result+=vec3(.445,.232,.108)*pow(back,2.5)*pow(1.-fac,1.25);
       result+=night*vec3(.178,.282,.41)*pow(1.-fac,2.61)*(.47+.53*max(n.y,0.));
-      result+=feedback.rgb*feedback.a;
+      result+=feedback.rgb*max(feedback.a,0.);
     }
     if(hot){
       result=col*(k<6.5?(1.11+.28*pulse):(.91+.09*sin(9.*time+p.x*2.)));
@@ -258,7 +258,7 @@ const fragmentShader=`
       }else{
         result=col*(.431+.415*flow.r+.219*wave.y)*(.91+.24*irradiance);
         result+=vec3(.424,.836,1.)*glint*(fall?.33:.61);
-        if(region>2.5&&!fall){
+        if(region>2.5&&region<3.5&&!fall){
           float shiver=sin(p.x*5.1+p.z*3.4+12.*wave.x+.719*t);
           float stroke=pow(sat(.5+.5*shiver),7.)*smoothstep(.428,.69,flow.r);
           result+=stroke*vec3(.118,.253,.287);
@@ -268,6 +268,13 @@ const fragmentShader=`
       }
     }
     // Light aerial perspective separates remote towers, the chasm and the play plane.
+    if(region>3.5&&!moving&&!hot){
+      vec3 moonlit=vec3(.141,.214,.351);
+      float sheen=pow(1.-sat(dot(n,viewDir)),3.3);
+      float veil=(.33+tex.b*1.09)*(.39+smoothstep(-2.,2.,p.y)*.61);
+      result+=moonlit*(.128+.467*sheen)*night*veil;
+      if(metal&&k>1.5)result+=vec3(.163,.088,.019)*col;
+    }
     if(dawn>0.){
       vec3 sunDir=normalize(vec3(.76,.46,-.38));
       float warmth=sat(dot(sunDir,n))*.617+.171;
@@ -290,10 +297,17 @@ const fragmentShader=`
       result+=vec3(.057,.046,.038)*rim*(.65+grain)*(.31+length(irradiance)*.38);
       if(p.y>.04&&p.y<.48&&abs(n.y)<.91)result*=mix(.63,1.,p.y*2.);
     }
+    if(feedback.a<-.01){
+      // Screen-door transparency writes proper depth, including at the
+      // hem of the coat. The ghost has no player outline of its own.
+      if(hash(gl_FragCoord.xy)<.304)discard;
+      float edge=pow(1.-fac,1.72);
+      result=result.bgr*.511+vec3(.039,.419,.46)*(.612+.88*edge);
+      result+=vec3(.24,.76,.77)*(.065+.079*sin(p.y*31.-time*13.));
+    }
     gl_FragColor=vec4(max(result,vec3(0.)),1.);
   }
 `;
 export function metalAndStone(shared){
   return new T.ShaderMaterial({uniforms:shared,vertexShader,fragmentShader,side:T.DoubleSide});
 }
-

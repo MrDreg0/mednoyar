@@ -4,6 +4,7 @@ import {rarity,elements} from '../game/catalog.js';
 import {masks} from '../game/masks.js';
 import {magicColors} from '../game/ai.js';
 import {ferryReach,lampReach} from '../game/river.js';
+import {skySignals,skyFall} from './echoes.js';
 import {orbit} from '../game/movement.js';
 import {chorus,lightning,meteor,eruption} from './spells.js';
 
@@ -129,6 +130,7 @@ export class Signals {
         for(const edge of [start,end])B.line(xyz(m),point(m,edge,r),.055,line,.522,.834);
       }
       if(m.friendly==='ember')meteor(A,B,fl,m);
+      if(m.friendly==='falling'||m.friendly==='pendulum')skyFall(B,fl,m);
     }
   }
   swipe(f,t){
@@ -374,6 +376,7 @@ export class Signals {
     for(const layer of [this.matte,B])layer.boundary.set(room.left,room.right,room.back,room.front);
     this.atmosphere(room,fl,T);
     if(g.tide)this.river(g,fl,T);
+    if(g.sky||g.tape?.actor)skySignals(this,g,fl,T);
     if(dawn>0){
       for(let i=0;i<3;i++){
         const f=(T*.219+i/3)%1,r=18*f;
@@ -557,11 +560,22 @@ export class Signals {
     for(const p of g.projectiles){
       if(p.life<=0)continue;
       const x=xyz(p,.995);
-      const c=p.enemy?0xff5835:p.color;
+      const c=p.enemy?p.shape==='sickle'&&!p.reverse?0xffa229:0xff5835:p.color;
       if(p.shape==='comet'){
         B.line(x,linePoint(p,p.a,-1.465,0,1.168),.213,c,.942,.017);
         for(const s of [-1,1])B.line(x,linePoint(p,p.a,-.868,.159*s,1.012),.058,0xffedb3,.915,.05);
         fl.spark.add(p.x,1,p.z,.274,.455,0xf7ffff,1.46,T*6);
+      }else if(p.shape==='sickle'){
+        // The luminous cutting edge always points along the new heading.
+        const swing=Math.cos(T*11+p.a)*.174;
+        for(const side of [-1,1]){
+          const elbow=linePoint(p,p.a,-.117,.287*side,1+swing*side);
+          const tip=linePoint(p,p.a,-.452,.548*side,1+.8*swing*side);
+          B.line(x,elbow,.184,c,1,.956);B.line(elbow,tip,.166,c,1,.397);
+          B.line(linePoint(p,p.a,.047,0,1),elbow,.059,0xffeed7,1,.907);
+          B.line(elbow,linePoint(p,p.a,-.712,.146*side,.986),.093,c,.683,0);
+        }
+        if(p.enemy&&p.reverse<.28)B.band(p,.39,.448,0xffae5f,.656,.658);
       }else if(p.shape==='wave'){
         for(let s of [-1,1])B.line(x,linePoint(p,p.a,-.374,s*.77,.911),.151,c,1,.065);
       }else{
