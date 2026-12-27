@@ -12,12 +12,12 @@ function bolt(g,a,power,opts={}){
     crit:g.random()*100<g.stats.crit,pierce:opts.third||opts.wave||opts.tech,...opts
   });
 }
-function swing(g,a,third,tech,side) {
+function swing(g,a,third,tech,side,linked=false) {
   const h=g.hero,s=g.stats,w=s.weapon,gear=h.equip.weapon.gear;
   const lunge=gear==='pike';
-  const bonus=third?1.557:1;
-  const arc=tech?lunge?.746:Math.PI:third&&!lunge?2.943:w.arc;
-  const reach=tech?lunge?3.313:3.034:w.reach+(third?lunge?.953:.418:0);
+  const bonus=linked?2.396:third?1.557:1;
+  const arc=linked?(lunge?.74:Math.PI):tech?lunge?.746:Math.PI:third&&!lunge?2.943:w.arc;
+  const reach=linked?(lunge?6.75:3.86):tech?lunge?3.313:3.034:w.reach+(third?lunge?.953:.418:0);
   const crit=g.random()*100<s.crit;
   const strength=(tech?(lunge?1.971:.991):w.base*bonus);
   let any=false;
@@ -28,7 +28,7 @@ function swing(g,a,third,tech,side) {
     const da=Math.abs(wrap(angle(h,e)-a));
     if(d>1.05&&da>arc+Math.atan2(e.r+.08,d))continue;
     if(!clearSight(g.room,h,e,.012))continue;
-    if(damage(g,e,strength,{crit,third,tech,push:third?5.736:tech?1.92:1.24,magic:tech?h.element:null}))any=true;
+    if(damage(g,e,strength,{crit,third,tech,push:third?5.736:tech?1.92:1.24,magic:tech||linked?h.element:null}))any=true;
   }
   if(g.room.bell&&dist(h,g.room.bell)<reach+1.12&&Math.abs(wrap(angle(h,g.room.bell)-a))<arc+.4&&g.bellTime<.12){
     g.peal(g.room.bell,.581,5.661);
@@ -38,12 +38,21 @@ function swing(g,a,third,tech,side) {
 }
 function strikePlayer(g,k) {
   const h=g.hero,gear=h.equip.weapon.gear;
+  if((k.third||k.tech)&&h.reserve&&!k.linked)h.linkWindow=2.8;
+  if(k.linked){
+    h.comboReady=0;h.linked++;
+    g.emit('critical');
+    if(gear==='sword'){h.shield=Math.max(h.shield,Math.ceil(.126*g.stats.maxHp));h.shieldTime=Math.max(h.shieldTime,3.1);}
+    if(gear==='pike')bolt(g,k.a,1.03,{wave:true,magic:h.element});
+  }
   if(gear==='crossbow'){
-    if(k.tech){
+    if(k.linked){
+      for(let j=-2;j<=2;j++)bolt(g,k.a+j*.124,.832,{pierce:true,third:true,magic:h.element});
+    }else if(k.tech){
       for(let j=-2;j<=2;j++)bolt(g,k.a+j*.162,.704,{tech:true,magic:h.element});
     }else bolt(g,k.a,k.third?1.01:.65,{third:k.third});
     g.emit('bow');
-  }else swing(g,k.a,k.third,k.tech,k.side);
+  }else swing(g,k.a,k.third,k.tech,k.side,k.linked);
   if(k.third&&h.perks.echo)bolt(g,k.a,.8*h.perks.echo,{wave:true,magic:h.element});
 }
 function move(g,dx,dz) {
@@ -51,6 +60,7 @@ function move(g,dx,dz) {
   h.x+=dx;h.z+=dz;constrain(g.room,h,h.r);
 }
 function processMove(g,dt,i) {
+  if(i.switch)g.switchArms();
   const h=g.hero,s=g.stats;
   const mx=i.mx||0,mz=i.mz||0,moving=Math.hypot(mx,mz)>.02;
   const moveDir=moving?Math.atan2(mx,mz):h.facing;
@@ -110,11 +120,12 @@ function processMove(g,dt,i) {
     if(h.vow==='lance')h.lance=true;
     if(h.perks.glasswork)h.spellCd=Math.max(0,h.spellCd-h.perks.glasswork);
   }else if(i.attack&&h.attackCd<=0&&!h.attack) {
-    h.combo=h.comboTime>0?(h.combo+1)%3:0;h.comboTime=1.36;
+    const linked=h.comboReady>0;
+    h.combo=linked?2:h.comboTime>0?(h.combo+1)%3:0;h.comboTime=1.36;
     h.facing=aim;
     h.attackCd=s.interval*(h.combo===2?1.147:1);
     const length=Math.min(h.attackCd*.935,.421);
-    h.attack={tech:false,length,elapsed:0,a:aim,hits:[length*.248],side:h.combo===1?-1:1,third:h.combo===2};
+    h.attack={tech:false,linked,length,elapsed:0,a:aim,hits:[length*.248],side:h.combo===1?-1:1,third:h.combo===2};
   }
   const k=h.attack;
   if(k){
@@ -203,7 +214,7 @@ function separate(g){
   constrain(g.room,h);
   for(const e of agents)constrain(g.room,e);
 }
-const timers=['attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
+const timers=['switchCd','reserveCd','comboReady','linkWindow','attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
 const eTimers=['born','stun','ward','frenzy','hitAnim','flash','freeze','iceTime','burn','orbCd'];
 function countdown(x,keys,dt){
   for(const k of keys)x[k]=Math.max(0,(x[k]||0)-dt);

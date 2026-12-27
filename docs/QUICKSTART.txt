@@ -1,5 +1,5 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 1.0 · Astra-based · Created with Astra Persistent
+Version 1.1 · Astra-based · Created with Astra Persistent
 
 The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
 No installation, server or internet connection is required after download.
@@ -14,8 +14,12 @@ Space evades an incoming hit. You have two charges. F near the bell stuns
 nearby enemies. R drinks a potion. At full resonance, E reflects projectiles.
 
 After combat, click a dropped item or walk up and press F. Press 1 to equip,
-2 to store or 3 to smelt. Open equipment with I. The smith is available here
+2 to store, 3 to smelt or 4 to reserve a weapon. Open equipment with I. The smith is available here
 between encounters. Leftover items become copper when you leave.
+
+Carry two weapons and swap with V. After a technique or third hit, switch
+to a different weapon type within 2.8 seconds. Attack within three seconds
+to unleash a shielded sweep, a piercing spear wave or five piercing bolts.
 
 Ring the bell or press G. Pick an element and cast its skill with Q.
 Choose your next route by clicking a card or pressing its number.
@@ -28,6 +32,11 @@ The mouse wheel adjusts the camera.
 
 Use Esc and select Save and exit (Сохранить и выйти). Saves are local to
 the browser and address. Moving an offline file may hide its previous saves.
+
+If upgrading from 1.0, keep a backup of the original HTML. Use the same
+path, name and browser profile to copy progress into a new versioned slot.
+From 1.1 on, export a save with Летопись → Сохранить в файл. Import with
+Летопись → Загрузить файл. Export an existing active run before replacing it.
 
 Defeat the three guardians to unlock more starting vows. After a victory,
 use the Chronicle to carry a discovered item gift into your next run.

@@ -1,5 +1,6 @@
 import {Stage} from './art/stage.js';
-import {Run} from './game/run.js';
+import {Run,VERSION} from './game/run.js';
+import {keys,readState,readPreferences,emptyBook,mergeBooks,pack,unpack} from './game/storage.js';
 import {elements,vows,uniques} from './game/catalog.js';
 import {Input} from './ui/input.js';
 import {Hud,el} from './ui/hud.js';
@@ -7,18 +8,25 @@ import {landing,modalFor} from './ui/menu.js';
 import {Sound} from './audio.js';
 import {clamp} from './math.js';
 
-const prefs='mednoyar.preferences.1',saveKey='mednoyar.journey.1',book='mednoyar.chronicle.1';
-const read=(key,defaults)=>{try{return {...defaults,...JSON.parse(localStorage.getItem(key)||'{}')};}catch{return defaults;}};
+const {prefs,journey:saveKey,book}=keys();
 const seed=()=>Math.floor(Math.random()*0xffffffff);
 class App {
   constructor(){
-    this.settings=read(prefs,{audio:true,music:.47,fx:.53,quality:true,shake:true,numbers:true,assist:false,zoom:1});
-    this.profile=read(book,{voices:0,found:[],maxKills:0,wins:0,best:0,maxDanger:0});
+    this.settings={audio:true,music:.47,fx:.53,quality:true,shake:true,numbers:true,assist:false,zoom:1};
+    this.profile=emptyBook();
+    try{readPreferences(localStorage,this.settings);}catch{}
     this.vow='pilgrim';this.danger=0;this.worldNumber='';
     this.storage=true;this.resume=null;
     try{
-      const raw=localStorage.getItem(saveKey);
-      if(raw){const r=Run.restore(raw);if(!r.over)this.resume=r;}
+      const previous=readState(localStorage);
+      this.resume=previous.game;
+      this.profile=previous.profile;
+      if(previous.version<VERSION){
+        // Preserve the earlier version's original keys for rollback.
+        if(this.resume)localStorage.setItem(saveKey,this.resume.snapshot());
+        localStorage.setItem(book,JSON.stringify(this.profile));
+        this.migrated=previous.version;
+      }
     }catch{this.storage=false;}
     this.stage=new Stage(el('field'));
     this.stage.settings=this.settings;
@@ -30,6 +38,7 @@ class App {
     this.tick=0;this.acc=0;this.prev=performance.now();
     this.holdTime=0;this.savedAt=0;
     this.home();
+    if(this.migrated)this.toast('Перенесена летопись из 1.'+(this.migrated-1)+' • старые данные сохранены',4400);
     window.addEventListener('resize',()=>{this.stage.resize();this.ui.resize();});
     window.addEventListener('blur',()=>this.unfocus());
     document.addEventListener('visibilitychange',()=>{
@@ -86,6 +95,38 @@ class App {
       if(this.storage)this.toast('Не удалось сохранить поход в этом браузере');
       this.storage=false;return false;
     }
+  }
+  exportRun(){
+    const blob=new Blob([pack(this.profile,this.run.started?this.run:this.resume)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;link.download='Mednoyar-'+new Date().toISOString().slice(0,10)+'.json';
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }
+  importRun(){
+    if(this.run.started)return;
+    const input=document.createElement('input');
+    input.type='file';input.accept='.json,application/json';
+    input.onchange=async()=>{
+      try{
+        const file=input.files?.[0];if(!file||this.run.started)return;
+        if(file.size>1600000)throw new Error();
+        this.pending=unpack(await file.text());
+        if(!this.run.started)this.panel('transfer');
+      }catch{this.pending=null;this.panel('badfile');}
+    };
+    input.click();
+  }
+  acceptImport(){
+    if(this.run.started||!this.pending||this.overlay!=='transfer')return;
+    const next=this.pending;
+    this.profile=mergeBooks(this.profile,next.profile);
+    if(next.game){
+      this.resume=next.game;
+      this.write(saveKey,this.resume.snapshot());
+    }
+    this.write(book,JSON.stringify(this.profile));this.pending=null;
+    this.home();this.toast(this.storage?'Летопись перенесена':'Перенесено только на эту сессию',3800);
   }
   save(){
     const g=this.run;
@@ -192,10 +233,10 @@ class App {
   }
   shortcut(code){
     const mode=this.overlay||this.run.modal;
-    const digit=/^(Digit|Numpad)[1-3]$/.test(code)?Number(code.at(-1))-1:null;
-    if(digit!==null){
+    const digit=/^(Digit|Numpad)[1-4]$/.test(code)?Number(code.at(-1))-1:null;
+    if(digit!==null&&(digit<3||mode==='loot')){
       const g=this.run;
-      const action={element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt'][digit]}[mode];
+      const action={element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
       if(action)this.handle(action);
     }else if(code==='KeyI'||code==='KeyB'){
       if(mode==='bag')this.back();else if(mode==='map'||mode==='pause')this.openBag();
@@ -212,6 +253,9 @@ class App {
     const g=this.run,s=this.settings;
     switch(name){
       case 'play':this.start();return;
+      case 'export':this.exportRun();return;
+      case 'import':this.importRun();return;
+      case 'adopt':this.acceptImport();return;
       case 'back':this.back();return;
       case 'audio':this.toggleSound();return;
       case 'pause':case 'settings':case 'help':case 'character':case 'chronicle':case 'restart':

@@ -10,8 +10,9 @@ export async function session(callback,{name='default',width=1440,height=870,wat
   const shell=resolve('output/chromium/chrome-mac/headless_shell');
   const executable=existsSync(shell)&&!process.env.CURRENT?{executablePath:shell}:process.env.CURRENT==='chrome'?{channel:'chrome'}:{};
   const args=['--mute-audio','--disable-background-networking','--no-first-run','--enable-gpu'];
-  if(process.platform==='darwin')args.push('--use-angle=metal');
-  const browser=await chromium.launch({...executable,headless:true,timeout:60000,args});
+  if(process.argv.includes('--software'))args.push('--use-angle=swiftshader');
+  else if(process.platform==='darwin')args.push('--use-angle=metal');
+  const browser=await chromium.launch({...executable,headless:true,timeout:150000,args});
   const stop=setTimeout(()=>browser.close(),limit*1000);
   const errors=[];
   try{

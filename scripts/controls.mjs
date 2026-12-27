@@ -1,3 +1,4 @@
+import {keys as saveKeys} from '../src/game/storage.js';
 // Exercise pointer targeting and pickup through visible controls, with a
 // real world number entered through the hero screen.
 import {session} from './session.mjs';
@@ -77,13 +78,13 @@ await session(async({page:p,shot})=>{
   await wait('map');await key('i');await wait('bag');
   await key('Escape');await wait('map');
   await key('1');await pause(741);await key('Escape');
-  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.journey.1')));
+  const saved=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().journey);
   assert.equal(saved.data.stage,1);assert.equal(saved.data.hero.element,'ember');
   await click('savequit');await p.reload();await p.locator('#play').click();
   await pause(244);
   assert.equal((await read()).run.stage,1);
   await key('Escape');await click('restart');await click('abandon');
-  assert.equal(await p.evaluate(()=>localStorage.getItem('mednoyar.journey.1')),null);
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),saveKeys().journey),null);
   await key('Escape');
   console.log('Passed pointer attacks, aimed technique, camera wheel, mute, world choice, map, loot walk, equip, pause, save, load and abandon');
 },{name:single?'pointer-one':'pointer',width:+process.env.W||1280,height:+process.env.H||720,watch:true,limit:180});

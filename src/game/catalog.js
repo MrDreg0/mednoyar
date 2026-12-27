@@ -21,6 +21,11 @@ export const weapons={
   pike:{name:'Копьё',icon:'pike',swing:'Сквозной выпад',skill:'Таран',note:'Узкие выпады пронзают строй. Третий удар длиннее. Приём пробивает ряд врагов с рывком.',reach:3.72,arc:.51,rate:.476,base:1.28,cd:3.4},
   crossbow:{name:'Самострел',icon:'crossbow',swing:'Шквал болтов',skill:'Картечь',note:'Каждый третий выстрел пронзает цель. Приём выпускает два веера по пять болтов.',reach:11.6,arc:0,rate:.321,base:.61,cd:4.25}
 };
+export const linkAction={
+  sword:'Круговой удар и щит на 3 с',
+  pike:'Длинный выпад с пробивной волной',
+  crossbow:'Веер из пяти пробивных болтов'
+};
 export const rarity=[
   {label:'Кованое',color:'#d6c4ad',base:1},
   {label:'Зачарованное',color:'#75d6ea',base:1.12},

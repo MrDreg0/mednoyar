@@ -352,3 +352,16 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
   .summit .end-panel{padding-block:17px}
 }
 
+
+/* Weapon reserve */
+.wear{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wear button:last-child{border-color:#71968a}
+.wear .item-slot span{font-size:clamp(10px,.95vw,13px)}
+.link-note{font-size:15px;color:#c4dbc8;line-height:1.25;margin:8px 0}
+.link-note b{color:#9eeecc}
+#key-switch.primed,#key-attack.primed{box-shadow:0 0 15px #58c6b3ba,inset 0 0 9px #50c2a66b;border-color:#abffdd}
+#link-tip{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);padding:4px 15px;color:#bcffdf;background:#10181be6;border-block:1px solid #52897687;font-size:15px;text-align:center}
+#interact:not([hidden])~#link-tip,#hud:has(#interact:not([hidden])) #link-tip{display:none}
+@media(max-height:730px){#link-tip{bottom:90px;font-size:14px}}
+@media(max-width:1080px){.wear .item-slot span{font-size:11px}.wear{gap:3px}}
+

@@ -1,9 +1,9 @@
 {
   "name": "mednoyar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Меднояр — изометрическая action RPG о последнем звонаре",
+  "description": "Mednoyar · The Last Bell Ringer — an Astra-based isometric action RPG",
   "scripts": {
     "dev": "node scripts/build.mjs --serve",
     "start": "node scripts/build.mjs --preview",
@@ -14,6 +14,8 @@
     "test:smoke": "node scripts/smoke.mjs",
     "test:controls": "node scripts/controls.mjs",
     "test:journey": "node scripts/journey.mjs",
+    "test:edges": "node scripts/edges.mjs",
+    "test:transfer": "node scripts/transfer.mjs",
     "test:layouts": "node scripts/layouts.mjs",
     "test:defeat": "node scripts/defeat.mjs",
     "test:balance": "node scripts/balance.mjs",

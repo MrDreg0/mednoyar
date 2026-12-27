@@ -5,7 +5,10 @@ import {beginEncounter,wave,spawn,enemies} from './encounters.js';
 import {action} from './movement.js';
 import {heal,hurt,peal} from './combat.js';
 
-export const VERSION=1;
+export const VERSION=2;
+export function reserveDefaults(){
+  return {reserve:null,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,swapCount:0,linked:0};
+}
 export const capacity=12;
 export const maxPotions=4;
 export const needed=level=>53+level*18;
@@ -18,7 +21,7 @@ function createHero(vow) {
   return {
     x:0,z:0,r:.336,facing:0,step:0,speed:0,vow,level:1,xp:0,maxBonus:0,
     equip:{weapon:initialWeapon(vows[vow].gear),chest:null,charm:null,boots:null},
-    perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
+    ...reserveDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
     potions:vow==='pilgrim'?4:2,resonance:vow==='monk'?100:26,
     charges:2,dash:0,attack:null,element:null,shield:0,invul:0,shieldTime:0,
     techCd:0,spellCd:0,attackCd:0,potionCd:0,comboTime:0,combo:0,dashCd:0,
@@ -82,7 +85,7 @@ export class Run {
     this.projectiles=[];this.foes=[];this.fields=[];this.marks=[];this.drops=[];this.routes=[];
     this.effects=[];this.orbs=[];this.hitstop=0;this.shake=0;
     Object.assign(h,this.room.start,{dash:0,charges:2,attack:null,techCd:0,spellCd:0,attackCd:0,
-      comboTime:0,combo:0,shield:0,shieldTime:0,invul:1.21,speed:0,pain:0,dashCd:this.stats.dashTime,echo:0});
+      comboTime:0,combo:0,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,shield:0,shieldTime:0,invul:1.21,speed:0,pain:0,dashCd:this.stats.dashTime,echo:0});
     if(this.stage>0)h.hp=Math.min(this.stats.maxHp,h.hp+this.stats.maxHp*(this.assist?.31:.119));
     beginEncounter(this);
     h.facing=angle(h,this.foes[0]);
@@ -253,6 +256,33 @@ export class Run {
     this.enter(this.routes[index]);
   }
 
+  setReserve(item){
+    const h=this.hero;
+    if(item?.slot!=='weapon'||item===h.equip.weapon||item===h.reserve)return false;
+    const i=h.bag.indexOf(item);
+    if(h.reserve&&i<0&&h.bag.length>=capacity)return false;
+    if(i>=0)h.bag.splice(i,1);
+    if(h.reserve)h.bag.push(h.reserve);
+    h.reserve=item;h.reserveCd=this.clear?0:Math.max(h.reserveCd,h.techCd);
+    this.emit('equip');this.tell('Второе оружие готово • V');
+    return true;
+  }
+  switchArms(){
+    const h=this.hero;
+    if(!h.reserve||h.dash>0||h.switchCd>0&&!this.clear||h.hp<=0)return false;
+    const previous=this.weapon;
+    [h.equip.weapon,h.reserve]=[h.reserve,h.equip.weapon];
+    [h.techCd,h.reserveCd]=[h.reserveCd,h.techCd];
+    const linked=!this.clear&&previous!==this.weapon&&h.linkWindow>0;
+    h.comboReady=linked?3.18:0;h.linkWindow=0;
+    h.combo=0;h.comboTime=0;h.attack=null;
+    h.attackCd=this.clear?0:linked?.031:.126;h.switchCd=this.clear?0:1.17;
+    h.swapCount++;this.statRefresh();
+    this.emit('change');this.fx('burst',h,.284,{size:linked?1.911:1.02,color:linked?0xffcc5c:0xe2dbcb});
+    if(linked)this.tell('Связка • '+this.stats.weapon.swing);
+    this.saveSoon();
+    return true;
+  }
   swap(item){
     const h=this.hero,k=item.slot,old=h.equip[k];
     const index=h.bag.indexOf(item);
@@ -263,6 +293,7 @@ export class Run {
     }
     h.equip[k]=item;
     h.attack=null;h.comboTime=0;
+    if(k==='weapon'){h.linkWindow=0;h.comboReady=0;}
     this.statRefresh();
     this.emit('equip');
     return true;
@@ -270,7 +301,8 @@ export class Run {
   take(mode) {
     if(this.modal!=='loot'||!this.item)return false;
     const h=this.hero,item=this.item;
-    if(mode==='smelt'){h.gold+=salvageValue(item);this.emit('coin');}
+    if(mode==='reserve'){if(!this.setReserve(item))return false;}
+    else if(mode==='smelt'){h.gold+=salvageValue(item);this.emit('coin');}
     else if(mode==='bag'){
       if(h.bag.length>=capacity)return false;
       h.bag.push(item);this.emit('bag');
@@ -284,10 +316,15 @@ export class Run {
   bagAction(id,mode){
     const h=this.hero;
     if(this.modal!=='bag'&&this.modal!=='map')return false;
-    const item=[...h.bag,...Object.values(h.equip)].find(it=>it&&String(it.id)===String(id));
+    const item=[...h.bag,h.reserve,...Object.values(h.equip)].find(it=>it&&String(it.id)===String(id));
     if(!item)return false;
     const idx=h.bag.indexOf(item);
-    if(mode==='equip'&&idx>=0)this.swap(item);
+    if(mode==='reserve'&&idx>=0){if(!this.setReserve(item))return false;}
+    else if(item===h.reserve&&mode==='equip')return this.switchArms();
+    else if(item===h.reserve&&mode==='store'&&h.bag.length<capacity){
+      h.bag.push(item);h.reserve=null;h.linkWindow=0;h.comboReady=0;
+    }
+    else if(mode==='equip'&&idx>=0)this.swap(item);
     else if(mode==='smelt'&&idx>=0){h.bag.splice(idx,1);h.gold+=salvageValue(item);this.emit('coin');}
     else if(mode==='upgrade'&&this.forge&&item.boost<3&&h.gold>=smithCost(item)){
       h.gold-=smithCost(item);item.boost++;
@@ -356,8 +393,17 @@ export class Run {
   }
   static restore(raw){
     const {version,state,data}=JSON.parse(raw);
-    if(version!==VERSION||!data.started||!data.room||data.stage<0||data.stage>12||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
+    if(!Number.isInteger(version)||version<1||version>VERSION||!data.started||!data.room||data.stage<0||data.stage>12||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
     const g=Object.assign(Object.create(Run.prototype),data);
+    g.hero={...reserveDefaults(),...g.hero};
+    if(version<2){
+      // Earlier builds let actors and drops slip behind the back wall.
+      // Keep combat data and reposition only the out-of-bounds objects.
+      for(const q of [g.hero,...g.foes,...g.drops,...g.orbs]){
+        const r=q.r||.39;
+        if(q.z<g.room.back+1.164+r)Object.assign(q,safePoint(g.room,q,r));
+      }
+    }
     g.random=rng(state);g.stats=derive(g.hero);
     g.flow=new Flow(g.room);
     g.effects=[];g.events=[];g.hitstop=0;

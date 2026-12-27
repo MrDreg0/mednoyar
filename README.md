@@ -2,11 +2,27 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.0/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.0](https://github.com/MrDreg0/mednoyar/releases/download/v1.0/Mednoyar-1.0-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.1/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.1](https://github.com/MrDreg0/mednoyar/releases/download/v1.1/Mednoyar-1.1-source.zip)
 
 ![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
 
 A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear or pick them off from the parapet with a crossbow.
+
+## Changing of the Guard · 1.1
+
+Carry a second weapon with its own technique cooldown. Press **4** on a weapon drop, or choose **В запас** in the bag. Use a technique or finish a three-hit chain, then press **V** within 2.8 seconds to swap to another kind of weapon. The next basic attack gains a bonus if you strike within three seconds.
+
+| Switch to | Linked attack |
+| --- | --- |
+| Sword | Sweep the circle around you and gain a shield |
+| Spear | Lunge further and send a wave through a line of enemies |
+| Crossbow | Fire five piercing bolts in a fan |
+
+| At the edge of the gallery | The reserve slot |
+| --- | --- |
+| ![The spear’s linked attack sends a wave towards an archer](docs/screenshots/08-relay.png) | ![A reserve spear with its bonus and tempering cost in the smith’s panel](docs/screenshots/09-reserve.png) |
+
+The camera now keeps drawing the scene at the edge of the map at maximum zoom. [The original 1.0 release](https://github.com/MrDreg0/mednoyar/releases/tag/v1.0) remains available.
 
 ## Play offline
 
@@ -36,6 +52,7 @@ Fight through the belfry and three districts, each with its own three-phase guar
 | Move relative to the screen | WASD or arrow keys |
 | Aim, attack continuously, weapon technique | Mouse, hold left button, right button |
 | Auto-targeted attacks, technique | Hold J, press K |
+| Stow a weapon drop, swap active and reserve weapons | 4, V |
 | Evade with brief invulnerability | Space or Shift, two charges |
 | Elemental skill after the first battle | Q |
 | Great Peal at full resonance | E to stun enemies and reflect projectiles |
@@ -52,6 +69,10 @@ Fight through the belfry and three districts, each with its own three-phase guar
 ## Saves
 
 Progress is stored locally in your browser. Use **Esc → Сохранить и выйти** to save and return to the title. Continue in the same browser at the same address. Renaming or moving a local HTML file can change its storage location. Browsers may restrict local saves in private windows.
+
+**Upgrading from 1.0.** Keep a backup of the original HTML file. Close the game, then put the new file at the same path with the same name and open it in the same browser profile. The game copies your journey and Chronicle into a new save slot. Earlier slots remain intact. Each version continues independently after the first import.
+
+**Moving between computers or folders.** From 1.1 on, open **Летопись → Сохранить в файл** on the title screen or export from the pause menu. In the destination game select **Летопись → Загрузить файл** and confirm. The new file combines discoveries with the current Chronicle. If both contain active runs, export the current one first to keep a separate copy.
 
 ## Build from source
 
@@ -70,7 +91,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.0-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.1-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

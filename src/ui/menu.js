@@ -1,6 +1,6 @@
 import {icon,sigil} from './icons.js';
 import {el,tool,keycap,countTime} from './hud.js';
-import {vows,slots,statText,derive,itemStats,rarity,weapons,uniques,smithCost,salvageValue,elements,perks,districts,equipIcon,stats} from '../game/catalog.js';
+import {vows,slots,statText,derive,itemStats,rarity,weapons,linkAction,uniques,smithCost,salvageValue,elements,perks,districts,equipIcon,stats} from '../game/catalog.js';
 import {needed,blessings,maxPotions,capacity} from '../game/run.js';
 import {enemies} from '../game/encounters.js';
 import {goals,curses,rewards,makeRoom} from '../game/rooms.js';
@@ -68,7 +68,7 @@ function loot(g) {
   return framed(title('Находка','Выбор снаряжения')+`
     <div class="compare">${itemCard(g,old,'Надето')}${itemCard(g,item,'Найдено',true)}</div>
     <div class="muted">${full?'В сумке нет места':old?'Снятая вещь отправится в сумку':'Свободное место для новой вещи'} · ${h.bag.length} / ${capacity}</div>
-    ${actionRow(btn('take:equip','Надеть '+keycap('1'),'check','primary',!!old&&full),btn('take:bag','В сумку '+keycap('2'),'bag','',full),btn('take:smelt','Переплавить '+gold(salvageValue(item))+' '+keycap('3'),'forge'))}`, 'loot');
+    ${actionRow(btn('take:equip','Надеть '+keycap('1'),'check','primary',!!old&&full),btn('take:bag','В сумку '+keycap('2'),'bag','',full),btn('take:smelt','Переплавить '+gold(salvageValue(item))+' '+keycap('3'),'forge'),item.gear?btn('take:reserve','В запас '+keycap('4'),'cross','',!!h.reserve&&full):'')}`, 'loot');
 }
 function displayStats(g) {
   const h=g.hero,s=g.stats;
@@ -92,20 +92,21 @@ function bag(a){
   const g=a.run,h=g.hero;
   const equip=Object.values(h.equip).filter(Boolean),offer=g.shop?.offer;
   const viewOffer=a.focusItem==='offer'&&offer;
-  const selected=viewOffer?offer:[...equip,...h.bag].find(it=>String(it.id)===String(a.focusItem))||h.equip.weapon;
+  const selected=viewOffer?offer:[...equip,...h.bag,h.reserve].filter(Boolean).find(it=>String(it.id)===String(a.focusItem))||h.equip.weapon;
   a.focusItem=viewOffer?'offer':selected.id;
-  const equipped=equip.includes(selected),tier=rarity[selected.tier];
+  const equipped=equip.includes(selected),reserved=selected===h.reserve,tier=rarity[selected.tier];
   const slotButton=(item,slot)=>`<button data-act="select:${item?.id}" class="item-slot ${item===selected?'selected':''}" ${item?'':'disabled'} style="--accent:${item?rarity[item.tier].color:'#8d785a'}" title="${item?.name||slot.name}" aria-label="${item?.name||slot.name}">
    ${icon(item?equipIcon(item):slot?.icon||'seal',26)}
    ${item?.boost?'<small>+'+item.boost+'</small>':''}${slot?'<span>'+slot.name+'</span>':''}</button>`;
   return framed(`<div class="panel-head"><h1>Снаряжение</h1><span>${vows[h.vow].name} · Ур. ${h.level} &nbsp; ${gold(h.gold)}</span></div>
     <div class="inventory">
-      <div class="things"><h4>Надето</h4><div class="wear">${Object.entries(slots).map(([k,slot])=>slotButton(h.equip[k],slot)).join('')}</div>
+      <div class="things"><h4>Надето</h4><div class="wear">${Object.entries(slots).map(([k,slot])=>slotButton(h.equip[k],slot)).join('')}${slotButton(h.reserve,{name:'Запас',icon:'cross'})}</div>
       <h4>Сумка <span>${h.bag.length} / ${capacity}</span></h4><div class="pack">${Array.from({length:capacity},(_,j)=>h.bag[j]?slotButton(h.bag[j]):'<i></i>').join('')}</div>
       <h4>Кузня</h4>${g.forge?shop(g,true):'<p class="note">После боя здесь можно закалить вещь, купить глоток или отдохнуть.</p>'}</div>
-      <div class="inspect">${itemCard(g,selected,viewOffer?'У кузнеца':equipped?'Надето':'В сумке',!equipped)}
+      <div class="inspect">${itemCard(g,selected,viewOffer?'У кузнеца':equipped?'Надето':reserved?'Запас • V':'В сумке',!equipped)}
+        ${selected.gear?'<p class="link-note"><b>Связка • </b>'+linkAction[selected.gear]+'</p>':''}
         <div class="item-actions">
-          ${viewOffer?btn('buy:gear','Купить за '+gold(32),'coin','primary',h.bag.length>=capacity||h.gold<32):!equipped?btn('item:equip','Надеть','check','primary')+btn('item:smelt','Переплавить '+gold(salvageValue(selected)),'forge'):''}
+          ${viewOffer?btn('buy:gear','Купить за '+gold(32),'coin','primary',h.bag.length>=capacity||h.gold<32):reserved?btn('item:equip','Сменить','cross','primary',!g.clear&&h.switchCd>0)+btn('item:store','В сумку','bag','',h.bag.length>=capacity):!equipped?btn('item:equip','Надеть','check','primary')+btn('item:smelt','Переплавить '+gold(salvageValue(selected)),'forge')+(selected.gear?btn('item:reserve','В запас','cross'):''):''}
           ${!viewOffer&&g.forge?btn('item:upgrade',selected.boost>=3?'Максимальная закалка':'Закалить '+gold(smithCost(selected)),'forge','',selected.boost>=3||h.gold<smithCost(selected)):''}
         </div>
       </div>
@@ -161,6 +162,7 @@ function guide(a) {
        ${cue('WASD|↑↓←→','Движение по экрану')}
        ${cue('ЛКМ|J','Удерживать для серии атак')}
        ${cue('ПКМ|K','Особый приём оружия')}
+       ${cue('V','Сменить основное и запасное оружие')}
        ${cue('Пробел','Рывок с неуязвимостью, 2 заряда')}
        ${cue('Q','Навык выбранной стихии')}
        ${cue('E','Большой звон при полном заряде')}
@@ -175,6 +177,7 @@ function guide(a) {
        <h4>Бой</h4><p>Мышь задаёт направление. Для автоматического прицеливания удерживайте J. Красная разметка предупреждает об ударе. Выйдите из неё или пройдите сквозь удар рывком.</p>
        <p><b>${w.name} • ${w.skill}.</b> ${w.note}</p>
        ${el?'<p><b>'+el.skill+'.</b> '+el.action+' '+el.passive+'</p>':''}
+       <p><b>Связка.</b> Положите второе оружие в запас через 4 при находке или через сумку. После приёма или третьего удара нажмите V в течение 2,8 с. Если сменили тип оружия, следующая атака в течение 3 с усилится.</p>
        <h4>Звон и добыча</h4><p>Бейте врагов, чтобы наполнить золотую шкалу. Большой звон прерывает атаки и отражает снаряды. Настоящий колокол можно ударить оружием или клавишей F.</p>
        <p>После боя щёлкните по добыче, чтобы подойти и осмотреть её. В снаряжении откроется кузня. При переходе оставленные на земле вещи превратятся в медь.</p>
        <p>Колесо мыши меняет масштаб. Состояние похода сохраняется в этом браузере, если доступно локальное хранилище.</p>
@@ -218,7 +221,7 @@ function chronicle(a){
       return '<button data-act="memory:'+u.id+'" '+(!seen||!p.wins?'disabled':'')+' aria-pressed="'+active+'" class="'+(seen?active?'chosen':'':'unknown')+'">'+icon(seen?active?'check':u.icon:'seal',22)+'<span><b>'+(seen?u.name:'Неизвестно')+'</b><small>'+(seen?u.text:slots[u.slot].name)+'</small></span></button>';
     }).join('')}</div>
     <p class="muted">${p.wins?'Выберите один открытый дар для новых походов. Повторное нажатие снимает выбор. Такая же вещь не удваивает дар.':'Собирайте именные вещи. После первой победы один из их даров можно взять в новый поход.'}</p>
-    `+actionRow(back()),'book');
+    `+actionRow(btn('export','Сохранить в файл','manual','minor'),btn('import','Загрузить файл','bag','minor'),back()),'book');
 }
 function end(g,winner) {
   const h=g.hero;
@@ -245,13 +248,22 @@ export function modalFor(a) {
       const blessing=blessings[g.room.shrine.blessing];
       return framed(art('shrine','#ff8b76')+title('Кровная клятва',blessing.name,blessing.text+' до конца площадки. Алтарь заберёт '+g.shrineCost+' здоровья.')+actionRow(btn('bless','Принять','check','primary',h.hp<=g.shrineCost),back()),'narrow');
     }
+    case 'badfile':return framed(title('Летопись','Файл не подходит','Нужен файл Меднояра этой или более ранней версии. Ваш поход остался без изменений.')+actionRow(back()),'narrow');
+    case 'transfer':{
+      const {profile,game}=a.pending;
+      const message=game?'Ур. '+game.hero.level+' · '+game.room.title+' · '+vows[game.hero.vow].name:'Только летопись. Ваш поход сохранится.';
+      return framed(title('Перенос летописи','Загрузить файл?',message)+
+        '<p class="muted">Открытых даров в файле • '+profile.found.length+'. Оба списка открытий объединятся.</p>'+
+        (a.resume&&game?'<p class="lead">Этот поход заменит текущий. Сначала можно сохранить его копию.</p>':'')+
+        actionRow(a.resume&&game?btn('export','Сохранить копию','manual'):'',btn('adopt','Загрузить','check','primary'),back()),'narrow');
+    }
     case 'revive':
       return framed(art('bell')+title('Осталась одна нить','Вернуться в бой?','Восстановится 68% здоровья, а шкала звона наполнится. Это последнее возвращение за поход.')+actionRow(btn('revive','Вернуться','heart','primary'),btn('yield','Завершить поход','','quiet')),'narrow',false);
     case 'restart':
       return framed(title('Новый поход','Начать сначала?','Текущий поход завершится. Ваши открытия и летопись останутся.')+actionRow(btn('abandon','Завершить поход','restart'),back()),'narrow');
     case 'pause':
       return framed(title('Поход остановлен','Пауза')+
-        `<div class="menu-list">${btn('back','Продолжить '+keycap('Esc'),'play','primary')}${btn('bag','Снаряжение','bag')}${btn('help','Управление','manual')}${btn('settings','Настройки','gear')}${btn('savequit','Сохранить и выйти','bell','',!a.storage)}${btn('restart','Новый поход','restart','quiet')}</div><p class="muted">${a.storage?'Сохраняется в этом браузере':'Хранилище браузера недоступно'}</p>`,'narrow');
+        `<div class="menu-list">${btn('back','Продолжить '+keycap('Esc'),'play','primary')}${btn('bag','Снаряжение','bag')}${btn('help','Управление','manual')}${btn('settings','Настройки','gear')}${btn('savequit','Сохранить и выйти','bell','',!a.storage)+btn('export','Сохранить в файл','manual')}${btn('restart','Новый поход','restart','quiet')}</div><p class="muted">${a.storage?'Сохраняется в этом браузере':'Хранилище браузера недоступно'}</p>`,'narrow');
     default:return '';
   }
 }

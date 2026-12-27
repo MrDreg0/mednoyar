@@ -1,3 +1,4 @@
+import {keys as saveKeys} from '../src/game/storage.js';
 // Exercise a real defeat, both endings of the last-chance choice and a retry.
 // Let the first enemy attack normally. This test uses the public page only.
 import {session} from './session.mjs';
@@ -9,7 +10,7 @@ await session(async({page:p,shot})=>{
   const action=name=>p.locator('[data-act="'+name+'"]:visible').last();
   const click=name=>action(name).click({timeout:9000});
   const wait=name=>action(name).waitFor({state:'visible',timeout:65000});
-  const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.journey.1'))?.data||null);
+  const saved=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k))?.data||null,saveKeys().journey);
   await key('Enter');await p.waitForTimeout(440);
   const first=await saved();
   assert.ok(first.seed>=0&&first.hero.revives===1);

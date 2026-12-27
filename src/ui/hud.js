@@ -1,5 +1,5 @@
 import {icon,sigil} from './icons.js';
-import {elements,districts,rarity,weapons,equipIcon} from '../game/catalog.js';
+import {elements,districts,rarity,weapons,equipIcon,linkAction} from '../game/catalog.js';
 import {needed,maxPotions} from '../game/run.js';
 import {enemies,eliteNames} from '../game/encounters.js';
 import {goals} from '../game/rooms.js';
@@ -42,7 +42,7 @@ export class Hud {
   }
   create(g) {
     const h=g.hero,w=g.stats.weapon,b=elements[h.element];
-    this.cache=[g.stage,h.element,g.weapon,this.app.settings.audio].join('|');
+    this.cache=[g.stage,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
     el('hud').innerHTML=`
       <div id="status">
         <div class="flows">
@@ -64,6 +64,7 @@ export class Hud {
       <div id="shortcuts">
         ${skill('attack','ЛКМ',g.weapon,w.swing,'Удерживайте ЛКМ или J для серии атак')}
         ${skill('tech','ПКМ',{sword:'spin',pike:'ram',crossbow:'volley'}[g.weapon],w.skill,w.note,'#ffd68a')}
+        ${h.reserve?skill('switch','V',h.reserve.gear,'Сменить оружие • '+h.reserve.name,linkAction[h.reserve.gear]+' после смены в связке','#92e3c5'):''}
         ${skill('roll','Пробел','dash','Рывок','Два заряда неуязвимости в направлении движения','#ade3ed')}
         ${b?skill('spell','Q',b.icon,b.skill,b.action,b.hex):''}
         ${skill('ring','E','bell','Большой звон','При полном заряде оглушает, отбрасывает и возвращает снаряды','#ffb24c')}
@@ -73,7 +74,7 @@ export class Hud {
         ${tool('bag','bag','Снаряжение','I')}${tool('help','manual','Управление','C')}${tool('pause','pause','Пауза','Esc')}
       </div>
       <div id="guide"><span>${keycap('WASD')} Движение</span><span>${keycap('ЛКМ')} Удар</span><span>${keycap('ПКМ')} Приём</span><span>${keycap('Пробел')} Рывок</span><span>${keycap('J')} Автоприцел</span><span>${keycap('F')} Колокол</span></div>
-      <div id="context"></div>
+      <div id="context"></div><div id="link-tip" hidden></div>
       <div id="interact" hidden><button data-act="skill:interact"><kbd>F</kbd><span></span></button></div>
     `;
   }
@@ -94,7 +95,7 @@ export class Hud {
     const visible=g.started&&!a.photo;
     el('hud').hidden=!visible;
     if(!visible)return;
-    if(this.cache!==[g.stage,h.element,g.weapon,a.settings.audio].join('|'))this.create(g);
+    if(this.cache!==[g.stage,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
     bar('hpBar',h.hp/s.maxHp);bar('shieldBar',(h.hp+h.shield)/s.maxHp);bar('xpBar',h.xp/needed(h.level));
     bar('resBar',h.resonance/100);label('levelNumber',h.level);
     label('hp',Math.ceil(h.hp)+' / '+s.maxHp);
@@ -112,6 +113,14 @@ export class Hud {
     }
     this.cooldown('attack',h.attackCd,s.interval);
     this.cooldown('tech',h.techCd,s.techTime);
+    if(h.reserve){
+      this.cooldown('switch',h.switchCd,1.17);
+      const armed=h.comboReady>0,open=h.linkWindow>0&&g.weapon!==h.reserve.gear&&!g.clear;
+      el('key-switch').classList.toggle('primed',open);
+      el('key-attack').classList.toggle('primed',armed);
+      el('link-tip').hidden=!armed&&!open;
+      if(armed||open)label('link-tip',armed?'Удар • '+linkAction[g.weapon]:'V • Связка с оружием «'+weapons[h.reserve.gear].name+'»');
+    }
     this.cooldown('roll',h.charges===0?h.dashCd:0,s.dashTime,h.charges);
     this.cooldown('spell',h.spellCd,s.spellTime);
     this.cooldown('ring',100-h.resonance,100);

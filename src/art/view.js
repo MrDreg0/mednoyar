@@ -12,7 +12,7 @@ import {DX,DZ,RX,RZ,TILT,UP,clamp,dist,mix} from '../math.js';
 
 function makePost(target,mask,shared) {
   const scene=new T.Scene();
-  scene.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  const screen=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{hero:{value:mask.texture},outline:{value:mask.depthTexture},box:{value:new T.Vector4(-1,-1,1,1)},tex:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},factor:{value:1},pain:{value:0},sky:shared.mist,time:shared.time,rock:shared.stone},
     depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=vec4(position,1.);}`,
@@ -92,8 +92,12 @@ function makePost(target,mask,shared) {
       col+=(rand-.5)*.021;
       gl_FragColor=vec4(col,1.);
     }`
-  })));
-  return {scene,uniforms:scene.children[0].material.uniforms};
+  }));
+  // This plane is already in clip space. Its world-space bounds sit at the
+  // origin, which can be outside the moving camera at the edge of a bridge.
+  screen.frustumCulled=false;
+  scene.add(screen);
+  return {scene,uniforms:screen.material.uniforms};
 }
 
 const forward=v(DX*UP,TILT,DZ*UP);

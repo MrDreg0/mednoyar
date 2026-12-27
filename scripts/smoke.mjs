@@ -1,3 +1,4 @@
+import {keys as saveKeys} from '../src/game/storage.js';
 import {session} from './session.mjs';
 import assert from 'node:assert/strict';
 
@@ -6,7 +7,7 @@ if(web)process.env.URL=process.env.URL||'http://127.0.0.1:4178/';
 if(single)process.env.BUILD='release/Mednoyar.html';
 await session(async ({page:p,shot})=>{
   const key=k=>p.keyboard.press(k);
-  const get=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.journey.1')).data);
+  const get=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).data,saveKeys().journey);
   const click=async act=>p.locator('[data-act="'+act+'"]:visible').last().click({timeout:16000});
   const sleep=ms=>p.waitForTimeout(ms);
   await sleep(664);await shot('landing');

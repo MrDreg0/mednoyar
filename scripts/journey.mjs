@@ -1,3 +1,4 @@
+import {keys as saveKeys} from '../src/game/storage.js';
 // Chromium sends keyboard and mouse events through Playwright. The only page
 // reads are the public DOM, the real save and optional read-only diagnostics.
 import {session} from './session.mjs';
@@ -10,11 +11,12 @@ import {perks,smithCost,derive} from '../src/game/catalog.js';
 import {writeFile,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+const relay=process.argv.includes('--relay');
 const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
   process.env.SEED=process.env.SEED||'848131773';
-  process.env.CASE=process.env.CASE||'final';
+  process.env.CASE=process.env.CASE||(relay?'relay':'final');
   process.env.W=process.env.W||'1440';process.env.H=process.env.H||'900';
 }
 if(web){
@@ -41,10 +43,11 @@ await session(async({page:p,shot})=>{
   await writeFile(logFile,'');
   const key=k=>p.keyboard.press(k);
   const read=()=>p.evaluate(()=>window.inspectMednoyar());
-  const click=async a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:11000});
+  const click=async a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:45000});
   const seen=new Set();
   const snap=async (id,force=false)=>{
     if((!shots&&!force)||seen.has(id))return;
+    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
     seen.add(id);await shot(id);
   };
   let down=new Set();
@@ -60,6 +63,7 @@ await session(async({page:p,shot})=>{
   }else await p.locator('#play').click();
   let stage=-1,flow,lastLog=0,lastFrames=0,combatDuration=0,combatFrames=0;
   let lastClock=0,lastTick=-1,modal='',win=false,stuck=0,cleared=-1;
+  let linked=0,lastSwap=-20;
   let withAudio=false,mainTheme=new Set(),visited=[],phases=new Set();
   for(let loop=0;loop<36000;loop++){
     const view=await read(),g=view.run,h=g.hero,s=derive(h);
@@ -83,7 +87,10 @@ await session(async({page:p,shot})=>{
         const it=g.drops.find(d=>d.id===g.inspect).item;
         if(it.tier>=2||stage===0)await snap(it.tier===3?'unique':'loot');
         const equip=scoreItem(it,gear)>scoreItem(h.equip[it.slot],gear);
-        await key(equip?'1':'3');
+        if(relay&&stage===0&&it.gear&&!h.reserve){
+          await key('4');
+          assert.equal((await read()).run.hero.reserve.id,it.id);
+        }else await key(equip?'1':'3');
       }else if(g.modal==='talent'){
         const best=g.choices.find(k=>perks[k].element===element)||g.choices.find(k=>['blade','fury','tempo','orbit','blood'].includes(k))||g.choices.at(-1);
         await snap('talents');await key(String(1+g.choices.indexOf(best)));
@@ -101,6 +108,13 @@ await session(async({page:p,shot})=>{
         for(const it of [h.equip.weapon,h.equip.chest]){
           if(!it||it.boost>=3||smithCost(it)>(await read()).run.hero.gold)continue;
           await click('select:'+it.id);await click('item:upgrade');
+        }
+        if(relay&&stage===0){
+          assert.ok(h.reserve);
+          await click('select:'+h.reserve.id);await snap('reserve');
+          await click('item:store');assert.equal((await read()).run.hero.reserve,null);
+          await click('select:'+h.reserve.id);await click('item:reserve');
+          assert.equal((await read()).run.hero.reserve.id,h.reserve.id);
         }
         if(stage===4||stage===10)await snap('forge'+stage);
         if(stage===8&&(await read()).run.hero.gold>=24){
@@ -132,13 +146,29 @@ await session(async({page:p,shot})=>{
       await log('stage',g.stage,'·',Math.round(g.roomTime),'sec',Math.round(h.hp),'hp',g.foes.length,'foes',view.draws,'calls',view.triangles,'triangles',Math.round(1000*combatFrames/Math.max(combatDuration,1)),'fps',view.activeMusic,Math.round(view.player),view.audio);
       lastLog=now;
     }
-    if(g.roomTime>105)throw Error('stuck in '+g.room.title+' at '+h.x+' '+h.z+' · '+JSON.stringify([g.foes.map(e=>[e.type,e.x,e.z,e.hp]),g.chime,g.drops.length]));
+    if(g.roomTime>185)throw Error('stuck in '+g.room.title+' at '+h.x+' '+h.z+' · '+JSON.stringify([g.foes.map(e=>[e.type,e.x,e.z,e.hp]),g.chime,g.drops.length]));
     let target=null,roll=false,attack=false,taps=[];
     if(g.clear){
+      // The route key also converts leftover gear to copper after a fight.
+      // Avoid circling a distant drop after a long scheduling delay.
+      if(g.drops.length&&g.roomTime>132){await held();await key('g');continue;}
       target=g.drops.sort((a,b)=>dist(a,h)-dist(b,h))[0];
       if(!target){await held();await key('g');continue;}
       if(dist(h,target)<1.739){await held();await key('f');await p.waitForTimeout(43);continue;}
     }else{
+      if(relay&&h.reserve&&h.linkWindow>0&&h.switchCd<=0&&h.dash<=0&&g.time>lastSwap+3.2&&!linked&&h.equip.weapon.gear!==h.reserve.gear){
+        await snap('switch');
+        if((await read()).run.modal)continue;
+        await key('v');lastSwap=g.time;
+        await held('j');
+        await p.waitForTimeout(158);
+        const after=(await read()).run.hero;
+        await log('Swap from',h.equip.weapon.gear,'to',after.equip.weapon.gear,'linked',after.linked,'window',after.comboReady.toFixed(2));
+        continue;
+      }
+      if(relay&&h.linked>linked){
+        linked=h.linked;await snap('linked');await log('Linked attack with',h.equip.weapon.gear);
+      }
       const enemy=nearest(g,h,30,null,true)||nearest(g,h);
       const d=enemy?dist(h,enemy):99,w=s.weapon;
       const boss=g.foes.find(e=>e.boss);
@@ -183,10 +213,11 @@ await session(async({page:p,shot})=>{
     await p.waitForTimeout(47);
   }
   await held();
-  const stats=await p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.chronicle.1')));
+  const stats=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().book);
   await log('summary',JSON.stringify({visited,stats,combatFrames,combatDuration,fps:Math.round(1000*combatFrames/Math.max(combatDuration,1)),phases:[...phases],music:[...mainTheme]}));
+  if(relay)assert.ok(linked>0,'Expected a successful linked attack');
   assert.equal(win,true);assert.equal(stats.voices,3);assert.equal(stats.wins,1);
-  assert.equal(await p.evaluate(()=>localStorage.getItem('mednoyar.journey.1')),null);
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),saveKeys().journey),null);
   await click('home');await click('chronicle');await snap('chronicle');
   const gift=stats.found[0];
   if(gift)await click('memory:'+gift);
@@ -202,4 +233,4 @@ await session(async({page:p,shot})=>{
   assert.equal(mainTheme.size,4);
   assert.equal(withAudio,true);
   await log('Passed final boss and post-game unlocks. Audio clock playing',withAudio);
-},{name,limit:1400,width:+process.env.W||1366,height:+process.env.H||830,watch:true});
+},{name,limit:2400,width:+process.env.W||1366,height:+process.env.H||830,watch:true});

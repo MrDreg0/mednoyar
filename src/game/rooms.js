@@ -136,7 +136,7 @@ export function makeRoom(route) {
   return room;
 }
 export function walls(room,r=.35) {
-  return {left:room.left+.47+r,right:room.right-1.153-r,back:room.back-1.164-r,front:room.front-.51-r};
+  return {left:room.left+.47+r,right:room.right-1.153-r,back:room.back+1.164+r,front:room.front-.51-r};
 }
 export function free(room,p,r=.35) {
   const b=walls(room,r);

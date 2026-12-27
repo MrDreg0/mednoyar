@@ -1,3 +1,4 @@
+import {keys as saveKeys} from '../src/game/storage.js';
 import assert from 'node:assert/strict';
 import {session} from './session.mjs';
 
@@ -55,11 +56,11 @@ await session(async({page:p,shot,url})=>{
   await slider.focus();await key('ArrowLeft');
   await key('Escape');await p.reload();
   await p.waitForSelector('#play');
-  const preferences=await p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.preferences.1')));
+  const preferences=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().prefs);
   assert.ok(preferences.assist&&!preferences.shake&&!preferences.numbers);
   assert.equal(preferences.music,.46);
   await key('Enter');await wait(346);
-  const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.journey.1')).data);
+  const saved=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).data,saveKeys().journey);
   assert.ok((await saved()).assist);
   for(const [width,height] of sizes){
     await p.setViewportSize({width,height});await wait(137);

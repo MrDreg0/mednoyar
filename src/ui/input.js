@@ -1,6 +1,6 @@
 import {screenVector,unit,dist} from '../math.js';
 import {safePoint} from '../game/rooms.js';
-const bindings={Space:'roll',ShiftLeft:'roll',ShiftRight:'roll',KeyQ:'spell',KeyE:'ring',KeyF:'interact',KeyR:'potion',KeyK:'tech',KeyX:'tech'};
+const bindings={KeyV:'switch',Space:'roll',ShiftLeft:'roll',ShiftRight:'roll',KeyQ:'spell',KeyE:'ring',KeyF:'interact',KeyR:'potion',KeyK:'tech',KeyX:'tech'};
 const moveKeys=['KeyA','KeyD','KeyW','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const auto=['KeyJ','KeyZ'];
 export class Input {

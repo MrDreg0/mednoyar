@@ -25,7 +25,9 @@ npm run test:layouts -- --standalone
 npm run test:controls -- --standalone
 npm run test:defeat -- --standalone
 npm run test:perf -- --standalone
-npm run test:journey -- --proof
+npm run test:edges -- --standalone
+npm run test:transfer -- --standalone
+npm run test:journey -- --proof --relay
 ```
 
 | Script | Coverage |
@@ -35,9 +37,15 @@ npm run test:journey -- --proof
 | `test:controls` | Mouse targeting, both buttons, world seed, zoom, mute, pickup path, equipment and reload |
 | `test:defeat` | Fall, reload at the last-chance prompt, revive, lose, retry the same seed and surrender |
 | `test:perf` | Frame intervals on both quality settings |
+| `test:edges` | Walk to all four corners at maximum zoom, sample visible pixels at three aspect ratios and return to the bell |
+| `test:transfer` | Export a save, reject malformed data, cancel or confirm an import and resume after reload |
 | `test:journey` | Fight through the campaign, choose routes, temper gear, defeat the guardians and check post-game progression |
 
+Add `--from /path/to/earlier/Mednoyar.html` to the standalone transfer command to check migration. It uses a temporary copy of the old game and an isolated browser profile. The journey option `--relay` also checks the reserve inventory slot and a linked strike.
+
 For the web build, run `npm start` and execute `npm run test:smoke -- --web` or `npm run test:journey -- --web` in another terminal. Stop the server with Control+C.
+
+Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
 The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning. Timing, drops and the final build vary between runs.
 

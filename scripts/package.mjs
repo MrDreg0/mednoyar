@@ -1,3 +1,4 @@
+import {releaseName} from './version.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -22,12 +23,12 @@ const sources=['package.json','package-lock.json','.gitignore','README.md','LICE
   ...await tree('src',/\.(js|html|css)$/),...await tree('scripts',/\.mjs$/),...await tree('tests',/\.mjs$/),
   'docs/STYLE.md','docs/TESTING.md','docs/QUICKSTART.txt',
   'assets/gate.mp3','assets/garden.mp3','assets/forge.mp3','assets/warden.mp3'];
-const name='Mednoyar-1.0-source.zip';
+const name=releaseName+'-source.zip';
 await writeFile('release/'+name,zip('.',sources));
 execFileSync('unzip',['-tq','release/'+name]);
 await copyFile('docs/QUICKSTART.txt','release/README.txt');
 await copyFile('LICENSE','release/LICENSE');
-const outputs=['Mednoyar.html','Mednoyar-1.0-web.zip',name,'README.txt','LICENSE'];
+const outputs=['Mednoyar.html',releaseName+'-web.zip',name,'README.txt','LICENSE'];
 const sums=[];
 for(const file of outputs){
   const blob=await readFile('release/'+file);
@@ -35,4 +36,3 @@ for(const file of outputs){
 }
 await writeFile('release/SHA256SUMS.txt',sums.join('\n')+'\n');
 console.log('Portable source archive contains '+sources.length+' files. Checksums recorded for '+sums.length+' release files.');
-

@@ -1,3 +1,4 @@
+import {releaseName} from './version.mjs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -6,7 +7,7 @@ import {createHash} from 'node:crypto';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const source='release/Mednoyar.html';
-const zip='release/Mednoyar-1.0-web.zip';
+const zip='release/'+releaseName+'-web.zip';
 const tracks=['gate','garden','forge','warden'];
 const files=['index.html','LICENSES.txt',...tracks.map(name=>name+'.mp3')];
 const extract=(...args)=>execFileSync('unzip',args,{maxBuffer:32*1024*1024});
