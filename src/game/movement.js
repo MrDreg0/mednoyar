@@ -7,6 +7,7 @@ import {colorOf,gain,heal,chill,nearest,damage,hurt,castElement,pulseFields} fro
 
 import {cometBurst,pulseStars,staffCast,supernova,summon,pull} from './stars.js';
 
+import {playHarmony} from './harmonies.js';
 import {petTechnique,petTick,rescueTick,cyclePet} from './flock.js';
 
 function bolt(g,a,power,opts={}){
@@ -43,7 +44,10 @@ function swing(g,a,third,tech,side,linked=false) {
 function strikePlayer(g,k) {
   const h=g.hero,gear=h.equip.weapon.gear;
   if((k.third||k.tech)&&h.reserve&&!k.linked)h.linkWindow=2.8;
+  if(k.tech&&!k.played){k.played=true;playHarmony(g,'tech');}
+  if(k.third)playHarmony(g,'third');
   if(k.linked){
+    playHarmony(g,'link');
     h.comboReady=0;h.linked++;
     g.emit('critical');
     if(gear==='sword'){h.shield=Math.max(h.shield,Math.ceil(.126*g.stats.maxHp));h.shieldTime=Math.max(h.shieldTime,3.1);}
@@ -80,7 +84,7 @@ function processMove(g,dt,i) {
   }
   if(i.ring&&h.resonance>=99.99){
     h.resonance=0;
-    g.peal(h);
+    playHarmony(g,'ring');g.peal(h);
     h.invul=Math.max(h.invul,.763);
     if(h.perks.shock)h.techCd=0;
     if(s.traits.double)h.echo=.699;
@@ -91,6 +95,7 @@ function processMove(g,dt,i) {
     if(h.echo<=0)g.peal(h,.51);
   }
   if(i.roll&&h.dash<=0&&h.charges>=1){
+    playHarmony(g,'roll');
     h.snared=0;h.dash=.189;h.dashAngle=moving?moveDir:aim;h.dashed=[];
     h.charges--;h.attack=null;h.attackCd=0;
     h.invul=Math.max(h.invul,.282);

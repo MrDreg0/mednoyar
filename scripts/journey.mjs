@@ -11,6 +11,9 @@ import {perks,smithCost,derive} from '../src/game/catalog.js';
 import {writeFile,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+const workshop=process.argv.includes('--workshop');
+const inscribe=workshop||process.argv.includes('--inscribe');
+const played=new Set();
 const rescue=process.argv.includes('--rescue');
 const mage=process.argv.includes('--mage');
 const relay=process.argv.includes('--relay');
@@ -18,7 +21,7 @@ const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
   process.env.SEED=process.env.SEED||'848131773';
-  process.env.CASE=process.env.CASE||(rescue?'rescue':mage?'mage':relay?'relay':'final');
+  process.env.CASE=process.env.CASE||(workshop?'workshop':inscribe?'forge':rescue?'rescue':mage?'mage':relay?'relay':'final');
   process.env.W=process.env.W||'1440';process.env.H=process.env.H||'900';
 }
 if(web){
@@ -49,7 +52,7 @@ await session(async({page:p,shot})=>{
   const seen=new Set();
   const snap=async (id,force=false)=>{
     if((!shots&&!force)||seen.has(id))return;
-    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|offer|friends|key-bearers|carry|rescued[159]|flight|healing|coals|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
+    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|enamel|enamel-small|trial-map|crucible[0123]|master|offer|friends|key-bearers|carry|rescued[159]|flight|healing|coals|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
     seen.add(id);await shot(id);
   };
   let down=new Set();
@@ -134,6 +137,57 @@ await session(async({page:p,shot})=>{
           assert.equal((await read()).run.shop.visits,1);
         }
         await key('i');
+        if(inscribe){
+          const fresh=(await read()).run.hero;
+          const scheme=stage<3?['storm','storm']:stage<6?['frost','storm']:stage<9?['ember','frost']:['bell','frost'];
+          assert.ok(fresh.equip.chest);
+          if(stage===0)assert.equal(fresh.enamel,2);
+          await key('n');
+          const stamp=async(slot,symbol)=>{
+            const c=(await read()).run.hero;
+            const item=slot==='reserve'?c.reserve:c.equip[slot];
+            if(!c.enamel||!item||item.stamp===symbol)return;
+            await click('slot:'+slot);await click('stamp:'+symbol);
+            if(slot==='chest'){
+              await snap('enamel');
+              if(stage===0){
+                const prior=p.viewportSize();
+                for(const [width,height] of [[1024,640],[1280,720],[1920,810]]){
+                  await p.setViewportSize({width,height});await p.waitForTimeout(235);
+                  const r=await p.locator('.engraving').boundingBox();
+                  if(width===1024)await snap('enamel-small');
+                  assert.ok(r.y>=0&&r.x>=0&&r.x+r.width<=width+1&&r.y+r.height<=height+2,JSON.stringify(r));
+                }
+                await p.setViewportSize(prior);
+              }
+            }
+            await click('inscribe');
+            const after=(await read()).run.hero;
+            assert.equal(after.enamel,c.enamel-1);
+            assert.equal((slot==='reserve'?after.reserve:after.equip[slot]).stamp,symbol);
+          };
+          await stamp('weapon',scheme[0]);await stamp('chest',scheme[1]);
+          if(fresh.reserve)await stamp('reserve','bell');
+          const after=(await read()).run.hero;
+          if(after.enamel>=2&&after.equip.weapon.boost<3){
+            await click('slot:weapon');await click('gild');
+            assert.equal((await read()).run.hero.equip.weapon.boost,3);
+          }
+          await key('Escape');
+          assert.equal((await read()).run.modal,'map');
+          const current=derive((await read()).run.hero).harmony;
+          if(current)played.add(current);
+          if(g.routes.length===2){
+            await click('pledge');
+            if(stage===0){
+              assert.equal(current,'stormstorm');
+              await click('pledge');assert.equal((await read()).run.pledged,false);
+              await click('pledge');
+            }
+            if(stage===1)await snap('trial-map');
+            assert.equal((await read()).run.pledged,true);
+          }
+        }
         await key(g.routes[1]&&route[stage]==='1'?'2':'1');
       }else if(g.modal==='win'||g.modal==='lost'){
         win=g.modal==='win';
@@ -177,6 +231,18 @@ await session(async({page:p,shot})=>{
       if(!target){await held();await key('g');continue;}
       if(dist(h,target)<1.739){await held();await key('f');await p.waitForTimeout(43);continue;}
     }else{
+      if(inscribe&&g.room.ordeal){
+        if(g.marks.some(m=>m.kind==='lane'))await snap('crucible'+g.room.act);
+        if(g.roomTime>3.118&&g.foes.some(e=>e.crucible))await snap('master');
+        if(workshop&&h.chords>0&&g.roomTime>3.5){
+          await held();await key('Escape');await click('savequit');
+          await p.reload();await click('play');await p.waitForTimeout(279);
+          const r=(await read()).run;
+          assert.ok(r.room.ordeal&&r.hero.chords>0);
+          assert.equal(derive(r.hero).harmony,'stormstorm');
+          await log('Passed forge preview, etching, challenge, active pair, save and resume');return;
+        }
+      }
       if(relay&&h.reserve&&h.linkWindow>0&&h.switchCd<=0&&h.dash<=0&&g.time>lastSwap+3.2&&!linked&&h.equip.weapon.gear!==h.reserve.gear){
         await snap('switch');
         if((await read()).run.modal)continue;
@@ -260,6 +326,12 @@ await session(async({page:p,shot})=>{
   await held();
   const stats=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().book);
   await log('summary',JSON.stringify({visited,stats,combatFrames,combatDuration,fps:Math.round(1000*combatFrames/Math.max(combatDuration,1)),phases:[...phases],music:[...mainTheme]}));
+  if(inscribe){
+    const {hero}= (await read()).run;
+    await log('Smith',hero.inscriptions,'stamps',hero.chords,'triggers',hero.ordeals,'trials',JSON.stringify([...played]));
+    assert.ok(played.size>=3&&hero.chords>=5);
+    assert.equal(hero.ordeals,9);
+  }
   if(rescue){
     const {hero,bestiary}=(await read()).run;
     await log('Companions',JSON.stringify(hero.friends),'trappers',bestiary.trapper);

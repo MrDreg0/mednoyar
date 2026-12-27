@@ -15,7 +15,8 @@ export const enemies={
   matron:{name:'Ткачиха половодья',hp:2040,hit:21,speed:2.317,r:.77,reach:7.26,xp:115,scale:1.47,boss:true,ranged:true},
   founder:{name:'Слепой литейщик',hp:3080,hit:24,speed:2.505,r:.826,reach:3.36,xp:147,scale:1.641,boss:true}
 };
-export const eliteNames={burst:'Взрывной',ward:'В броне',leech:'Алчущий'};
+const standardElites={burst:'Взрывной',ward:'В броне',leech:'Алчущий'};
+export const eliteNames={...standardElites,anvil:'Наковальня',spark:'Искромёт'};
 export function spawn(g,type,where,flags={}){
   const a=enemies[type],level=Math.max(0,g.stage-1);
   const r=a.r*(flags.elite?1.24:1);
@@ -49,7 +50,7 @@ function spawnAround(g,center,types,elite=false,dormant=false){
   for(let j=0;j<types.length;j++){
     const a=j*TAU/types.length+g.random.range(-.564,.564);
     const p=shift(center,a,g.random.range(.81,1.88));
-    spawn(g,types[j],p,{elite:elite&&j===0?g.random.pick(Object.keys(eliteNames)):null,dormant});
+    spawn(g,types[j],p,{elite:elite&&j===0?g.random.pick(Object.keys(standardElites)):null,dormant});
   }
 }
 export function wave(g,n) {
@@ -91,6 +92,13 @@ export function beginEncounter(g){
   g.wave=0;g.waveWait=g.room.goal==='chime'?6.56:0;g.chime=0;g.dangerTimer=2.16;
   g.counts={kills:0,anchors:0,elites:0};
   wave(g,0);
+  if(g.room.ordeal){
+    // The two champions pin the player between a closing lane and a ring.
+    const melee=spawn(g,'keeper',{x:1.68,z:3.22},{elite:'anvil'});
+    const ranged=spawn(g,'censer',{x:4.34,z:-3.42},{elite:'spark'});
+    melee.crucible=ranged.crucible=true;melee.eliteTimer=1.431;ranged.eliteTimer=2.119;
+    g.tell('Проба огнём • два мастера у ворот');
+  }
 }
 export function encounterTick(g,dt) {
   const {goal,curse}=g.room;

@@ -385,3 +385,45 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 @media(max-height:730px){#link-tip{bottom:90px;font-size:14px}}
 @media(max-width:1080px){.wear .item-slot span{font-size:11px}.wear{gap:3px}}
 
+
+/* Enamel workshop and the optional crucible */
+.stamp,.stamp-text,#duet,.forge-slot,.forge-slots,.pledge{display:flex;align-items:center;justify-content:center;gap:7px}
+.item-slot .stamp{position:absolute;left:1px;top:2px;filter:drop-shadow(0 1px 3px #000)}
+.stamp-text{font-size:15px;margin-top:8px}
+#duet{justify-content:flex-start;gap:7px;font-size:15px;font-weight:700;color:#f7de9f;margin:3px 0 1px 12px;text-shadow:0 1px 3px #090d10}
+#duetCount{color:#fae9c3}
+.pledge{gap:12px;color:#dfc8a3;font-size:15px;margin-top:9px}
+.pledge .burning{background:linear-gradient(#75301b,#36130e);border-color:#ff8d43;color:#ffe5bc}
+.pledge+.choices{margin-top:13px}
+.engraving{width:min(957px,96vw)}
+.forge-slots{margin:16px auto 8px;gap:10px}
+.forge-slot{width:33%;min-height:61px;gap:13px;line-height:1.15;border:1px solid var(--line);text-align:left;background:#120e14a3;color:#e0cfb5;font-size:17px;padding:6px}
+.forge-slot:enabled:hover,.forge-slot.picked{color:#ffe2a3;background:linear-gradient(120deg,#59361590,#3d221da0);border-color:#d6a567}
+.forge-slot small{display:block;color:#d8ae70;letter-spacing:.06em;font-size:14px;font-weight:bold;margin-bottom:3px}
+.choices.stamps{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;gap:10px}
+.stamps .choice{padding:12px 8px}
+.stamps .choice .emblem{width:45px;height:45px;margin:19px auto}
+.stamps .emblem svg{width:33px;height:33px}
+.stamps .choice p{font-size:16px;margin:0 auto 10px;line-height:1.2}
+.stamps .pair-name{font-size:15px;letter-spacing:.02em;color:var(--accent);width:96%;padding-top:8px;border-top:1px solid #f4d5ab2b;margin-top:auto}
+.pair-note{background:#120e16cc;line-height:1.33;font-size:17px;margin:13px auto 9px;padding:9px 16px;min-height:64px;align-content:center}
+.pair-note b{color:var(--light)}
+.engraving footer{margin-top:16px}
+@media(max-height:760px){
+  .pledge{margin-top:5px}
+  .route-panel .choices{margin-top:8px}
+  .route-panel .path{padding-block:6px}
+  .route-panel .progress-map{margin:8px auto}
+  .route-panel .prizes{padding-top:8px}
+  .forge-slot{min-height:52px}
+  .stamps .choice{padding:7px}
+  .stamps .choice .emblem{width:37px;height:37px;margin:14px auto}
+  .stamps .choice .emblem svg{width:26px;height:26px}
+  .stamps .choice h3{font-size:24px}
+  .pair-note{margin-block:10px}
+}
+@media(max-width:800px){
+  .choices.stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .forge-slots,.pledge{flex-wrap:wrap}
+  .forge-slot{width:100%}
+}

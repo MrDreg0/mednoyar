@@ -1,5 +1,6 @@
 // Headless balance harness. The driver sends the same actions as a player.
 // No damage, inventory, RNG or clock overrides.
+import {engrave,pledge} from '../src/game/enamel.js';
 import {beginRescue,askRescue} from '../src/game/flock.js';
 import {Run} from '../src/game/run.js';
 import {Flow,clearSight} from '../src/game/rooms.js';
@@ -13,7 +14,7 @@ export const scoreItem=(item,gear)=>{
   for(const [k,v] of item.rolls)n+=v*({damage:3.16,armor:1,maxHp:.48,speed:.5,crit:2,critPower:.3,haste:1.57,magic:.55}[k]||.3);
   return n+Number(item.gear===gear)*23;
 };
-export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,pets=[],onStep}={}){
+export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,pets=[],forge=null,hardPath=false,onStep}={}){
   const vow={sword:'pilgrim',pike:'lance',crossbow:'scout',staff:'mage'}[gear];
   const g=new Run({seed,vow,assist,danger});
   const h=g.hero,summary=[];
@@ -47,6 +48,14 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
           g.bagAction(h.equip.weapon.id,'upgrade');
           if(h.equip.chest)g.bagAction(h.equip.chest.id,'upgrade');
         }
+        if(forge){
+          g.modal='engrave';
+          for(const [i,k] of ['weapon','chest'].entries()){
+            const it=h.equip[k];if(it&&it.stamp!==forge[i])engrave(g,k,forge[i]);
+          }
+          g.modal='map';
+        }
+        if(hardPath)pledge(g);
         const n=path===2?(stage%2):path===3?((seed+stage*7)%2):path;
         g.travel(g.routes[n]?n:0);
       }else if(g.over)break;

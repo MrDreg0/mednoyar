@@ -5,6 +5,7 @@ import {elements,vows,uniques} from './game/catalog.js';
 import {askRescue,beginRescue,birdNames,cyclePet} from './game/flock.js';
 import {Input} from './ui/input.js';
 import {Hud,el} from './ui/hud.js';
+import {engrave,gild,pledge,stampList,markedItem} from './game/enamel.js';
 import {landing,modalFor} from './ui/menu.js';
 import {Sound} from './audio.js';
 import {clamp} from './math.js';
@@ -186,6 +187,14 @@ class App {
   panel(name){
     this.stack.push(this.overlay);this.overlay=name;this.redraw();
   }
+  openForge(){
+    const g=this.run;
+    if(!g.started||g.over||!g.clear||this.overlay||!['','bag','map'].includes(g.modal))return;
+    this.forgeParent=g.modal;
+    const slot=g.modal==='bag'?['chest','reserve'].find(k=>markedItem(g.hero,k)?.id===this.focusItem):null;
+    this.forgeSlot=slot||'weapon';this.stamp=null;
+    g.modal='engrave';this.sound.play('bag');this.redraw();
+  }
   openBag(){
     const g=this.run;
     if(!g.started||g.over)return;
@@ -201,6 +210,8 @@ class App {
     if(this.photo){this.togglePhoto();return;}
     if(this.overlay){
       this.overlay=this.stack.pop()||'';
+    }else if(g.modal==='engrave'){
+      g.modal=this.forgeParent||'';
     }else if(g.modal==='bag'){
       g.modal=this.bagParent||'';this.overlay=this.bagOverlay||'';
     }else if(g.modal==='rescue'){
@@ -237,7 +248,10 @@ class App {
   shortcut(code){
     const mode=this.overlay||this.run.modal;
     const digit=/^(Digit|Numpad)[1-4]$/.test(code)?Number(code.at(-1))-1:null;
-    if(digit!==null&&(digit<3||mode==='loot')){
+    if(mode==='engrave'&&digit!==null)this.handle('stamp:'+stampList[digit]);
+    else if(code==='KeyN'){
+      if(mode==='engrave')this.back();else this.openForge();
+    }else if(digit!==null&&(digit<3||mode==='loot')){
       const g=this.run;
       const action={rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
       if(action)this.handle(action);
@@ -302,6 +316,12 @@ class App {
       }
       case 'take':g.take(arg);break;
       case 'element':g.attune(arg);break;
+      case 'smith':this.openForge();return;
+      case 'slot':this.forgeSlot=arg;this.stamp=null;break;
+      case 'stamp':this.stamp=arg;break;
+      case 'inscribe':if(engrave(g,this.forgeSlot,this.stamp))this.stamp=null;break;
+      case 'gild':gild(g,this.forgeSlot);break;
+      case 'pledge':pledge(g);break;
       case 'rescue':askRescue(g);break;
       case 'free':beginRescue(g,arg);break;
       case 'pet':cyclePet(g);break;

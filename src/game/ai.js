@@ -193,6 +193,19 @@ export function brain(g,e,dt){
     e.eliteTimer-=dt;
     if(e.eliteTimer<=0){
       e.eliteTimer=e.elite==='burst'?3.866:5.19;
+      if(e.elite==='anvil'){
+        const a=angle(e,h);
+        e.eliteTimer=4.374;
+        // Step to either side of the hammer, or dodge across it.
+        g.mark('lane',e,{r:15.82,width:1.163,a,hit:e.hit,wait:1.352,owner:e.id,style:'ember'});
+      }
+      if(e.elite==='spark'){
+        e.eliteTimer=4.374;
+        // The first outline snapshots the hero's old position. The second
+        // covers the safe centre later. Killing the caster cancels both.
+        g.mark('ring',h,{r:4.739,inner:1.77,hit:e.hit,wait:1.269,owner:e.id,style:'volt'});
+        g.mark('circle',h,{r:1.767,hit:e.hit,wait:2.093,owner:e.id,style:'ember'});
+      }
       if(e.elite==='burst')g.mark('circle',h,{r:1.62,hit:e.hit,wait:1.316,owner:e.id,style:'volt'});
       if(e.elite==='ward')e.ward=1.706;
       if(e.elite==='leech'&&dist(e,h)<4.957){

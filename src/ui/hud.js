@@ -3,6 +3,7 @@ import {icon,sigil} from './icons.js';
 import {elements,districts,rarity,weapons,equipIcon,linkAction} from '../game/catalog.js';
 import {maxMana,STAR_COST,STAR_COOLDOWN} from '../game/stars.js';
 import {needed,maxPotions} from '../game/run.js';
+import {harmonies,stamps} from '../game/enamel.js';
 import {enemies,eliteNames} from '../game/encounters.js';
 import {goals} from '../game/rooms.js';
 import {TAU,clamp,dist} from '../math.js';
@@ -46,7 +47,7 @@ export class Hud {
   }
   create(g) {
     const h=g.hero,w=g.stats.weapon,b=elements[h.element];
-    this.cache=[g.stage,h.companion,h.vow,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
+    this.cache=[g.stage,g.stats.harmony,h.equip.weapon.stamp,h.companion,h.vow,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
     el('hud').innerHTML=`
       <div id="status">
         <div class="flows">
@@ -59,6 +60,7 @@ export class Hud {
         <div class="resources"><span>${icon('coin',15)} <b id="coins"></b></span>
           <span id="resValue"></span><span id="bubble"></span></div>
         ${h.vow==='mage'?'<div id="constellation" title="Поставьте звёзды клавишей T или L"><i></i><i></i><i></i><span id="starTip"></span></div>':''}
+        ${g.stats.harmony?`<div id="duet" title="${harmonies[g.stats.harmony].text}">${icon(stamps[h.equip.weapon.stamp].icon,17)} ${harmonies[g.stats.harmony].name}<span id="duetCount"></span></div>`:''}
         ${h.companion?'<div id="bond" title="'+familiars[h.companion].text+'" style="color:'+familiars[h.companion].hex+'">'+icon(familiars[h.companion].icon,21)+' <span id="bondLabel"></span></div>':''}
       </div>
       <div id="journal">
@@ -103,7 +105,7 @@ export class Hud {
     const visible=g.started&&!a.photo;
     el('hud').hidden=!visible;
     if(!visible)return;
-    if(this.cache!==[g.stage,h.companion,h.vow,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
+    if(this.cache!==[g.stage,g.stats.harmony,h.equip.weapon.stamp,h.companion,h.vow,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
     bar('hpBar',h.hp/s.maxHp);bar('shieldBar',(h.hp+h.shield)/s.maxHp);bar('xpBar',h.xp/needed(h.level));
     bar('resBar',h.resonance/100);label('levelNumber',h.level);
     label('hp',Math.ceil(h.hp)+' / '+s.maxHp);
@@ -112,7 +114,13 @@ export class Hud {
     el('level').title='Уровень '+h.level+' • '+h.xp+' / '+needed(h.level)+' опыта • Снаряжение [I]';
     label('objective',task(g));
     const goal=g.room.goal;
-    label('mission',g.clear?'':goal==='seal'?'Якоря  '+g.counts.anchors+' / 3':goal==='chime'?'Сила круга  '+Math.floor(100*g.chime)+'%':goal==='hunt'?'Отряд  '+(g.wave+1)+' / 3':goal==='chase'?'Вожаки  '+g.counts.elites+' / 2':'');
+    let mission=g.clear?'':goal==='seal'?'Якоря  '+g.counts.anchors+' / 3':goal==='chime'?'Сила круга  '+Math.floor(100*g.chime)+'%':goal==='hunt'?'Отряд  '+(g.wave+1)+' / 3':goal==='chase'?'Вожаки  '+g.counts.elites+' / 2':'';
+    if(g.room.ordeal&&!g.clear&&g.trial?.status!=='active'){
+      const n=g.foes.filter(e=>e.crucible&&!e.dead).length;
+      mission+=(mission?' · ':'')+(n?'Мастеров '+n:'Проба огнём');
+    }
+    label('mission',mission);
+    if(s.harmony==='bellbell')label('duetCount',h.smallPeal+' / 3');
     if(g.trial?.status==='active')label('mission','Ключи '+g.trial.found+' / 2  ·  '+Math.ceil(g.trial.left)+' с');
     if(h.companion)label('bondLabel',familiars[h.companion].name+' · '+h.friends[h.companion]+(g.clear&&Object.keys(h.friends).length>1?'   Y • Сменить':''));
     const boss=g.boss;

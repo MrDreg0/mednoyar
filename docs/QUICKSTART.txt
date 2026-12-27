@@ -1,5 +1,5 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 1.3 · Astra-based · Created with Astra Persistent
+Version 1.4 · Astra-based · Created with Astra Persistent
 
 The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
 No installation, server or internet connection is required after download.
@@ -31,6 +31,16 @@ to unleash a shielded sweep, a spear wave, five piercing bolts or three comets.
 
 Ring the bell or press G. Pick an element and cast its skill with Q.
 Choose your next route by clicking a card or pressing its number.
+
+ENAMEL AT THE SMITH
+
+Equip the chest piece from the belfry. Press N after a battle to open
+the workshop. Choose a weapon, click a stamp to preview it, then confirm
+with Нанести. Stamp your chest piece as well to activate one of ten pairs.
+A reserve weapon can carry another stamp. Swap it in with V.
+Smelting a stamped item in your bag returns one enamel.
+On the route screen, Проба огнём adds two masters to the next fight.
+Complete it to earn one enamel and a relic or named item.
 
 RESCUING COMPANIONS
 

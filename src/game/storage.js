@@ -1,3 +1,4 @@
+import {stamps} from './enamel.js';
 import {familiars} from './flock.js';
 import {Run,VERSION,capacity} from './run.js';
 import {elements,perks,slots,stats,uniques,vows,weapons} from './catalog.js';
@@ -78,6 +79,7 @@ function validItem(item){
   requireValue(item&&(natural(item.id)||item.id==='origin')&&natural(item.tier,3)&&natural(item.boost,3)&&natural(item.level,150));
   requireValue(has(slots,item.slot)&&typeof item.name==='string'&&item.name.length<=100);
   if(item.slot==='weapon')requireValue(has(weapons,item.gear));
+  if(item.stamp!=null)requireValue(['weapon','chest'].includes(item.slot)&&typeof item.stamp==='string'&&has(stamps,item.stamp));
   if(item.unique)requireValue(has(uniques,item.unique));
   requireValue(Array.isArray(item.rolls)&&item.rolls.length<=12&&item.rolls.every(row=>Array.isArray(row)&&has(stats,row[0])&&Number.isFinite(row[1])));
 }
@@ -95,6 +97,10 @@ export function unpack(raw){
   requireValue([r.left,r.right,r.back,r.front].every(Number.isFinite)&&r.right>r.left&&r.front>r.back&&r.right-r.left<=60&&r.front-r.back<=60);
   requireValue(Array.isArray(r.blocks)&&Array.isArray(r.gates)&&Array.isArray(r.features)&&Array.isArray(r.rewards)&&r.blocks.every(point));
   requireValue(has(vows,h.vow)&&(!h.element||has(elements,h.element))&&point(h)&&h.perks&&Number.isFinite(h.hp)&&natural(h.level,120));
+  if(parsed.journey.version>=5){
+    requireValue(natural(h.enamel,200)&&natural(h.ordeals,30)&&natural(h.chords)&&natural(h.inscriptions)&&natural(h.smallPeal,2));
+    requireValue(typeof g.pledged==='boolean'&&(!g.pledged||g.routes.length===2));
+  }
   if(parsed.journey.version>=4){
     requireValue(h.friends&&Object.entries(h.friends).every(([k,v])=>has(familiars,k)&&natural(v,3)&&v>0));
     requireValue(!h.companion||has(familiars,h.companion)&&h.friends[h.companion]&&point(h.pet)&&h.pet.type===h.companion);
@@ -110,7 +116,7 @@ export function unpack(raw){
   }
   requireValue(Array.isArray(h.bag)&&h.bag.length<=capacity&&h.equip?.weapon?.slot==='weapon');
   requireValue(Object.entries(h.perks).every(([id,rank])=>has(perks,id)&&natural(rank,perks[id].limit)));
-  requireValue(['','loot','bag','map','shrine','revive','element','talent','rescue'].includes(g.modal));
+  requireValue(['','loot','bag','map','shrine','revive','element','talent','rescue','engrave'].includes(g.modal));
   for(const key of ['foes','drops','routes','marks','fields','projectiles','orbs','choices','discoveries','history'])requireValue(Array.isArray(g[key]));
   requireValue(g.foes.every(e=>point(e)&&has(enemies,e.type))&&g.drops.every(point)&&g.choices.every(id=>has(perks,id)));
   for(const [slot,item] of Object.entries(h.equip))requireValue(has(slots,slot)&&(!item||item.slot===slot));

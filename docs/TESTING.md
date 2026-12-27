@@ -26,11 +26,13 @@ npm run test:controls -- --standalone
 npm run test:defeat -- --standalone
 npm run test:perf -- --standalone
 npm run test:mage -- --standalone
+npm run test:workshop
 npm run test:edges -- --standalone
 npm run test:transfer -- --standalone --fresh
 npm run test:journey -- --proof --relay
 npm run test:journey -- --proof --mage
 npm run test:journey -- --proof --rescue
+npm run test:journey -- --proof --relay --inscribe
 ```
 
 | Script | Coverage |
@@ -41,6 +43,7 @@ npm run test:journey -- --proof --rescue
 | `test:defeat` | Fall, reload at the last-chance prompt, revive, lose, retry the same seed and surrender |
 | `test:perf` | Frame intervals on both quality settings |
 | `test:mage` | Select the Stargazer, summon, resume with the star still active, use the keyboard and target a vortex by mouse |
+| `test:workshop` | Obtain the starting gear, preview and apply stamps at three viewport sizes, opt into a trial and resume mid-fight |
 | `test:edges` | Walk to all four corners at maximum zoom, sample visible pixels at three aspect ratios and return to the bell |
 | `test:transfer` | Export a save, reject malformed data, cancel or confirm an import and resume after reload |
 | `test:journey` | Fight through the campaign, choose routes, temper gear, defeat the guardians and check post-game progression |
@@ -51,6 +54,6 @@ For the web build, run `npm start` and execute `npm run test:smoke -- --web` or 
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Timing, drops and the final build vary between runs.
+The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

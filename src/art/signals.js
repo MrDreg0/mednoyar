@@ -277,7 +277,7 @@ export class Signals {
       if(e.cast)this.warn(e.cast,T,fl);
       const r=e.r;
       if(e.elite||e.boss){
-        const col=e.boss?0xff5137:0xff932c;
+        const col=e.boss?0xff5137:e.elite==='spark'?0xc382ff:e.elite==='anvil'?0xff5015:0xff932c;
         for(let i=0;i<4;i++){
           const a=TAU*i/4+T*.862;
           B.band(e,r+.198,r+.241,col,.585,.81,a,a+1.273);

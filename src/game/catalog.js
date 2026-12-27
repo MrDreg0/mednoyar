@@ -1,3 +1,4 @@
+import {stamps,pair} from './enamel.js';
 import {clamp} from '../math.js';
 
 export const districts=[
@@ -165,6 +166,11 @@ export function derive(h,equipment=h.equip) {
     if(!item)continue;
     for(const [key,value] of itemStats(item))s[key]+=value;
     if(item.unique)s.traits[item.unique]=true;
+  }
+  s.harmony=pair(equipment.weapon?.stamp,equipment.chest?.stamp);
+  for(const slot of ['weapon','chest']){
+    const effect=stamps[equipment[slot]?.stamp]?.[slot];
+    if(effect)s[effect[0]]+=effect[1];
   }
   s.damage=Math.round(s.damage*(1+p('fury')*.16));
   s.block=s.armor/(s.armor+104);

@@ -9,7 +9,9 @@ import {wizardDefaults} from './stars.js';
 
 import {flockDefaults,resetPet,dropKey,offerRescue,askRescue} from './flock.js';
 
-export const VERSION=4;
+import {smithDefaults} from './enamel.js';
+
+export const VERSION=5;
 export function reserveDefaults(){
   return {reserve:null,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,swapCount:0,linked:0};
 }
@@ -25,7 +27,7 @@ function createHero(vow) {
   return {
     x:0,z:0,r:.336,facing:0,step:0,speed:0,vow,level:1,xp:0,maxBonus:0,
     equip:{weapon:initialWeapon(vows[vow].gear),chest:null,charm:null,boots:null},
-    ...reserveDefaults(),...wizardDefaults(),...flockDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
+    ...reserveDefaults(),...wizardDefaults(),...flockDefaults(),...smithDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
     potions:vow==='pilgrim'?4:2,resonance:vow==='monk'?100:26,
     charges:2,dash:0,attack:null,element:null,shield:0,invul:0,shieldTime:0,
     techCd:0,spellCd:0,attackCd:0,potionCd:0,comboTime:0,combo:0,dashCd:0,
@@ -84,7 +86,7 @@ export class Run {
     this.room=makeRoom(route);this.stage=this.room.stage;
     this.flow=new Flow(this.room);
     this.history.push({...this.room,features:undefined,blocks:undefined,gates:undefined});
-    this.trial=null;
+    this.trial=null;this.pledged=false;
     this.roomTime=0;this.clear=false;this.fullChime=false;
     this.shop=null;this.blessing=null;this.bellTime=0;this.inspect=null;
     this.projectiles=[];this.foes=[];this.fields=[];this.marks=[];this.drops=[];this.routes=[];
@@ -117,7 +119,7 @@ export class Run {
     dropKey(this,e);
     h.kills++;
     this.counts.kills++;
-    if(e.elite){h.elites++;this.counts.elites++;}
+    if(e.elite){h.elites++;if(!e.crucible)this.counts.elites++;}
     if(e.boss)h.bosses++;
     this.bestiary[e.type]=(this.bestiary[e.type]||0)+1;
     this.fx('death',e,.528,{size:e.scale,color:e.boss?0xf1ab4d:0xab4644,count:e.boss?46:15,unit:e.id});
@@ -133,7 +135,7 @@ export class Run {
       this.orbs.push({x:e.x+.218,z:e.z+.167,id:this.id++,kind:'heart',worth:.078,start:this.time});
     }
     if(this.stage===0&&e.type==='brute')this.drop(e,{slot:'weapon',gear:this.random.pick(['pike','crossbow']),tier:1});
-    else if(e.elite)this.drop(e,{tier:this.random()<.38?2:1});
+    else if(e.elite&&!e.crucible)this.drop(e,{tier:this.random()<.38?2:1});
     else if(!e.boss&&this.stage>0&&this.random()<.096)this.drop(e,{luck:Math.min(.06,this.stage*.004)});
     h.xp+=e.xp;
     while(h.xp>=needed(h.level)){
@@ -162,7 +164,12 @@ export class Run {
       if(reward==='heart'){h.maxBonus+=18;this.statRefresh(true);heal(this,this.stats.maxHp);}
       if(reward==='vault')this.drop(place(),{tier:this.random()<.323?3:2});
     }
-    if(this.stage===0)this.drop(place(),{slot:'chest',tier:1});
+    if(this.stage===0){this.drop(place(),{slot:'chest',tier:1});h.enamel+=2;}
+    if(this.room.goal==='boss')h.enamel++;
+    if(this.room.ordeal){
+      h.enamel++;h.ordeals++;
+      this.drop(place(),{tier:this.random()<.21?3:2});
+    }
     if(this.stage===0||this.room.goal==='boss'){
       h.hp=this.stats.maxHp;h.potions=maxPotions;
     }else h.potions=Math.min(maxPotions,h.potions+1);
@@ -270,7 +277,8 @@ export class Run {
   travel(index){
     if(this.modal!=='map'||!this.routes[index])return;
     this.hero.gold+=this.salvageLeft;
-    this.enter(this.routes[index]);
+    const r=this.routes[index];
+    this.enter(this.pledged&&r.goal!=='boss'?{...r,ordeal:true}:r);
   }
 
   setReserve(item){
@@ -342,7 +350,7 @@ export class Run {
       h.bag.push(item);h.reserve=null;h.linkWindow=0;h.comboReady=0;
     }
     else if(mode==='equip'&&idx>=0)this.swap(item);
-    else if(mode==='smelt'&&idx>=0){h.bag.splice(idx,1);h.gold+=salvageValue(item);this.emit('coin');}
+    else if(mode==='smelt'&&idx>=0){h.bag.splice(idx,1);if(item.stamp)h.enamel++;h.gold+=salvageValue(item);this.emit('coin');}
     else if(mode==='upgrade'&&this.forge&&item.boost<3&&h.gold>=smithCost(item)){
       h.gold-=smithCost(item);item.boost++;
       this.statRefresh(true);this.emit('forge');
@@ -412,7 +420,12 @@ export class Run {
     const {version,state,data}=JSON.parse(raw);
     if(!Number.isInteger(version)||version<1||version>VERSION||!data.started||!data.room||data.stage<0||data.stage>12||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
     const g=Object.assign(Object.create(Run.prototype),data);
-    g.hero={...flockDefaults(),...wizardDefaults(),...reserveDefaults(),...g.hero};
+    g.hero={...smithDefaults(),...flockDefaults(),...wizardDefaults(),...reserveDefaults(),...g.hero};
+    if(version<5){
+      // Credit enamel already earned by a pre-smith journey.
+      g.hero.enamel=(g.stage>0||g.clear?2:0)+g.hero.bosses;
+      g.pledged=false;
+    }
     if(version<2){
       // Earlier builds let actors and drops slip behind the back wall.
       // Keep combat data and reposition only the out-of-bounds objects.
@@ -424,7 +437,7 @@ export class Run {
     g.random=rng(state);g.stats=derive(g.hero);
     g.flow=new Flow(g.room);
     g.effects=[];g.events=[];g.hitstop=0;
-    if(['bag','pause','settings','help','codex','confirm'].includes(g.modal))g.modal='';
+    if(['bag','engrave','pause','settings','help','codex','confirm'].includes(g.modal))g.modal='';
     g.emit('room',g.stage);return g;
   }
 }

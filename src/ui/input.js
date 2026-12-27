@@ -98,6 +98,7 @@ export class Input {
       return;
     }
     if(k==='Enter'&&!g.started){e.preventDefault();if(!e.repeat)a.start();return;}
+    if(k==='KeyN'&&g.clear&&!e.repeat){a.openForge();return;}
     if(k==='KeyI'||k==='KeyB'){
       if(g.started&&!e.repeat)a.openBag();return;
     }
