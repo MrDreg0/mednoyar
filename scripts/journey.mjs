@@ -1,5 +1,5 @@
 import {keys as saveKeys,emptyBook,pack,recordProgress} from '../src/game/storage.js';
-// Chromium sends keyboard and mouse events through Playwright. The only page
+// The browser sends keyboard and mouse events through Playwright. The only page
 // reads are the public DOM, the real save and optional read-only diagnostics.
 import {session} from './session.mjs';
 import {Flow,clearSight} from '../src/game/rooms.js';
@@ -48,7 +48,7 @@ async function log(...items){
   console.log(line);await appendFile(logFile,line+'\n');
 }
 
-await session(async({page:p,shot})=>{
+await session(async({page:p,shot,silentEngine})=>{
   await writeFile(logFile,'');
   const key=k=>p.keyboard.press(k);
   const read=()=>p.evaluate(()=>window.inspectMednoyar());
@@ -415,8 +415,9 @@ await session(async({page:p,shot})=>{
   }
   await p.keyboard.press('Escape');
   assert.equal(phases.size,fromGate?3:river?12:9);
-  if(fromGate)assert.ok(mainTheme.has('tide')&&mainTheme.has('warden'));
+  if(silentEngine)assert.equal(mainTheme.size,0);
+  else if(fromGate)assert.ok(mainTheme.has('tide')&&mainTheme.has('warden'));
   else assert.equal(mainTheme.size,river?5:4);
-  assert.equal(withAudio,true);
+  assert.equal(withAudio,!silentEngine);
   await log('Passed final boss and post-game unlocks. Audio clock playing',withAudio);
 },{name,limit:2400,width:+process.env.W||1366,height:+process.env.H||830,watch:true});

@@ -139,7 +139,7 @@ function bag(a){
   const slotButton=(item,slot)=>`<button data-act="select:${item?.id}" class="item-slot ${item===selected?'selected':''}" ${item?'':'disabled'} style="--accent:${item?rarity[item.tier].color:'#8d785a'}" title="${item?.name||slot.name}" aria-label="${item?.name||slot.name}">
    ${icon(item?equipIcon(item):slot?.icon||'seal',26)}
    ${stampIcon(item?.stamp,15)}${item?.boost?'<small>+'+item.boost+'</small>':''}${slot?'<span>'+slot.name+'</span>':''}</button>`;
-  return framed(`<div class="panel-head"><h1>Снаряжение</h1><span>${vows[h.vow].name} · Ур. ${h.level} &nbsp; ${gold(h.gold)}</span></div>
+  return framed(`<div class="panel-head"><h1>Снаряжение</h1><span>${vows[h.vow].name} · Ур. ${h.level} &nbsp; ${gold(h.gold)}</span>${btn('portrait','Осмотреть героя','seal','minor')}</div>
     <div class="inventory">
       <div class="things"><h4>Надето</h4><div class="wear">${Object.entries(slots).map(([k,slot])=>slotButton(h.equip[k],slot)).join('')}${slotButton(h.reserve,{name:'Запас',icon:'cross'})}</div>
       <h4>Сумка <span>${h.bag.length} / ${capacity}</span></h4><div class="pack">${Array.from({length:capacity},(_,j)=>h.bag[j]?slotButton(h.bag[j]):'<i></i>').join('')}</div>
@@ -278,14 +278,25 @@ function settings(a){
   ${a.run.started?'':toggle('assist','Щадящий режим для нового похода')}
   </div>`+actionRow(btn('fullscreen','Во весь экран','expand','quiet'),back()),'settings-panel');
 }
+function portrait(g){
+  const h=g.hero,oath=vows[h.vow];
+  const row=(label,item)=>item?`<div class="wardrobe" style="--accent:${rarity[item.tier].color}">${icon(equipIcon(item),27)}<div><small>${label}</small>${item.name}${item.boost?' +'+item.boost:''}</div></div>`:'';
+  return framed(title('Уровень '+h.level+(h.element?'  ·  '+elements[h.element].name:''),oath.name)+
+    `<div class="turntable"><div class="vow-seat" data-portrait="${h.vow}" aria-hidden="true"></div>
+    <div><h4>В походе</h4>${Object.entries(slots).map(([k,s])=>row(s.name,h.equip[k])).join('')}${row('Запас',h.reserve)}
+    <p class="muted">${weapons[g.weapon].note}</p></div></div>`+
+    actionRow(btn('turn:left','←','', 'minor'),btn('back','К снаряжению','bag','primary'),btn('turn:right','→','','minor')),'portrait-panel');
+}
 function character(a){
   const p=a.profile;
   const cards=Object.entries(vows).map(([key,v])=>{
     const locked=p.voices<v.unlock;
-    return `<button class="choice ${a.vow===key?'picked':''}" data-act="vow:${key}" ${locked?'disabled':''}>${art(v.icon)}<h3>${v.name}</h3><p>${v.text}</p>
-    ${locked?'<small>Голосов нужно · '+v.unlock+'</small>':a.vow===key?'<small>Выбран</small>':''}</button>`;
+    const chosen=a.vow===key;
+    return `<button class="choice oath-${key} ${chosen?'picked':''}" data-act="vow:${key}" aria-pressed="${chosen}" ${locked?'disabled':''}>
+      <span class="vow-seat" data-portrait="${key}" aria-hidden="true"></span>
+      <h3>${v.name}</h3><p>${v.text}</p><small>${locked?'Голосов нужно · '+v.unlock:chosen?'◆ Выбран ◆':'Выбрать'}</small></button>`;
   });
-  return framed(title('Новый поход','Выбор героя',a.vow==='mage'?'T ставит звезду. Нити ранят врагов. Три звезды и Q дают сверхновую.':'Возвращайте голоса колоколов, чтобы открыть новые начальные клятвы.')+
+  return framed(title('Новый поход','Выбор героя',a.vow==='mage'?'T ставит звезду. Нити ранят врагов. Три звезды и Q дают сверхновую.':p.voices>=3?'Открыты все пять клятв. В походе можно сменить оружие.':'Каждый возвращённый голос открывает новую клятву.')+
     '<div class="choices characters">'+cards.join('')+'</div>'+
     (p.wins>0?'<div class="danger">'+btn('danger:less','−')+'Излом '+a.danger+btn('danger:more','+')+'</div><p class="muted">За ступень противники получают +23% здоровья и +14% урона.</p>':'')+
     '<div class="run-options"><label>Зерно мира <input id="worldNumber" value="'+a.worldNumber+'" type="text" inputmode="numeric" placeholder="Случайное" maxlength="10" autocomplete="off"></label>'+
@@ -330,6 +341,7 @@ export function modalFor(a) {
     case 'settings':return settings(a);
     case 'help':return guide(a);
     case 'character':return character(a);
+    case 'portrait':return portrait(g);
     case 'chronicle':return chronicle(a);
     case 'loot':return loot(g);
     case 'bag':return bag(a);

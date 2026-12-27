@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {livery,headdress,coatOfOffice,mantle as oathMantle,sleeve,insignia,officePose} from './orders.js';
 import {Batch, IRON,BRASS,CLOTH,WOOD,SKIN,GLOW,COAL,LEAF,BONE, v,tone,tint} from './mesh.js';
 import {brass,gold,copper,darkGold,black,lead,iron,ironDark,silver,bone,white,bark,blood,crimson,leather} from './palette.js';
 import {harborModel} from './harbor.js';
@@ -99,12 +100,14 @@ function helm(m,{metal,edge,cloth,rank=0}){
     }
   }
 }
-function boot(m,{metal,edge,cloth},s){
-  m.line([0,.018,0],[s*.046,-.324,.079],.119,lead,CLOTH,8,.102);
-  plate(m,s*.025,-.143,.031,.133,.27,.154,mail,ironDark);
-  plate(m,s*.047,-.328,.101,.124,.159,.134,metal,edge);
-  coin(m,s*.046,-.334,.221,.043,edge);
-  m.line([s*.044,-.393,.059],[s*.059,-.719,-.013],.111,ironDark,IRON,9,.081);
+function boot(m,{metal,edge,cloth,long},s){
+  if(!long){
+    m.line([0,.018,0],[s*.046,-.324,.079],.119,lead,CLOTH,8,.102);
+    plate(m,s*.025,-.143,.031,.133,.27,.154,mail,ironDark);
+    plate(m,s*.047,-.328,.101,.124,.159,.134,metal,edge);
+    coin(m,s*.046,-.334,.221,.043,edge);
+  }
+  m.line([s*.044,-.373,.025],[s*.059,-.719,-.013],.092,ironDark,IRON,9,.081);
   m.lathe(s*.057,-.548,.032,[[.086,-.151,.091,0,-.041],[.087,-.119,.087,0,-.035],[.115,.112,.128,0,.031],[.118,.142,.131,0,.039]],[edge,metal,edge],IRON,9);
   m.lathe(s*.061,-.751,.049,[[0,-.089],[.114,-.087,.204,0,.027],[.112,-.031,.205,0,.021],[.107,.022,.182,0,.015],[.088,.087,.101,0,-.034],[0,.096]],[coal,leather,mail,metal,ironDark],IRON,9);
 }
@@ -241,24 +244,23 @@ export function figure(type,material,style={}) {
   torso.position.set(0,.88,0);
   const rank=style.coat||0,skin='steel'+rank;
   const gear=style.gear||'sword';
-  const palette={rank,metal:[0x807f91,0x797279,0x657084,0x5d5264,0x795848][rank],edge:rank>2?gold:0xd29241,cloth:rank>1?0x9b1e21:0x861c21};
-  if(style.mage)Object.assign(palette,{cloth:[0x213f67,0x265365,0x1d526a,0x3d3f7b,0x485695][rank],metal:0x557a87,edge:rank>2?gold:0xd19651});
-  const prefix=type+(style.mage?'mage':'')+skin;
+  const vow=style.vow||(style.mage?'mage':'pilgrim'),palette=livery(vow,rank);
+  const prefix=type+vow+skin;
   const add=(parent,id,fn,...at)=>part(parent,material,prefix+id,fn,...at);
   const arms=[],legs=[];
-  const head=add(torso,'head',m=>style.mage?stargazerHood(m,palette):helm(m,palette),0,.703,.012);
-  add(torso,'coat',m=>style.mage?robe(m,palette):soldier(m,palette));
-  const cape=add(torso,'cloak',m=>cloak(m,palette.cloth,palette.edge),0,.473,-.042);
+  const head=add(torso,'head',m=>headdress(m,palette,vow==='mage'?stargazerHood:helm),0,.703,.012);
+  add(torso,'coat',m=>coatOfOffice(m,palette,vow==='mage'?robe:soldier));
+  const cape=add(torso,'cloak',m=>oathMantle(m,palette,cloak),0,.473,-.042);
   for(const s of [-1,1]){
-    legs.push(part(body,material,(style.mage?'mageboots':'boots')+(style.greaves||0)+s,m=>{
+    legs.push(part(body,material,vow+'boots'+(style.greaves||0)+s,m=>{
       const level=style.greaves||0;
-      boot(m,{...palette,metal:level>0?0x6b646e:0x807f91,edge:level>2?gold:brass},s);
+      boot(m,{...palette,long:vow==='mage'||vow==='monk',metal:level>0?0x6b646e:livery(vow,0).metal,edge:level>2?gold:brass},s);
       if(level>0){
         m.line([s*.057,-.615,-.042],[s*.182,-.586,-.138],.029,brass,BRASS,6,.014);
         m.line([s*.181,-.587,-.137],[s*.213,-.531,-.192],.034,level>2?gold:silver,IRON,6,.003);
       }
-    },s*.128,.861,s*.082));
-    arms.push(add(torso,'arm'+s,m=>gauntlet(m,palette,s),s*.309,.408,0));
+    },s*.128,.861,s*(vow==='mage'||vow==='monk'?.012:.082)));
+    arms.push(add(torso,'arm'+s,m=>sleeve(m,palette,s,gauntlet),s*.309,.408,0));
   }
   const weapon=part(arms[0],material,'player'+gear+(style.tune||0),m=>{
     const c=style.tune;
@@ -281,7 +283,8 @@ export function figure(type,material,style={}) {
     m.ball(0,.283,.271,.05,.068,.041,style.charm,GLOW,7,4);
     m.ball(0,.43,-.308,.036,.061,.033,style.charm,GLOW,6,4);
   });
-  const ref={root,torso,body,arms,legs,head,cape,weapon,type,gear};
+  const ref={root,torso,body,arms,legs,head,cape,weapon,type,gear,vow};
+  insignia(ref,add,palette);
   return ref;
 }
 export function pose(r,f,t) {
@@ -309,6 +312,7 @@ export function pose(r,f,t) {
   cape.rotation.x=.123+.42*speed+.036*Math.sin(t*3.3)+.421*evade;
   cape.rotation.y=-.15*torso.rotation.y;
   cape.rotation.z=gait*.117;
+  officePose(r,t,gait,swing);
   weapon.rotation.set(-.306+.127*gait,-.27,-.052);
   if(r.gear==='staff'){
     torso.rotation.y=-.183+.199*swing;

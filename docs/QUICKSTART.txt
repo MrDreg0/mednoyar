@@ -1,8 +1,15 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 1.5 · Astra-based · Created with Astra Persistent
+Version 1.6 · Astra-based · Created with Astra Persistent
 
 The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
 No installation, server or internet connection is required after download.
+
+FIVE OATHS
+
+Open Выбор героя on the title screen. The Guard and Stargazer are available
+from the start. Each restored bell unlocks another hero. To inspect your
+equipment in 3D during a run, press I and click Осмотреть героя. Turn with
+A or D, or use the arrow buttons. Press Esc to return to the bag.
 
 PLAYING A MAGE
 
@@ -76,7 +83,7 @@ path, name and browser profile to copy progress into a new versioned slot.
 From 1.1 on, export a save with Летопись → Сохранить в файл. Import with
 Летопись → Загрузить файл. Export an existing active run before replacing it.
 
-A run saved at the old final gate can take either path in 1.5. If the game
+A run saved at the old final gate can take either path in 1.6. If the game
 reports that storage is unavailable, export a file before closing the tab.
 
 Defeat the first three guardians to unlock more starting vows. After a victory,

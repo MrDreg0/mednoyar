@@ -11,7 +11,7 @@ const project=(t,p,y=0)=>{
   const x=p.x-t.focus[0],z=p.z-t.focus[2];
   return [t.screen[0]*.5+(x*RX+z*RZ)*t.scale,t.screen[1]*.5+((x*DX+z*DZ)*TILT-(y-t.focus[1])*UP)*t.scale];
 };
-await session(async({page:p,shot})=>{
+await session(async({page:p,shot,silentEngine})=>{
   const read=()=>p.evaluate(()=>inspectMednoyar());
   const key=k=>p.keyboard.press(k);
   const click=a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:11000});
@@ -24,9 +24,14 @@ await session(async({page:p,shot})=>{
   const first=await read();
   await p.keyboard.down('Tab');await pause(160);await shot('fight-map');await p.keyboard.up('Tab');
   assert.equal(first.run.seed,848131773);
-  await key('m');assert.equal((await read()).activeMusic,'');
-  await key('m');await pause(470);
-  assert.ok((await read()).player>0);
+  if(silentEngine){
+    assert.equal(first.activeMusic,'');
+    assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).audio,saveKeys().prefs),false);
+  }else{
+    await key('m');assert.equal((await read()).activeMusic,'');
+    await key('m');await pause(470);
+    assert.ok((await read()).player>0);
+  }
   await p.mouse.move(435,285);await p.mouse.wheel(0,-100);
   await pause(178);
   const r=await read();assert.ok(r.scale>first.scale);

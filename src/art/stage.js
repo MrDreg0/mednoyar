@@ -5,7 +5,18 @@ import {animateQuay} from './harbor.js';
 import {updateFamiliars} from './companions.js';
 import {Signals} from './signals.js';
 import {clamp,mix,dist,angle,TAU,DX,DZ,RX,RZ,UP,TILT} from '../math.js';
-import {elements} from '../game/catalog.js';
+import {elements,vows} from '../game/catalog.js';
+import {Gallery} from './gallery.js';
+
+export function heroStyle(f,vow=f.vow){
+  const {chest,boots,weapon,charm}=f.equip;
+  const color=elements[f.element]?.color||0xffb045;
+  const coat=chest?chest.tier+1:0,greaves=boots?boots.tier+1:0;
+  const tune=weapon.boost||weapon.tier>=2?color:0;
+  const gear=f.vow===vow?weapon.gear:vows[vow].gear;
+  const key=[vow,gear,coat,greaves,tune,charm?color:0].join('-');
+  return {key,vow,gear,coat,greaves,tune,charm:charm?color:0};
+}
 
 export class Stage extends View{
   constructor(canvas){
@@ -17,7 +28,12 @@ export class Stage extends View{
     this.settings={shake:true,zoom:1};
     this.follow=new T.Vector3();
   }
+  portraits(g,time,angle){
+    this.gallery??=new Gallery(this.u.stone);
+    this.gallery.render(this.renderer,time,g.started?heroStyle(g.hero):null,angle);
+  }
   releaseGpu(){
+    this.gallery?.dispose();this.gallery=null;
     // Detach Three's old allocation listeners before it replaces the GL
     // context. CPU meshes, textures, camera position and particles survive.
     const owned=new Set([this.depthMaterial,this.material,this.u.grid.value,this.u.stone.value]);
@@ -66,12 +82,8 @@ export class Stage extends View{
     const hero=f===g.hero,id=hero?'hero':f.id;
     let r=this.puppets.get(id);
     if(hero){
-      const {chest,boots,weapon,charm}=f.equip;
-      const color=elements[f.element]?.color||0xffb045;
-      const coat=chest?chest.tier+1:0,greaves=boots?boots.tier+1:0;
-      const tune=weapon.boost||weapon.tier>=2?color:0;
-      const key=[f.vow,g.weapon,coat,greaves,tune,charm?color:0].join('-');
-      if(!r||r.skinKey!==key)r=this.make(id,'hero',{key,mage:f.vow==='mage',gear:g.weapon,coat,greaves,tune,charm:charm?color:0});
+      const style=heroStyle(f,g.started?f.vow:this.previewVow||f.vow);
+      if(!r||r.skinKey!==style.key)r=this.make(id,'hero',style);
     }else if(!r)r=this.make(id,f.type);
     r.visited=true;
     const k=hero?f.attack:null;

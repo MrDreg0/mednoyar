@@ -11,7 +11,7 @@ import {flockDefaults,resetPet,dropKey,offerRescue,askRescue} from './flock.js';
 
 import {smithDefaults} from './enamel.js';
 
-export const VERSION=6;
+export const VERSION=7;
 export function reserveDefaults(){
   return {reserve:null,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,swapCount:0,linked:0};
 }

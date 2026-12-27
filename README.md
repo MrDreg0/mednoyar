@@ -2,13 +2,33 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.5/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.5](https://github.com/MrDreg0/mednoyar/releases/download/v1.5/Mednoyar-1.5-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.6/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.6](https://github.com/MrDreg0/mednoyar/releases/download/v1.6/Mednoyar-1.6-source.zip)
 
 ![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
 
 A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear, pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## The Drowned Quarter · 1.5
+## Five Oaths · 1.6
+
+Open **Выбор героя** at the title screen. The five figures on the bronze plinths are the same articulated models that fight on the bridges. Each keeps a distinctive outline even after a weapon switch.
+
+![All five heroes on the selection screen after returning the three voices](docs/screenshots/18-oaths.png)
+
+| Hero | How to recognize them | Starting advantage |
+| --- | --- | --- |
+| Guard · Страж | A red plume, steel visor and kite shield with the sword | Two extra potions |
+| Stargazer · Звездочёт | Blue robe, bent hat and a floating brass instrument | Stars, mana and 12% more spell damage at the cost of 18 health |
+| Lancer · Копейщик | Winged helm, bronze scales and split teal pennants | The first roll after a technique gives 10 resonance |
+| Hunter · Егерь | A green hood with feathers and a quiver of bolts | 20% more damage at close range |
+| Ascetic · Схимник | A porcelain mask, votive beads and a turning sun wheel | Full resonance and 25% more elemental damage at the cost of 18 health |
+
+The Guard and Stargazer are available right away. Restoring the bells unlocks the other three in order. Open **I → Осмотреть героя** during a journey and turn the model with **← / →** or **A / D**. The fight waits while you inspect your current weapon, upgrades, charm and armor. **Esc** returns to the bag.
+
+| Ascetic using a sword technique | Stargazer in late-game equipment |
+| --- | --- |
+| ![A halo and twin stoles identify the Ascetic in a crowd-clearing swing](docs/screenshots/19-ascetic.png) | ![The inspection screen shows the crystal on the staff and the equipped amulet](docs/screenshots/20-turntable.png) |
+
+## [The Drowned Quarter · 1.5](https://github.com/MrDreg0/mednoyar/releases/tag/v1.5)
 
 When the third guardian falls, press **G** or step through the gate. **1** raises the city and ends the journey. **2** follows a lantern down to a flooded district for four more battles. Either choice records the city victory immediately. You keep it if you fall on the river.
 
@@ -145,7 +165,7 @@ Progress is stored locally in your browser. Use **Esc → Сохранить и 
 
 **Moving between computers or folders.** From 1.1 on, open **Летопись → Сохранить в файл** on the title screen or export from the pause menu. In the destination game select **Летопись → Загрузить файл** and confirm. The new file combines discoveries with the current Chronicle. If both contain active runs, export the current one first to keep a separate copy.
 
-**Migrating into 1.5.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
+**Migrating into 1.6.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
 
 ## Build from source
 
@@ -164,7 +184,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.5-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.6-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

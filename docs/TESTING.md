@@ -17,10 +17,12 @@ The Node tests cover world generation, reachability, combat, equipment, saving, 
 
 ## Browser checks
 
-Install the matching Playwright Chromium shell and run from the repository root.
+On macOS the test runner defaults to the bundled Playwright WebKit engine in a disposable profile. It disables game audio before startup and blocks remote requests from offline pages. Set `CURRENT=webkit` to select the same engine on another platform. The remaining browser defaults use Playwright's headless Chromium shell with audio muted. Install only the engine you plan to use and run the commands from the repository root.
 
 ```sh
-npx playwright install chromium --only-shell
+npx playwright install webkit
+export CURRENT=webkit
+npm run test:gallery
 npm run test:smoke -- --standalone
 npm run test:layouts -- --standalone --mage
 npm run test:controls -- --standalone
@@ -44,6 +46,7 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 
 | Script | Coverage |
 | --- | --- |
+| `test:gallery` | Inspect locked and unlocked rosters, fight and reload with every class, rotate each hero, check retained equipment and examine a late river save |
 | `test:smoke` | Start from the offline HTML, attack, evade, save, reload, inspect gear, choose an element and advance |
 | `test:layouts` | Fonts, settings, menus, combat HUD and rendered pixels at five desktop sizes |
 | `test:controls` | Mouse targeting, both buttons, world seed, zoom, mute, pickup path, equipment and reload |
@@ -57,15 +60,15 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 | `test:transfer` | Export a save, reject malformed data, cancel or confirm an import and resume after reload |
 | `test:journey` | Fight through the campaign, choose routes, temper gear, defeat the guardians and check post-game progression |
 
-Add `--from /path/to/earlier/Mednoyar.html` to the standalone transfer command to check migration. It uses a temporary copy of the old game and an isolated browser profile. With `--fresh`, a second browser profile imports the exported file and continues that exact run. If the earlier build is 1.1 or newer, this also checks the earlier build’s portable export. To run with a locally installed Chrome in its own temporary profile on macOS or Linux, use `CURRENT=chrome npm run test:transfer -- --standalone --fresh --from /path/to/earlier/Mednoyar.html`. The journey option `--relay` also checks the reserve inventory slot and a linked strike.
+Add `--from /path/to/earlier/Mednoyar.html` to the standalone transfer command to check migration. It uses a temporary copy of the old game and an isolated browser profile. With `--fresh`, a second browser profile imports the exported file and continues that exact run. If the earlier build is 1.1 or newer, this also checks the earlier build’s portable export. The journey option `--relay` also checks the reserve inventory slot and a linked strike.
 
 ### Earlier saves
 
 The optional `test:samples` arguments are local source directories. The script imports the combat driver in each directory, so use only trusted source archives. It samples the run whenever a panel changes and at intervals during combat, checks migration with the current loader and attempts a tick. The result includes one generated save per version just before the third gate. Only these synthetic fixtures and temporary profiles are needed. Add `--extended` to test four seeds per starting weapon, including assisted play and Fractures IV and X. This also covers a ten-digit world seed, alternate routes and elemental builds.
 
 ```sh
-npm run test:samples -- ../source-1.0 ../source-1.1 ../source-1.2 ../source-1.3 ../source-1.4 .
-CURRENT=chrome npm run test:transfer -- --standalone --fresh --from ../1.0/Mednoyar.html --at-gate output/checkpoints/v1.0.json
+npm run test:samples -- ../source-1.0 ../source-1.1 ../source-1.2 ../source-1.3 ../source-1.4 ../source-1.5 .
+npm run test:transfer -- --standalone --fresh --from ../1.0/Mednoyar.html --at-gate output/checkpoints/v1.0.json
 ```
 
 With `--at-gate` the older build first loads and saves its own fixture in the temporary profile. After checking the migration, the test uses the keyboard to choose the river at the old final gate and verifies that the Chronicle recorded one city win. Match the fixture version to the older HTML.
@@ -82,7 +85,7 @@ The regular `test:edges` plays the opening battle in the browser. With `--tour`,
 
 `npm run test:recovery` simulates two evictions of the current game canvas through the optional WebGL context loss extension. It checks that the game pauses, restores its scene, renders across five viewport changes, resumes and saves. It never resets the system graphics device.
 
-For a second engine on a Mac, install the matching test browser with `npx playwright install webkit` and run `npm run test:webkit`. The script uses a temporary Playwright WebKit profile. It disables the game's sound, music and effects before launch, blocks HTTP and HTTPS requests, checks a fresh Stargazer run, exports it, resumes two imported river encounters and restores the original download. This check is independent of the user's Safari profile.
+For an independent WebKit smoke check, run `npm run test:webkit`. The script uses a temporary Playwright WebKit profile. It disables the game's sound, music and effects before launch, blocks HTTP and HTTPS requests, checks a fresh Stargazer run, exports it, resumes two imported river encounters and restores the original download. This check is independent of the user's Safari profile.
 
 ### Static build
 
@@ -90,6 +93,6 @@ For the web build, run `npm start` and execute `npm run test:smoke -- --web` or 
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-Chromium and Chrome run with `--mute-audio`. Offline file tests block network access. The smoke, layout, transfer, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Timing, drops and the final build vary between runs.
+The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The smoke, layout, transfer, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

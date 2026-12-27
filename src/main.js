@@ -176,6 +176,9 @@ class App {
     this.shown=modal;
     const page=el('landing'),box=el('modal');
     page.hidden=!!g.started||this.photo;
+    this.stage.previewVow=this.resume?.hero.vow||this.vow;
+    document.body.classList.toggle('gallery',modal==='character'||modal==='portrait');
+    this.lastPaint=0;
     if(!g.started)page.innerHTML=landing(this);
     page.inert=!!modal;
     el('hud').inert=!!modal;
@@ -249,6 +252,12 @@ class App {
   }
   shortcut(code){
     const mode=this.overlay||this.run.modal;
+    if(mode==='portrait'){
+      if(code==='ArrowLeft'||code==='KeyA')this.handle('turn:left');
+      if(code==='ArrowRight'||code==='KeyD')this.handle('turn:right');
+      if(code==='KeyI'||code==='KeyB')this.back();
+      return;
+    }
     const digit=/^(Digit|Numpad)[1-4]$/.test(code)?Number(code.at(-1))-1:null;
     if(mode==='engrave'&&digit!==null)this.handle('stamp:'+stampList[digit]);
     else if(code==='KeyN'){
@@ -287,6 +296,10 @@ class App {
         return;
       case 'skill':if(!g.modal&&!this.overlay)this.input.queue[arg]=true;return;
       case 'bag':this.openBag();return;
+      case 'portrait':
+        if(g.modal==='bag'){this.bearing=.17;this.panel('portrait');}
+        return;
+      case 'turn':if(this.overlay==='portrait')this.bearing+=(arg==='left'?-1:1)*Math.PI/4;return;
       case 'vow':if(vows[arg]?.unlock<=this.profile.voices)this.vow=arg;break;
       case 'memory':
         if(this.profile.wins>0&&uniques[arg]&&this.profile.found.includes(arg)){
@@ -380,7 +393,9 @@ class App {
     const idle=!busy;
     if(!idle||!this.lastPaint||now-this.lastPaint>(this.overlay||g.modal&&g.modal!=='win'?76:33)){
       this.lastPaint=now;
-      this.stage.play(g,this.tick,dt);this.frameCounter=(this.frameCounter||0)+1;
+      if(this.overlay==='character'||this.overlay==='portrait')this.stage.portraits(g,this.tick,this.bearing);
+      else this.stage.play(g,this.tick,dt);
+      this.frameCounter=(this.frameCounter||0)+1;
       this.ui.draw(g,this.tick);
     }
     requestAnimationFrame(this.frame);

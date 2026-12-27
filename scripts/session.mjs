@@ -1,4 +1,5 @@
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
+import {VERSION} from '../src/game/run.js';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
@@ -12,14 +13,29 @@ export async function session(callback,{name='default',width=1440,height=870,wat
   const args=['--mute-audio','--disable-background-networking','--no-first-run','--enable-gpu'];
   if(process.argv.includes('--software'))args.push('--use-angle=swiftshader');
   else if(process.platform==='darwin')args.push('--use-angle=metal');
-  const browser=await chromium.launch({...executable,headless:true,timeout:150000,args});
+  const silentEngine=(process.env.CURRENT||(process.platform==='darwin'?'webkit':'chromium'))==='webkit';
+  const browser=silentEngine?await webkit.launch({headless:true,timeout:150000})
+    :await chromium.launch({...executable,headless:true,timeout:150000,args});
   const stop=setTimeout(()=>browser.close(),limit*1000);
   const errors=[];
   try{
     const local=process.env.URL||pathToFileURL(resolve(process.env.BUILD||'dist/index.html')).href;
     const url=local+(watch?'?inspect=1':'');
     const offline=url.startsWith('file:');
-    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:+process.env.DPR||1,offline});
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:+process.env.DPR||1,offline:offline&&!silentEngine});
+    // WebKit's offline switch also blocks file: on certain platforms. Block
+    // HTTP explicitly. Never open system browser profiles or change OS volume.
+    if(silentEngine){
+      if(offline)await page.context().route(/^https?:/,r=>r.abort());
+      await page.context().addInitScript(version=>{
+        // The migration test may boot ANY older version in this new context.
+        for(let n=1;n<=version;n++){
+          const key='mednoyar.preferences.'+n;
+          const settings=JSON.parse(localStorage.getItem(key)||'{}');
+          localStorage.setItem(key,JSON.stringify({...settings,audio:false}));
+        }
+      },VERSION);
+    }
     const origin=new URL(url).origin;
     page.on('request',r=>{
       if(/^https?:/.test(r.url())&&(offline||new URL(r.url()).origin!==origin))errors.push('Unexpected network request '+r.url().slice(0,160));
@@ -37,7 +53,7 @@ export async function session(callback,{name='default',width=1440,height=870,wat
     await page.goto(url);
     await page.waitForSelector('#play',{timeout:12000});
     await page.evaluate(()=>document.fonts.ready);
-    await callback({page,shot,url,out,errors,log});
+    await callback({page,shot,url,out,errors,log,silentEngine});
     if(errors.length)throw Error(errors[0].slice(0,900));
   }finally{clearTimeout(stop);await browser.close();}
 }
