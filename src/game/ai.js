@@ -1,4 +1,5 @@
 import {angle,dist,TAU,shift,wrap,clamp} from '../math.js';
+import {intercept} from './answer.js';
 import {shelter} from './river.js';
 import {enemies,spawn,wave} from './encounters.js';
 import {clearSight,constrain,free,safePoint} from './rooms.js';
@@ -173,6 +174,7 @@ export function strike(g,t,e) {
       spawn(g,'boatman',t);
       g.tell('Лодку унесло • багорщик на пристани');
     }
+    if(t.hit>0)intercept(g,q=>touches(q,t));
     if(touches(g.hero,t)&&g.hurt(t.hit,t,e)){
       if(t.net){g.hero.snared=2.37;g.tell('Сеть • рывок разорвёт её');}
       if(t.hook&&e&&g.hero.hp>0){
@@ -220,6 +222,7 @@ function advanceCharge(g,e,dt){
   c.left-=d;
   if(!free(g.room,q,e.r))c.left=0;
   else {e.x=q.x;e.z=q.z;}
+  if(!c.done&&g.hero.departure)intercept(g,p=>dist(e,p)<e.r+p.r+.19);
   if(!c.done&&dist(e,g.hero)<e.r+g.hero.r+.19){
     c.done=true;
     g.hurt(c.hit,e,e);

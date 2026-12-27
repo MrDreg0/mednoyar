@@ -21,6 +21,7 @@ const played=new Set();
 const rescue=process.argv.includes('--rescue');
 const mage=process.argv.includes('--mage');
 const relay=process.argv.includes('--relay');
+const answer=process.argv.includes('--answer');
 const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
@@ -337,7 +338,7 @@ await session(async({page:p,shot,silentEngine})=>{
         if(h.pet.type==='newt'&&g.marks.some(m=>m.friendly==='coal'))await snap('coals');
       }
       if(h.charges>0&&h.invul<=0){
-        const danger=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.225&&touches(h,t));
+        const danger=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<(answer?.15:.225)&&touches(h,t));
         if(danger){
           const dir=angle(danger,h)+(danger.kind==='lane'?1.576:0);
           target=shift(h,dir,3.42);roll=true;taps.push('Space');
@@ -369,6 +370,10 @@ await session(async({page:p,shot,silentEngine})=>{
   await held();
   const stats=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().book);
   await log('summary',JSON.stringify({visited,stats,combatFrames,combatDuration,fps:Math.round(1000*combatFrames/Math.max(combatDuration,1)),phases:[...phases],music:[...mainTheme]}));
+  const finalHero=(await read()).run.hero;
+  await log('Perfect dodges',finalHero.evades,'answers',finalHero.answers);
+  assert.ok(finalHero.answers<=finalHero.evades);
+  if(answer)assert.ok(finalHero.answers>0,'Expected an answering strike');
   if(inscribe){
     const {hero}= (await read()).run;
     await log('Smith',hero.inscriptions,'stamps',hero.chords,'triggers',hero.ordeals,'trials',JSON.stringify([...played]));

@@ -178,9 +178,10 @@ export function coatOfOffice(m,p,base){
     if(rank>0)m.ball(s*.226,.448,.191,.032,.034,.021,rank>2?p.light:metal,rank>2?GLOW:IRON,6,4);
   }
 }
-export function sleeve(m,p,s,gauntlet){
+export function sleeve(m,p,s,gauntlet,lower){
   if(p.vow==='pilgrim'||p.vow==='lance'){
-    gauntlet(m,p,s);
+    gauntlet(m,p,s,lower);
+    if(lower)return;
     if(p.vow==='lance'){
       for(let j=0;j<3;j++)m.tube([[s*.021,.024-j*.046,.144],[s*.19,.048-j*.044,.066],[s*.317-j*.018*s,.129-j*.069,-.012]],
         [.028,.08-j*.011,.004],j%2?bone:gold,BRASS,6);
@@ -189,12 +190,15 @@ export function sleeve(m,p,s,gauntlet){
   }
   const scout=p.vow==='scout',mage=p.vow==='mage';
   const c=mage?p.cloth:scout?leather:flax;
+  if(lower){
+    m.tube([[s*.086,-.311,.051],[s*.099,-.354,.114],[s*.12,-.426,.235],[s*.123,-.464,.308]],
+      [.115,mage?.164:.131,mage?.172:.112,.094],[p.edge,mage?c:p.metal,p.edge],scout?WOOD:CLOTH,9);
+    m.ball(s*.127,-.49,.346,.093,.108,.101,leather,WOOD,9,5);
+    for(let j=0;j<3;j++)m.line([s*.186,-.449-j*.035,.308],[s*.186,-.469-j*.029,.389],.025,p.metal,IRON,5);
+    return;
+  }
   m.tube([[0,.06,0],[s*.031,-.081,0],[s*.064,-.239,.037],[s*.086,-.331,.065]],
     [.115,.155,.121,.105],[tone(c,1.25),c,tone(c,.83)],CLOTH,8);
-  m.tube([[s*.086,-.311,.051],[s*.099,-.354,.114],[s*.12,-.426,.235],[s*.123,-.464,.308]],
-    [.115,mage?.164:.131,mage?.172:.112,.094],[p.edge,mage?c:p.metal,p.edge],scout?WOOD:CLOTH,9);
-  m.ball(s*.127,-.49,.346,.093,.108,.101,leather,WOOD,9,5);
-  for(let j=0;j<3;j++)m.line([s*.186,-.449-j*.035,.308],[s*.186,-.469-j*.029,.389],.025,p.metal,IRON,5);
   const heavy=scout&&s<0;
   m.lathe(0,0,0,[[.176,-.154,.193],[.184,-.115,.203],[heavy?.229:.165,.063,.178],[.094,.113,.113],[0,.134]],
     [p.edge,heavy?p.metal:p.cloth,heavy?p.edge:tone(c,1.16),c],CLOTH,10);
@@ -258,10 +262,10 @@ function astrolabe(m,p){
   for(const s of sides)m.ball(.145*s,0,0,.027,.028,.028,white,COAL,6,3);
 }
 export function insignia(r,add,p){
-  const {torso,arms,gear}=r;
+  const {torso,wrists,gear}=r;
   if(p.vow==='monk')r.halo=add(torso,'halo',m=>nimbus(m,p),0,.774,-.304);
-  if(p.vow==='mage')r.orb=add(arms[1],'orb',m=>astrolabe(m,p),.118,-.215,.469);
-  if(p.vow==='pilgrim'&&gear==='sword')r.shield=add(arms[1],'shield',m=>shield(m,p),.242,-.334,.377);
+  if(p.vow==='mage')r.orb=add(wrists[1],'orb',m=>astrolabe(m,p),.118,-.215,.469);
+  if(p.vow==='pilgrim'&&gear==='sword')r.shield=add(wrists[1],'shield',m=>shield(m,p),.114,.144,.019);
 }
 export function officePose(r,t,gait,swing){
   if(r.shield)r.shield.rotation.set(.11+.064*Math.cos(2*t),.521-.33*swing,-.163);
@@ -270,7 +274,7 @@ export function officePose(r,t,gait,swing){
     r.halo.position.y=.773+.012*Math.sin(2.218*t);
   }
   if(r.orb){
-    r.orb.position.set(.133+.046*Math.sin(t),-.207+.036*Math.sin(3*t),.486+.092*swing);
+    r.orb.position.set(.005+.046*Math.sin(t),.271+.036*Math.sin(3*t),.128+.092*swing);
     r.orb.rotation.set(.4+.4*Math.sin(3*t),t*1.74,.37+t*.38);
   }
   if(r.vow==='scout'){
@@ -285,6 +289,6 @@ export function officePose(r,t,gait,swing){
   }
   if(r.vow==='monk'){
     r.body.rotation.x-=.052;
-    r.arms[1].rotation.z+=.126+.041*Math.sin(t*3.26);
+    r.head.rotation.z+=.035*Math.sin(t*3.26);
   }
 }

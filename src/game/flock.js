@@ -70,7 +70,7 @@ export function dropKey(g,e){
 function finish(g,success){
   const h=g.hero,t=g.trial;
   t.keys=[];g.foes=[];g.clear=true;g.clearAt=g.time;
-  g.projectiles=[];g.marks=[];g.fields=[];h.stars=[];h.snared=0;
+  g.projectiles=[];g.marks=[];g.fields=[];h.stars=[];h.snared=0;h.departure=null;h.answer=null;
   t.status=success?'free':'failed';
   if(success){
     const k=t.pick;

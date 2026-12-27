@@ -109,11 +109,11 @@ function dais(material){
 }
 
 export function present(r,time,yaw,selected,close=false){
-  pose(r,{x:0,z:0,facing:yaw},time);
+  pose(r,{x:0,z:0,facing:yaw,portrait:true},time);
   r.head.rotation.y+=.047*Math.sin(time*1.432)-.147*yaw/(1+Math.abs(yaw));
   const hand=r.arms[0],weapon=r.weapon;
   const breath=.033*Math.cos(time*2.69);
-  weapon.position.set(-.128,-.478,.358);
+  weapon.position.set(0,0,0);
   if(r.gear==='sword'||r.gear==='pike'){
     const pike=r.gear==='pike';
     hand.rotation.set(pike?-.091:-.082,pike?-.093:.039,-.16);

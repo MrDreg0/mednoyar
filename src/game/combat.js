@@ -216,7 +216,7 @@ export function castElement(g,pos) {
     for(const e of g.foes)if(dist(h,e)<5.762){
       damage(g,e,1.937,{magic:'frost',push:2.416});chill(g,e,4);
     }
-    g.fx('peal',h,.686,{color:0x69f4ff,size:5.713});g.emit('ice');
+    g.fx('chorus',h,.789,{color:0x69f4ff,size:5.713});g.emit('ice');
   }else{
     field(g,'storm',pos,5,5.742,.58,{height:1.9});
     g.fx('lightning',pos,.374,{up:7,x2:pos.x,z2:pos.z,color:elements.storm.color});g.emit('volt');
@@ -263,7 +263,7 @@ export function pulseFields(g,dt) {
       for(const e of g.foes)if(dist(e,m)<m.r+e.r)damage(g,e,fire?1.324:1.81,{magic:fire?'ember':g.hero.element,push:fire?1.975:3.89});
       if(fire)field(g,'fire',m,2.41,m.r*.81,.664);
       const color=fire?0xff7e29:colorOf(g);
-      g.fx('burst',m,.53,{color,size:m.r,count:20});g.shake=.116;g.emit('smash');
+      g.fx('burst',m,.53,{color,size:m.r,count:20,meteor:fire});g.shake=.116;g.emit('smash');
     }else strike(g,m,null);
   }
 }

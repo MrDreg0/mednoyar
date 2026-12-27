@@ -2,6 +2,7 @@
 import {TAU,angle,clamp,dist,shift,wrap} from '../math.js';
 import {clearSight,free,safePoint,constrain} from './rooms.js';
 import {brain} from './ai.js';
+import {intercept,windDown,answer} from './answer.js';
 import {encounterTick} from './encounters.js';
 import {colorOf,gain,heal,chill,nearest,damage,hurt,castElement,pulseFields} from './combat.js';
 
@@ -55,6 +56,7 @@ function strikePlayer(g,k) {
     if(gear==='sword'){h.shield=Math.max(h.shield,Math.ceil(.126*g.stats.maxHp));h.shieldTime=Math.max(h.shieldTime,3.1);}
     if(gear==='pike')bolt(g,k.a,1.03,{wave:true,magic:h.element});
   }
+  if(h.answer)answer(g,k);
   if(gear==='staff')staffCast(g,k);
   else if(gear==='crossbow'){
     if(k.linked){
@@ -76,6 +78,7 @@ function processMove(g,dt,i) {
   const h=g.hero,s=g.stats;
   const mx=i.mx||0,mz=i.mz||0,moving=Math.hypot(mx,mz)>.02;
   const moveDir=moving?Math.atan2(mx,mz):h.facing;
+  if(moving)h.travel=moveDir;
   const gear=h.equip.weapon.gear;
   const desired=i.aim||nearest(g,h,15,null,true)||nearest(g,h);
   const aim=desired&&dist(h,desired)>.026?angle(h,desired):moveDir;
@@ -99,6 +102,7 @@ function processMove(g,dt,i) {
   }
   if(i.roll&&h.dash<=0&&h.charges>=1){
     playHarmony(g,'roll');
+    h.departure=h.invul<=0&&!g.clear?{x:h.x,z:h.z,r:h.r}:null;
     h.snared=0;h.dash=.189;h.dashAngle=moving?moveDir:aim;h.dashed=[];
     h.charges--;h.attack=null;h.attackCd=0;
     h.invul=Math.max(h.invul,.282);
@@ -111,7 +115,7 @@ function processMove(g,dt,i) {
     const step=19.2*Math.min(dt,h.dash);
     h.dash=Math.max(0,h.dash-dt);
     h.facing=h.dashAngle;move(g,Math.sin(h.facing)*step,Math.cos(h.facing)*step);
-    h.speed=1;h.step+=dt*22;
+    h.speed=1;h.travel=h.dashAngle;h.step+=dt*22;
     if(h.perks.dash||s.traits.glass){
       for(const e of g.foes)if(!e.dead&&!h.dashed.includes(e.id)&&dist(e,h)<e.r+.799){
         h.dashed.push(e.id);
@@ -123,7 +127,7 @@ function processMove(g,dt,i) {
   }
   if(i.star)summon(g);
   if(i.spell&&h.element&&h.spellCd<=0){
-    h.spellCd=s.spellTime;h.facing=aim;
+    h.spellCd=s.spellTime;h.facing=aim;h.chant=.512;
     const at=safePoint(g.room,shift(h,aim,Math.min(7.38,desired?dist(h,desired):3.6)),.23);
     castElement(g,at);supernova(g,at);
     if(s.traits.wick&&!g.clear)g.fields.push({id:g.id++,kind:'dew',x:h.x,z:h.z,r:2.84,duration:2.971,left:2.971,period:1.12,tick:.12,rank:2});
@@ -183,6 +187,7 @@ function projectileTick(g,dt) {
       p.life=0;g.fx('sparks',p,.172,{size:.45,color:p.color,count:4});continue;
     }
     if(p.enemy){
+      if(g.hero.departure)intercept(g,q=>dist(q,p)<p.r+q.r);
       if(dist(p,g.hero)<p.r+g.hero.r){
         hurt(g,p.mult,p);p.life=0;
         if(g.hero.hp<=0)break;
@@ -190,7 +195,7 @@ function projectileTick(g,dt) {
     }else for(const e of g.foes){
       if(e.dead||e.born>.283||p.hitIds.includes(e.id)||dist(e,p)>p.r+e.r)continue;
       p.hitIds.push(e.id);
-      damage(g,e,p.mult,{third:p.third,tech:p.tech,crit:p.crit,magic:p.magic,arcane:p.arcane,push:p.third?3.16:1.19});
+      damage(g,e,p.mult,{passive:p.answer,third:p.third,tech:p.tech,crit:p.crit,magic:p.magic,arcane:p.arcane,push:p.third?3.16:1.19});
       if(p.shape==='comet')cometBurst(g,p,e);
       if(!p.pierce){p.life=0;break;}
     }
@@ -237,14 +242,14 @@ function separate(g){
   constrain(g.room,h);
   for(const e of agents)constrain(g.room,e);
 }
-const timers=['wind','switchCd','reserveCd','comboReady','linkWindow','attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
+const timers=['chant','wind','switchCd','reserveCd','comboReady','linkWindow','attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
 const eTimers=['cut','born','stun','ward','frenzy','hitAnim','flash','freeze','iceTime','burn','orbCd'];
 function countdown(x,keys,dt){
   for(const k of keys)x[k]=Math.max(0,(x[k]||0)-dt);
 }
 export function action(g,dt,input){
   const h=g.hero,s=g.stats;
-  countdown(h,timers,dt);
+  countdown(h,timers,dt);windDown(h,dt);
   if(h.shieldTime<=0)h.shield=0;
   if(h.charges<2){
     h.dashCd=Math.max(0,h.dashCd-dt);

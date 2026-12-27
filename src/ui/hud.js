@@ -1,4 +1,5 @@
 import {familiars} from '../game/flock.js';
+import {answerNames} from '../game/answer.js';
 import {icon,sigil} from './icons.js';
 import {elements,districts,rarity,weapons,equipIcon,linkAction} from '../game/catalog.js';
 import {maxMana,STAR_COST,STAR_COOLDOWN} from '../game/stars.js';
@@ -78,7 +79,7 @@ export class Hud {
         ${skill('attack','ЛКМ',g.weapon,w.swing,'Удерживайте ЛКМ или J для серии атак')}
         ${skill('tech','ПКМ',{sword:'spin',pike:'ram',crossbow:'volley',staff:'spin'}[g.weapon],w.skill,w.note,'#ffd68a')}
         ${h.reserve?skill('switch','V',h.reserve.gear,'Сменить оружие • '+h.reserve.name,linkAction[h.reserve.gear]+' после смены в связке','#92e3c5'):''}
-        ${skill('roll','Пробел','dash','Рывок','Два заряда неуязвимости в направлении движения','#ade3ed')}
+        ${skill('roll','Пробел','dash','Рывок','Два заряда. Рывок перед самым попаданием оставит печать. Ударьте за 2,8 с для ответа.','#ade3ed')}
         ${h.vow==='mage'?skill('star','T','weave','Созвездие • 32 маны','T или L ставит звезду у ног на 10 с. Нити между звёздами ранят врагов. Q сжигает три звезды ради сверхновой.','#98f8ff'):''}
         ${b?skill('spell','Q',b.icon,b.skill,b.action,b.hex):''}
         ${skill('ring','E','bell','Большой звон','При полном заряде оглушает, отбрасывает и возвращает снаряды','#ffb24c')}
@@ -153,13 +154,23 @@ export class Hud {
       for(let j=0;j<3;j++)constellation.children[j].classList.toggle('lit',j<n);
       label('starTip',n===3&&h.element?'Q • Сверхновая':h.mana<STAR_COST?'Удары восполняют ману':n===0?'T • Звезда за 32 маны':n===1?'Шаг в сторону и T • Нить':n===2?'T • Замкнуть созвездие':'Созвездие замкнуто');
     }
-    if(h.reserve){
+    if(h.answer){
+      const left=h.answer.left.toFixed(1).replace('.',',');
+      el('link-tip').hidden=false;el('key-attack').classList.add('primed');
+      label('link-tip','ЛКМ / J • '+answerNames[g.weapon]+(h.comboReady>0?' и связка':'')+' • '+left+' с');
+      if(h.reserve)this.cooldown('switch',h.switchCd,1.17);
+    }else if(h.reserve){
       this.cooldown('switch',h.switchCd,1.17);
       const armed=h.comboReady>0,open=h.linkWindow>0&&g.weapon!==h.reserve.gear&&!g.clear;
       el('key-switch').classList.toggle('primed',open);
       el('key-attack').classList.toggle('primed',armed);
       el('link-tip').hidden=!armed&&!open;
       if(armed||open)label('link-tip',armed?'Удар • '+linkAction[g.weapon]:'V • Связка с оружием «'+weapons[h.reserve.gear].name+'»');
+    }else{
+      const lesson=this.tips&&!g.stage&&!g.clear&&!h.evades&&h.charges>0&&h.invul<=0&&g.time<20&&
+        g.foes.some(e=>e.type==='brute'&&e.cast?.kind==='cone');
+      el('link-tip').hidden=!lesson;el('key-attack').classList.remove('primed');
+      if(lesson)label('link-tip','Пробел перед ударом • затем ЛКМ или J в ответ');
     }
     this.cooldown('roll',h.charges===0?h.dashCd:0,s.dashTime,h.charges);
     this.cooldown('spell',h.spellCd,s.spellTime);
@@ -240,6 +251,7 @@ export class Hud {
         else if(enemy.elite)this.tag(x,y-11,eliteNames[enemy.elite],c,13,false,true);
       }
     }
+    const headroom=project(g.hero,2.147),boots=project(g.hero,0);
     for(const d of g.drops){
       const gap=dist(g.hero,d);
       if(!g.clear&&gap>3.58&&d.item.tier<2)continue;
@@ -249,7 +261,8 @@ export class Hud {
       const w=ctx.measureText(d.item.name).width+14;
       const x=clamp(p.x,12+w/2,this.w-12-w/2);
       const y=clamp(p.y,20,this.h-26);
-      const overlaps=yy=>projected.some(q=>Math.abs(q.y-yy)<22&&Math.abs(q.x-x)<(w+q.w)*.5+5);
+      const coversHero=yy=>Math.abs(x-boots.x)<w*.5+v.ppm*.6&&yy>headroom.y-13&&yy<boots.y+11;
+      const overlaps=yy=>coversHero(yy)||projected.some(q=>Math.abs(q.y-yy)<22&&Math.abs(q.x-x)<(w+q.w)*.5+5);
       let yy=y;
       while(overlaps(yy)&&yy>41)yy-=22;
       if(overlaps(yy)){

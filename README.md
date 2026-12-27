@@ -2,13 +2,34 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.7/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.7](https://github.com/MrDreg0/mednoyar/releases/download/v1.7/Mednoyar-1.7-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.8/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.8](https://github.com/MrDreg0/mednoyar/releases/download/v1.8/Mednoyar-1.8-source.zip)
 
 ![The belfry at night in the running game, with the interface hidden](docs/screenshots/21-night.png)
 
 A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear, pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## Night Watch · 1.7
+## The Answering Bell · 1.8
+
+Wait for the horned guard to bring his hammer down. Press **Space** just before impact. A golden seal appears where you stood. Make a normal attack with **J** or the left mouse button within **2.8 seconds**. The seal answers from the other side of the fight with the weapon you’re holding now. You can switch weapons with **V** first, or combine the reply with a linked strike.
+
+| Weapon | Reply from the seal |
+| --- | --- |
+| Sword | Sweep around the seal and gain a shield on contact. |
+| Spear | Strike through a line and stun ordinary enemies. |
+| Crossbow | Fire three piercing bolts. They seek separate targets when available. |
+| Staff | Burst around the nearest visible enemy. The Stargazer also recovers 16 mana. |
+
+An early dodge still keeps you safe. Only a hit that reaches you or your starting position in the first part of the dodge creates a seal. A canceled attack leaves none. Weapon techniques preserve the seal. Every reply adds seven resonance before modifiers.
+
+| A perfect dodge | Frost · Ice Choir |
+| --- | --- |
+| ![The Ascetic leaves a gold seal inside the guard’s strike](docs/screenshots/24-seal.png) | ![The Stargazer catches approaching enemies in a wave of ice crystals](docs/screenshots/25-chorus.png) |
+| **Ember · Falling Stars** | **Storm · Thunder Pillar** |
+| ![A second meteor falls as the first one hits the guard](docs/screenshots/26-meteor.png) | ![Forked lightning in the bird gallery](docs/screenshots/27-fulgurite.png) |
+
+Watch the lead hand slide on a spear thrust, the crossbow kick against the shoulder and the tip of a turning sword trace its actual path. Enemy wind-ups now carry through to impact. Item labels leave space for the character.
+
+## [Night Watch · 1.7](https://github.com/MrDreg0/mednoyar/releases/tag/v1.7)
 
 From the belfry you can see three layers of spires beyond the aqueduct. Watch the storm pass between the rooftops, then press **Enter**. The camera rises to its combat angle. Moonlight catches wet flagstones, petals blow across the garden and ash rises from the forge. Reach the end of the flooded district to see the light change again.
 
@@ -175,7 +196,7 @@ Progress is stored locally in your browser. Use **Esc → Сохранить и 
 
 **Moving between computers or folders.** From 1.1 on, open **Летопись → Сохранить в файл** on the title screen or export from the pause menu. In the destination game select **Летопись → Загрузить файл** and confirm. The new file combines discoveries with the current Chronicle. If both contain active runs, export the current one first to keep a separate copy.
 
-**Migrating into 1.7.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
+**Migrating into 1.8.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
 
 ## Build from source
 
@@ -194,7 +215,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.7-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.8-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

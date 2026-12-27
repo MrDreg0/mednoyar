@@ -4,6 +4,7 @@ import {rarity,elements} from '../game/catalog.js';
 import {magicColors} from '../game/ai.js';
 import {ferryReach,lampReach} from '../game/river.js';
 import {orbit} from '../game/movement.js';
+import {chorus,lightning,meteor,eruption} from './spells.js';
 
 // Dynamic world-space ribbons. Meshes share a fixed allocation even in dense fights.
 const point=(c,a,r,y=.056)=>[c.x+Math.sin(a)*r,y,c.z+Math.cos(a)*r];
@@ -109,12 +110,7 @@ export class Signals {
       if(kind==='cone'){
         for(const edge of [start,end])B.line(xyz(m),point(m,edge,r),.055,line,.522,.834);
       }
-      if(m.friendly==='ember'){
-        const altitude=m.left*13.2;
-        fl.halo.add(m.x,altitude,m.z,2.32,2.32,0xff7122,.846);
-        fl.flame.add(m.x,altitude+.48,m.z,.882,2.214,0xff9617,1);
-        B.line(xyz(m,altitude),xyz(m,altitude+2.89),.279,0xff9827,.94,.02);
-      }
+      if(m.friendly==='ember')meteor(A,B,fl,m);
     }
   }
   swipe(f,t){
@@ -178,18 +174,8 @@ export class Signals {
         fl.halo.add(f.x2,.911,f.z2,1.18,1.18,c,.777*o);
         break;
       }
-      case 'lightning':{
-        const seed=rng(f.id*195291+Math.floor(t*5));
-        let p=xyz(f,f.up||1);
-        const n=9;
-        for(let i=1;i<=n;i++){
-          const dx=i===n?0:seed.range(-.286,.286),dz=i===n?0:seed.range(-.21,.21);
-          const q=[mix(f.x,f.x2,i/n)+dx,mix(f.up||1,.667,i/n)+dz,mix(f.z,f.z2,i/n)+dz];
-          B.line(p,q,.077,c,o);B.line(p,q,.033,0xfffaff,o);B.line(p,q,.24,c,.29*o);p=q;
-        }
-        fl.halo.add(f.x2,.786,f.z2,1.54,1.534,c,o*.846);
-        break;
-      }
+      case 'lightning':lightning(B,fl,f,t);break;
+      case 'chorus':chorus(this.matte,B,fl,f,t);break;
       case 'spawn':
         B.band(f,r*o-.117,r*o,c,.124,.85*t);
         fl.halo.add(f.x,.551,f.z,1.239,2.844,c,Math.sin(t*Math.PI)*.425);break;
@@ -198,6 +184,7 @@ export class Signals {
       case 'death':{
         const n=f.count||12,random=rng(f.id*112857);
         if(f.kind==='burst'){
+          if(f.meteor)eruption(B,fl,f,t);
           const d=r*(1-o*o);
           B.band(f,d-.482,d+.114,c,0,o*.968);
           fl.halo.add(f.x,.45,f.z,r*2.5,r*2.511,c,.943*o);
@@ -338,7 +325,33 @@ export class Signals {
       }
     }
   }
-  draw(g,fl,T,dawn=0) {
+  edge(g,rig,fl){
+    const k=g.hero.attack;
+    const B=this.glow,time=g.time;
+    if(!rig||!k||this.sweep!==k){
+      this.sweep=k;this.ribbon=[];
+    }
+    if(!rig||!k||rig.gear==='crossbow'||!g.started)return;
+    const blade=rig.gear==='sword',wand=rig.gear==='staff',color=elements[g.hero.element]?.color||0xffbd56;
+    const ext=blade?1.3:wand?1.468:2.336;
+    const trace=this.ribbon;
+    if(!trace.length||trace.at(-1).time<time){
+      rig.weapon.updateWorldMatrix(true,false);
+      const pt=d=>new T.Vector3(0,0,d).applyMatrix4(rig.weapon.matrixWorld).toArray();
+      const tail=pt(ext*(blade?.48:.79)),tip=pt(ext);
+      trace.push({time,tail,tip});
+      while(trace.length>1&&time-trace[0].time>.087)trace.shift();
+    }
+    const power=Math.sin(Math.PI*k.elapsed/k.length);
+    const tip=trace.at(-1).tip;
+    fl.halo.add(...tip,wand?1.263:.713,wand?1.263:.713,color,power*.917);
+    for(let j=1;j<trace.length;j++){
+      const p=trace[j-1],q=trace[j],v=power*(1-(time-q.time)/.096);
+      B.quad(p.tail,p.tip,q.tip,q.tail,color,0,v*.52,v*.655,0);
+      B.line(p.tip,q.tip,.032,0xffedcf,v*.88);
+    }
+  }
+  draw(g,fl,T,dawn=0,rig) {
     const h=g.hero,room=g.room,B=this.glow;
     for(const layer of [this.matte,B])layer.boundary.set(room.left,room.right,room.back,room.front);
     this.atmosphere(room,fl,T);
@@ -522,6 +535,19 @@ export class Signals {
       fl.spark.add(p.x,.998,p.z,r*.207,r*.207,0xffd385,1);
       fl.shine.add(p.x,.068,p.z,r,r,c,.482);
     }
+    if(h.answer){
+      const q=h.answer,k=clamp(q.left*3),a=T*.753;
+      B.band(q,.752,.812,0xffc463,.91*k,.824*k,0,TAU*q.left/2.8);
+      for(let i=0;i<6;i++){
+        const u=a+i*TAU/6;
+        const l=point(q,u,.677),m=point(q,u+TAU/3,.677);
+        B.line(l,m,.027,0xffdd8b,.873*k);
+        fl.spark.add(l[0],.216+.143*Math.sin(3*T+i),l[2],.074,.164,0xffd673,.962*k,u);
+      }
+      fl.shine.add(q.x,.086,q.z,2.08,2.08,0xffbd5d,.759*k);
+      B.line(xyz(q,.193),xyz(q,1.477),.246,0xffb84e,.559*k,0);
+    }
+    this.edge(g,rig,fl);
     for(const f of g.effects)this.effect(f,fl,T);
     for(const d of g.drops)this.drop(d,g.time,fl);
     for(const o of g.orbs){

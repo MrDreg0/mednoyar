@@ -172,6 +172,11 @@ export function unpack(raw){
   requireValue(g.modal!=='rescue'||g.trial?.status==='ready');
   requireValue(g.modal!=='map'||g.clear&&g.routes.length>0);
   requireValue(g.modal!=='talent'||g.choices.length>0);
+  if(parsed.journey.version>=9){
+    requireValue(natural(h.evades)&&natural(h.answers,h.evades)&&finite(h.chant,h.travel));
+    requireValue(!h.departure||point(h.departure)&&h.departure.r===h.r);
+    requireValue(!h.answer||point(h.answer)&&Number.isFinite(h.answer.left)&&h.answer.left>0&&h.answer.left<=2.8&&!g.clear);
+  }
   if(parsed.journey.version>=6){
     requireValue(g.baseTime==null||Number.isFinite(g.baseTime)&&g.baseTime>=0&&g.baseTime<=g.time&&g.stage>=crossingStage);
     requireValue(r.act!==3||g.baseTime!=null);

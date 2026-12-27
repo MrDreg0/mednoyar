@@ -84,3 +84,21 @@ for(const pets of [['rook','moth','newt'],['newt','newt','newt']]){
     assert.equal(g.bestiary.trapper,6);
   });
 }
+
+test('both rescue endings close an unused seal before the automatic checkpoint',()=>{
+  for(const rescued of [true,false]){
+    const g=camp(),h=g.hero;
+    g.gateway();askRescue(g);assert.ok(beginRescue(g,'moth'));
+    h.evades=1;h.answer={x:h.x,z:h.z,left:1.16};
+    if(rescued){
+      g.trial.found=2;
+      Object.assign(h,{x:g.trial.x,z:g.trial.z});
+    }else g.trial.left=.001;
+    rescueTick(g,.02);
+    assert.equal(g.trial.status,rescued?'free':'failed');
+    const save=unpack(pack({},g)).game;
+    assert.ok(save.clear);
+    assert.equal(save.hero.answer,null);
+    assert.equal(save.hero.evades,1);
+  }
+});

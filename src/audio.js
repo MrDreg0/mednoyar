@@ -99,6 +99,7 @@ export class Sound {
       noise(3120,490,amp*.461,.13);
     };
     switch(name){
+      case 'answer':bell(389,.126,1.465);break;
       case 'bell':case 'win':bell(name==='win'?213:167,.723,4.724);tone(122,36,.61,.553);break;
       case 'start':case 'cleared':bell(311,.268,2.899);break;
       case 'level':case 'ready':case 'rare':bell(663,.246,1.886);break;
