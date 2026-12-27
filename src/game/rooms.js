@@ -11,6 +11,7 @@ import {rng,dist,clamp,angle,shift,TAU} from '../math.js';
 import {districts} from './catalog.js';
 
 export const rewards={
+  river:{label:'Дно',icon:'boat',text:'Именная вещь посада'},
   steel:{label:'Оружейная',icon:'sword',text:'Оружие с чарами или лучше'},
   copper:{label:'Казна',icon:'coin',text:'50 медяков и запасной глоток'},
   heart:{label:'Купель',icon:'heart',text:'Полное исцеление и +18 к запасу здоровья до конца похода'},
@@ -28,6 +29,9 @@ export const curses={
   oath:{label:'Без милости',text:'Зелье возвращает половину обычного здоровья'}
 };
 export const goals={
+  lights:{label:'Маяки',text:'Стойте у маяков, чтобы зажечь все три огня'},
+  ferry:{label:'Переправа',text:'Ведите лодку, держась в круге света'},
+  brine:{label:'Глубина',text:'Отбейте три волны у водоворотов'},
   hunt:{label:'Дозор',text:'Уничтожьте отряды дозора'},
   seal:{label:'Якоря',text:'Разбейте три якоря и добейте стражу'},
   chase:{label:'Гон',text:'Сразите двух вожаков и их свиту'},
@@ -40,9 +44,30 @@ const titles=[
   ['Пролёт дождя','Сад каменных рыб','Корни водопада','Двор чаш','Водосбор','Мокрый неф'],
   ['Тропа углей','Чертог золы','Литейный ряд','Расплавленные врата','Подножие горна','Галерея мехов']
 ];
+export const crossingStage=12;
+export const finalStage=16;
+export const stageCount=stage=>stage>crossingStage?finalStage+1:crossingStage+1;
+const quays={
+  lights:['Лампадная улица','Огни на сваях','Дальний створ'],
+  ferry:['Плёс фонарщика','Пустая пристань','Тихая протока'],
+  brine:['Солёный рынок','Затворы канала','Водоворот'],
+  boss:['У последнего причала']
+};
+export function riverRoutes(random,stage){
+  if(stage<crossingStage||stage>=finalStage)return [];
+  const leg=stage-crossingStage;
+  const options=[['lights','brine'],['ferry','lights'],['brine','ferry'],['boss']][leg];
+  return options.map((goal,i)=>({
+    act:3,stage:stage+1,goal,layout:{lights:6,ferry:7,brine:8,boss:9}[goal],
+    title:quays[goal][leg]||quays[goal][0],seed:random.int(1,1e8),
+    curse:i?random.pick(['sparks','thunder','haste','scales']):'none',
+    rewards:['river',...(i?[leg===2?'heart':'altar']:[])]
+  }));
+}
+
 export function nextRoutes(random,stage,history=[]){
   const to=stage+1;
-  if(to>12)return [];
+  if(to>crossingStage)return riverRoutes(random,stage);
   const act=Math.floor((to-1)/4),step=(to-1)%4;
   if(step===3)return [{stage:to,act,goal:'boss',curse:'none',rewards:['boss'],layout:4,seed:random.int(1,1e8),title:titles[act][4]}];
   const seen=new Set(history.filter(r=>r.act===act).map(r=>r.layout));
@@ -65,7 +90,7 @@ export function makeRoom(route) {
     return {...r,goal:'intro',curse:'none',stage:0,title:r.name,features:[],exit:{x:2.1,z:2.09},rewards:[]};
   }
   const random=rng(route.seed), {act,layout,goal}=route;
-  const [w,d]=[[29,15.8],[22,21],[26,19.6],[24,18.7],[23,19.9],[31,17.2]][layout];
+  const [w,d]=[[29,15.8],[22,21],[26,19.6],[24,18.7],[23,19.9],[31,17.2],[26,21],[30,17.6],[23.6,21.3],[25.2,22]][layout];
   const left=-w*.5,right=w*.5,back=-d*.5,front=d*.5;
   const z=goal==='boss'?0:random.range(-1.55,1.55);
   const room={...route,id:route.seed,left,right,back,front,arcades:(act+layout)%3,
@@ -78,8 +103,26 @@ export function makeRoom(route) {
     room.features.push(f);
     if(r>0)room.blocks.push({x,z,r});
   };
-  const themeProp=['statue','willow','crucible'][act];
-  if(layout===0){
+  const themeProp=['statue','willow','crucible','beacon'][act];
+  if(act===3){
+    const sign=random.pick([-1,1]);
+    room.reflection=sign;
+    if(layout===9)room.start={x:-5.27,z:5.26};
+    for(const i of [-1,1]){
+      feature('beacon',i*(layout===7?10.17:8.24),-5.25,.765,layout===9?1.29:1.04);
+      feature('capstan',i*(layout===7?9.48:8.028),5.18,.657);
+      if(layout===6){
+        feature('column',i*3.93,1.379*sign,.634,1.05);
+        feature('standard',i*4.785,-6.341,.39);
+      }else if(layout===7){
+        feature('column',i*5.18,4.164*sign,.687);
+        feature('capstan',i*4.683,-4.923*sign,.571);
+      }else if(layout===8){
+        feature('standard',i*3.994,-6.324,.418);
+        feature('rubble',i*3.686,6.345,.798);
+      }
+    }
+  }else if(layout===0){
     for(let i of [-1,1]){
       feature(themeProp,i*6.75,-2.55,.926);
       feature('column',i*8.6,2.63,.72);

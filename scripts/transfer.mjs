@@ -1,4 +1,5 @@
 import {session} from './session.mjs';
+import {receive} from './test-files.mjs';
 import {keys} from '../src/game/storage.js';
 import {VERSION} from '../src/game/run.js';
 import {copyFile,mkdir,readFile} from 'node:fs/promises';
@@ -8,6 +9,11 @@ let exported,older,reference;
 const target=process.argv.includes('--standalone')?'release/Mednoyar.html':'dist/index.html';
 const previous=process.argv[process.argv.indexOf('--from')+1];
 const migrate=process.argv.includes('--from');
+// Optional fixture exported by a historical project's own combat driver.
+// This loads a run only in the disposable offline browser, before migration.
+const gate=process.argv.includes('--at-gate')?JSON.parse(await readFile(process.argv[process.argv.indexOf('--at-gate')+1],'utf8')):null;
+if(gate)assert.ok(migrate&&gate.version<VERSION&&gate.data.stage===12&&gate.data.clear&&!gate.data.modal);
+const testSeed=gate?.data.seed??403097;
 await mkdir('output/playwright',{recursive:true});
 process.env.BUILD=migrate?'output/playwright/transferred-game.html':target;
 if(migrate)await copyFile(previous,process.env.BUILD);
@@ -19,19 +25,8 @@ await session(async({page:p,shot})=>{
   const wait=ms=>p.waitForTimeout(ms);
   const play=()=>p.locator('#play').waitFor({state:'visible'});
   const archive=async()=>{
-    const started=Date.now();
-    // Export triggers a download, with no document navigation to wait for.
-    const [file]=await Promise.all([
-      p.waitForEvent('download',{timeout:60000}),
-      p.locator('[data-act="export"]:visible').last().click({noWaitAfter:true,timeout:45000})
-    ]);
-    assert.match(file.suggestedFilename(),/^Mednoyar-\d{4}-\d{2}-\d{2}\.json$/);
-    assert.equal(await file.failure(),null);
-    const raw=await readFile(await file.path(),'utf8');
-    const content=JSON.parse(raw);
-    assert.equal(content.format,'mednoyar-journey');
-    assert.equal(content.journey.data.seed,403097);
-    console.log('Downloaded',raw.length,'characters in',Date.now()-started,'ms, version',content.version);
+    const raw=await receive(p),content=JSON.parse(raw);
+    assert.equal(content.journey.data.seed,testSeed);
     return raw;
   };
   const load=async file=>{
@@ -39,10 +34,19 @@ await session(async({page:p,shot})=>{
     await click('import');await (await chooser).setFiles(file);
     await wait(200);
   };
-  await click('character');await p.locator('#worldNumber').fill('403097');
-  await click('play');await wait(360);
-  await p.keyboard.down('d');await wait(466);await p.keyboard.up('d');
-  await key('Escape');await click('savequit');await play();
+  if(gate){
+    await p.evaluate(([k,s])=>localStorage.setItem(k,s),[keys(gate.version).journey,JSON.stringify(gate)]);
+    await p.reload();await play();
+    await click('play');await wait(359);await key('Escape');await click('savequit');await play();
+    const data=JSON.parse(await read(keys(gate.version).journey)).data;
+    assert.equal(data.seed,testSeed);assert.ok(data.clear&&data.stage===12&&data.time>gate.data.time);
+    console.log('Historical build loaded and saved its own third-gate snapshot.');
+  }else{
+    await click('character');await p.locator('#worldNumber').fill(String(testSeed));
+    await click('play');await wait(360);
+    await p.keyboard.down('d');await wait(466);await p.keyboard.up('d');
+    await key('Escape');await click('savequit');await play();
+  }
   if(migrate){
     const version=await p.evaluate(()=>Math.max(...Object.keys(localStorage).filter(k=>k.startsWith('mednoyar.journey.')).map(k=>Number(k.split('.').at(-1)))));
     assert.ok(version>=1&&version<VERSION);
@@ -101,12 +105,26 @@ if(process.argv.includes('--fresh')){
     await click('adopt');await p.reload();
     const imported=await journey();
     assert.equal(imported.version,VERSION);
-    assert.equal(imported.data.seed,403097);
+    assert.equal(imported.data.seed,testSeed);
     assert.deepEqual(imported.data.hero,reference.data.hero);
     assert.equal(imported.state,reference.state);
     await click('play');await p.waitForTimeout(437);await p.keyboard.press('Escape');
     assert.ok((await journey()).data.time>imported.data.time);
     await shot('resumed');
+    if(gate){
+      await p.keyboard.press('Escape');await p.keyboard.press('g');
+      await p.locator('[data-act="descend"]:visible').waitFor({timeout:20000});
+      await p.keyboard.press('2');
+      await p.locator('[data-act="route:0"]:visible').waitFor({timeout:20000});
+      await p.keyboard.press('1');await p.waitForTimeout(866);await p.keyboard.press('Escape');
+      const final=await journey();
+      assert.equal(final.data.stage,13);assert.equal(final.data.room.goal,'lights');
+      assert.ok(final.data.recorded&&final.data.tide.lanterns.length===3);
+      const profile=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),keys().book);
+      assert.equal(profile.wins,1);assert.equal(profile.returns,0);
+      console.log('The migrated final gate opened the river. City win recorded once.');
+      await shot('waterfront');
+    }
     console.log('Fresh isolated profile imported v'+JSON.parse(older||exported).version+' and resumed in v'+VERSION);
   },{name:'transfer-new',width:1280,height:720,limit:200});
 }

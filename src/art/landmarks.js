@@ -66,6 +66,7 @@ function willow(m,theme) {
     });
   }
 }
+import {capstan,lighthouse} from './harbor.js';
 function crucible(m,theme) {
   m.lathe(0,0,0,[[.904,0],[.846,.152],[.678,.31],[.643,.457],[.780,.754],[.904,1.354],[.918,1.469],[.772,1.507],[.661,1.257],[0,1.271]],[theme.wall,theme.trim,ironDark,copper,ironDark,brass,copper,black,theme.rune],IRON,12);
   m.cyl(0,1.36,0,.731,.014,theme.rune,GLOW,12);
@@ -89,6 +90,8 @@ export function features(m,room,theme,scene){
         m.box(0,1.468,0,.075,.267,.064,gold,BRASS,.009);
       }else if(f.type==='statue')monument(m,theme);
       else if(f.type==='willow')willow(m,theme);
+      else if(f.type==='beacon')lighthouse(m,theme);
+      else if(f.type==='capstan')capstan(m);
       else if(f.type==='crucible')crucible(m,theme);
       else if(f.type==='rubble'){
         const h=m.rand.range(.731,1.68);
@@ -109,6 +112,7 @@ export function features(m,room,theme,scene){
         standard(m,0,3.194,.117,0,1.266,2.071,theme);
       }
     });
+    if(f.type==='beacon')scene.lanterns.push({x,z,y:2.39});
     if(f.type==='column')scene.lamps.push({x,z,y:3.063*s,size:.81,color:theme.fire});
     if(f.type==='crucible')scene.lamps.push({x,z,y:1.377,size:1.82,color:theme.fire});
     scene.shadows.push([x,z,1.74*f.r,1.74*f.r,.827]);

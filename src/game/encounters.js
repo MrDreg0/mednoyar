@@ -1,4 +1,5 @@
 import {angle,shift,TAU,clamp,dist} from '../math.js';
+import {prepareRiver,riverTick} from './river.js';
 import {safePoint} from './rooms.js';
 export const enemies={
   brute:{name:'Рогач',hp:144,hit:18,speed:2.29,r:.48,reach:2.52,xp:21,scale:1.13},
@@ -10,6 +11,10 @@ export const enemies={
   trapper:{name:'Ловчий',hp:183,hit:16,speed:2.714,r:.395,reach:8.76,xp:11,scale:1.112,ranged:true},
   keeper:{name:'Клепальщик',hp:103,hit:19,speed:1.946,r:.469,reach:2.425,xp:16,scale:1.092},
   censer:{name:'Певчий углей',hp:67,hit:14,speed:1.8,r:.387,reach:9.28,xp:15,scale:1.043,ranged:true},
+  boatman:{name:'Багорщик',hp:114,hit:16,speed:2.59,r:.401,reach:7.634,xp:17,scale:1.064},
+  mourner:{name:'Плакальщица',hp:83,hit:15,speed:2.232,r:.383,reach:8.842,xp:15,scale:1.12,ranged:true},
+  lamprey:{name:'Минога',hp:54,hit:12,speed:3.48,r:.337,reach:4.876,xp:9,scale:1.014},
+  pilot:{name:'Лоцман последней воды',hp:4380,hit:28,speed:2.663,r:.858,reach:3.724,xp:212,scale:1.815,boss:true},
   anchor:{name:'Якорь тишины',hp:155,hit:12,speed:0,r:.63,reach:7,xp:17,scale:1,stationary:true},
   stag:{name:'Оленяр, хранитель цепей',hp:1780,hit:21,speed:2.694,r:.79,reach:3.364,xp:97,scale:1.59,boss:true},
   matron:{name:'Ткачиха половодья',hp:2040,hit:21,speed:2.317,r:.77,reach:7.26,xp:115,scale:1.47,boss:true,ranged:true},
@@ -22,7 +27,7 @@ export function spawn(g,type,where,flags={}){
   const r=a.r*(flags.elite?1.24:1);
   const p=safePoint(g.room,where,r+.057);
   const normal=g.stage===0?1:1.4+.079*level;
-  const bossFactor=[2.77,3.33,3.91][g.room.act];
+  const bossFactor=[2.77,3.33,3.91,4.54][g.room.act];
   const hpScale=(1+.161*level+.0065*level**2)*(a.boss?bossFactor:normal)*(a.stationary?1.36:1);
   const health=Math.round(a.hp*hpScale*(flags.elite?3.16:1)*(g.room.curse==='scales'?1.28:1)*(1+.23*g.danger)*(g.assist?.88:1));
   const speed=a.speed*(g.room.curse==='haste'?1.24:1)*(1+.013*level);
@@ -44,7 +49,8 @@ export function spawn(g,type,where,flags={}){
 const packs=[
   ['husk','husk','husk','bow','hound','brute'],
   ['husk','hound','spore','witch','bow','spore','brute'],
-  ['hound','keeper','husk','censer','bow','keeper','witch','spore']
+  ['hound','keeper','husk','censer','bow','keeper','witch','spore'],
+  ['lamprey','boatman','mourner','lamprey','boatman','husk']
 ];
 function spawnAround(g,center,types,elite=false,dormant=false){
   for(let j=0;j<types.length;j++){
@@ -64,8 +70,17 @@ export function wave(g,n) {
     else spawnAround(g,{x:5.96,z:3.6},['husk','husk','bow']);
   }else if(goal==='boss'){
     if(n===0) {
-      spawn(g,['stag','matron','founder'][act],{x:3.54,z:-1.192},{ready:true});
-    }else spawnAround(g,point(),[['husk','hound','husk'],['spore','spore','witch'],['husk','keeper','censer']][act]);
+      spawn(g,['stag','matron','founder','pilot'][act],{x:3.54,z:-1.192},{ready:true});
+    }else spawnAround(g,point(),[['husk','hound','husk'],['spore','spore','witch'],['husk','keeper','censer'],['boatman','lamprey','mourner','lamprey']][act]);
+  }else if(act===3){
+    const final=goal==='brine'&&n===2;
+    const count=goal==='brine'?4:n?2:3;
+    for(const i of [0,1]){
+      const types=Array.from({length:count},(_,j)=>pools[(g.random.int(0,2)+i*2+j+n)%pools.length]);
+      if(!i)types[0]=['boatman','mourner','lamprey'][n%3];
+      if(final)types[0]=i?'boatman':'mourner';
+      spawnAround(g,point(),types,final);
+    }
   }else if(goal==='chime'){
     const count=Math.min(8,4+act+Math.floor(n/2));
     for(let i=0;i<2;i++)spawnAround(g,point(),Array.from({length:Math.ceil(count/2)},()=>g.random.pick(pools)));
@@ -91,6 +106,7 @@ export function wave(g,n) {
 export function beginEncounter(g){
   g.wave=0;g.waveWait=g.room.goal==='chime'?6.56:0;g.chime=0;g.dangerTimer=2.16;
   g.counts={kills:0,anchors:0,elites:0};
+  prepareRiver(g);
   wave(g,0);
   if(g.room.ordeal){
     // The two champions pin the player between a closing lane and a ring.
@@ -110,6 +126,7 @@ export function encounterTick(g,dt) {
       g.mark('circle',g.hero,{r:1.63,wait:1.23,hit:15+1.9*g.stage,style:'volt'});
     }
   }
+  if(riverTick(g,dt,wave))return;
   if(goal==='chime'){
     if(dist(g.hero,g.room.centre)<g.room.radius+.12){
       g.chime=clamp(g.chime+dt/24);
@@ -125,7 +142,7 @@ export function encounterTick(g,dt) {
     }
     if(g.chime<1)return;
   }
-  if((goal==='hunt'&&g.wave<2||goal==='intro'&&g.wave===0)&&g.foes.length===0){
+  if(((goal==='hunt'||goal==='brine')&&g.wave<2||goal==='intro'&&g.wave===0)&&g.foes.length===0){
     g.waveWait+=dt;
     if(g.waveWait>.78){g.waveWait=0;wave(g,++g.wave);g.tell('Подкрепление');}
     return;

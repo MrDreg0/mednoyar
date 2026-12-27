@@ -10,6 +10,7 @@
 - **Stargazer.** The blue robe, bent hat and brass astrolabe distinguish the mage even when carrying a different weapon. Lift stars clear of the floor, but leave their filaments just above the stone so that enemy warnings stay legible.
 - **Companions.** Let the rook dive, the moth hover and the salamander run. Keep their silhouettes smaller than the hero. Use distinct wing shapes and a colored glow to help track fast movement. Light the keys above the melee.
 - **The workshop.** Give each stamp a familiar elemental icon, color and name. Label the active pair near the health bar. The masters’ flank attacks should leave a visible path to dodge into.
+- **The waterfront.** Moonlight and reflections cool the paving. Keep the bronze edge of the skiff warm. Show the rising water below the combat warnings. Turquoise light marks a safe harbor. Red lanes mark the hook and sluices. Let the rescued boats remain in the dawn shot.
 - **Interface.** Dark copper, fine gold lines and ivory type. Set titles in Cormorant Garamond and working text in Alegreya Sans. Draw equipment and ability symbols on a common grid. Keep the center clear.
 
 The opening view flows directly into combat. Press **H** to examine a frame without interface text. Wide screens reveal more of the bridge.

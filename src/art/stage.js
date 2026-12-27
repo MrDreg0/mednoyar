@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {View} from './view.js';
-import {figure,pose} from './figures.js';
+import {figure,pose,releaseFigures} from './figures.js';
+import {animateQuay} from './harbor.js';
 import {updateFamiliars} from './companions.js';
 import {Signals} from './signals.js';
 import {clamp,mix,dist,angle,TAU,DX,DZ,RX,RZ,UP,TILT} from '../math.js';
@@ -15,6 +16,22 @@ export class Stage extends View{
     this.title=new T.Vector3(.948,.747,2.68);
     this.settings={shake:true,zoom:1};
     this.follow=new T.Vector3();
+  }
+  releaseGpu(){
+    // Detach Three's old allocation listeners before it replaces the GL
+    // context. CPU meshes, textures, camera position and particles survive.
+    const owned=new Set([this.depthMaterial,this.material,this.u.grid.value,this.u.stone.value]);
+    for(const root of [this.scene,this.post.scene])root.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      owned.add(mesh.geometry);
+      owned.add(mesh.material);
+      const stamp=mesh.material.uniforms?.stamp?.value;
+      if(stamp)owned.add(stamp);
+    });
+    for(const object of owned)object.dispose();
+    releaseFigures();
+    for(const target of [this.mask,this.target,this.shadeTarget])target.dispose();
+    this.lastShadow=-1;
   }
   discard(id){
     const rig=this.puppets.get(id);
@@ -98,6 +115,7 @@ export class Stage extends View{
     for(const r of this.puppets.values())r.visited=false;
     this.actor(g,g.hero,T,dt);
     updateFamiliars(this,g,T,dt);
+    animateQuay(this,g,T);
     for(const e of g.foes)if(!e.dead)this.actor(g,e,T,dt);
     for(const [id,r] of this.puppets){
       if(r.visited)continue;
@@ -112,9 +130,14 @@ export class Stage extends View{
   }
   pan(g,dt,T){
     const h=g.hero;
-    if(g.stage===12&&g.clear&&this.dawnAt===null)this.dawnAt=T;
+    if((g.stage===12||g.stage===16)&&g.clear&&this.dawnAt===null)this.dawnAt=T;
     this.dawn=this.dawnAt===null?0:clamp((T-this.dawnAt)/5.191);
     this.u.dawn.value=this.dawn;
+    const wave=g.boss?.cast;
+    const peak=wave?.surge?clamp(1-wave.left/wave.wait):0;
+    const bank=3.71+Math.sin(T*1.236)*.136;
+    this.u.flood.value=g.stage!==16?0:bank+3.26*peak*peak+
+      (g.tide?.crest>0?3.26*g.tide.crest:0);
     if(this.dawn>0){
       const k=this.dawn*this.dawn*(3-2*this.dawn),theme=this.stage.theme;
       this.u.mist.value.set(...theme.mist.map((c,i)=>mix(c,[.967,.704,.448][i],k)));
@@ -158,11 +181,15 @@ export class Stage extends View{
     const h=g.hero;
     const lights=[{x:h.x-.65,y:2.168,z:h.z+.86,r:4.437,color:0xffc486,intensity:1.114}];
     const boss=g.boss||(!g.started&&g.foes[0]);
-    if(boss)lights.push({x:boss.x-1.738,y:2.96,z:boss.z-.496,r:5.252,color:g.room.act===1?0xa6fffb:0xffbd86,intensity:1.754});
+    if(boss)lights.push({x:boss.x-1.738,y:2.96,z:boss.z-.496,r:5.252,color:g.room.act===3?0xacdcff:g.room.act===1?0xa6fffb:0xffbd86,intensity:1.754});
     if(g.clear&&g.stage)lights.push({...g.room.exit,y:1.651,r:4.61,color:this.stage.theme.rune,intensity:2.394});
     else if(g.room.shrine&&!g.blessing)lights.push({...g.room.shrine,y:1.281,r:3.394,color:0xff3b29,intensity:1.315});
     const glow=g.effects.findLast(f=>['peal','burst','lightning','slash'].includes(f.kind));
     if(glow)lights.splice(1,0,{x:glow.x,y:1.547,z:glow.z,r:glow.kind==='peal'?8:4.173,color:glow.color,intensity:(glow.kind==='slash'?.76:3.35)*glow.life/glow.duration});
+    if(g.tide){
+      const points=g.tide.boat?[g.tide.boat]:g.boss?.cast?.surge?[g.boss.cast]:g.tide.convoy.length?g.tide.convoy:g.tide.lanterns.filter(p=>p.charge>0);
+      for(const p of points)if(lights.length<5)lights.push({x:p.x,y:1.723,z:p.z,r:4.283,color:0xffca83,intensity:2.986});
+    }
     const t=g.bellTime;
     this.render(T,{
       gaze:h,pulse:t*.673,bell:Math.sin((2.126-t)*7.934)*t*.214,fx:lights,fade,pain:clamp(h.pain*2),

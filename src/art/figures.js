@@ -1,12 +1,18 @@
 import * as T from 'three';
 import {Batch, IRON,BRASS,CLOTH,WOOD,SKIN,GLOW,COAL,LEAF,BONE, v,tone,tint} from './mesh.js';
 import {brass,gold,copper,darkGold,black,lead,iron,ironDark,silver,bone,white,bark,blood,crimson,leather} from './palette.js';
+import {harborModel} from './harbor.js';
+import {lamprey,maritime,poseEel,riverWeapon,seaHead,shipsWheel} from './riverfolk.js';
 import {familiarModel,snarePole} from './companions.js';
 import {crest} from './carving.js';
 import {TAU,clamp,mix} from '../math.js';
 const steel=0x97939b,ebony=0x221924,mail=0x474452,coal=0x170f13;
 const heroRed=0xa52424;
 const geometries=new Map();
+// Rigs which left the room may still have geometry cached for a later spawn.
+export function releaseFigures(){
+  for(const geometry of geometries.values())geometry.dispose();
+}
 function part(parent,mat,key,fn,x=0,y=0,z=0) {
   if(!geometries.has(key)){
     const batch=new Batch(5947);
@@ -225,6 +231,8 @@ function cloak(m,cloth,trim,length=1.25) {
 }
 export function figure(type,material,style={}) {
   if(['rook','moth','newt','keyShape','cage'].includes(type))return familiarModel(type,material,part);
+  if(['skiff','litLamp','darkLamp'].includes(type))return harborModel(type,material,part);
+  if(type==='lamprey')return lamprey(material,part);
   if(type==='brute'||type==='stag')return brute(type,material,style);
   if(type==='hound'||type==='spore'||type==='anchor')return wild(type,material);
   if(type!=='hero')return foeHumanoid(type,material);
@@ -281,6 +289,7 @@ export function pose(r,f,t) {
   const {x,z,facing,speed=0,step=t*11,slash=0,side=1,injury=0,roll=0}=f;
   root.position.set(x,0,z);
   root.rotation.y=facing;
+  if(r.eel)return poseEel(r,f,t);
   if(r.beast)return poseBeast(r,f,t);
   if(r.wild)return poseWild(r,f,t);
   if(r.cohort)return poseCohort(r,f,t);
@@ -590,8 +599,8 @@ function hammer(m,p,boss){
 function foeHumanoid(type,material){
   const root=new T.Group(),body=new T.Group(),torso=new T.Group();
   root.add(body);body.add(torso);
-  const p=kits[type],queen=type==='matron',smith=type==='founder';
-  const robe=queen||type==='witch'||type==='censer',heavy=smith||type==='keeper';
+  const p=maritime[type]||kits[type],queen=type==='matron',smith=type==='founder';
+  const robe=type==='mourner'||queen||type==='witch'||type==='censer',heavy=type==='pilot'||smith||type==='keeper';
   const add=(parent,id,fn,...at)=>part(parent,material,type+id,fn,...at);
   torso.position.y=robe?1.08:.884;
   add(torso,'coat',m=>{
@@ -623,20 +632,28 @@ function foeHumanoid(type,material){
       }
     }
   });
-  const head=add(torso,'skull',m=>heavy?foundryHelm(m,p,smith):wraithHead(m,p,queen,type!=='husk'),0,.684,.043);
+  const head=add(torso,'skull',m=>{
+    if(type!=='pilot'){
+      if(heavy)foundryHelm(m,p,smith);
+      else wraithHead(m,p,queen,type!=='husk'&&type!=='boatman');
+    }
+    if(maritime[type])seaHead(m,p,type);
+  },0,.684,.043);
+  const wheel=type==='pilot'?add(torso,'wheel',shipsWheel,0,.571,-.432):null;
   const arms=[],legs=[];
   for(let s of [-1,1]){
     if(!robe)legs.push(add(body,'leg'+s,m=>boot(m,p,s),s*.146,.861,s*.092));
     arms.push(add(torso,'arm'+s,m=>gauntlet(m,p,s),s*(heavy?.411:.322),.386,0));
   }
   const weapon=add(arms[0],'item',m=>{
-    if(heavy)hammer(m,p,smith);
+    if(maritime[type])riverWeapon(m,p,type);
+    else if(heavy)hammer(m,p,smith);
     else if(robe)hangingStaff(m,p,queen);
     else if(type==='trapper')snarePole(m);
     else if(type==='bow')crossbow(m,p.metal,p.edge);
     else sword(m,0x9b867d,p.edge,.936);
   },-.126,-.462,.341);
-  return {root,body,torso,head,arms,legs,weapon,robe,heavy,type,cohort:true};
+  return {root,body,torso,head,arms,legs,weapon,wheel,robe,heavy,type,cohort:true};
 }
 function poseCohort(r,f,t){
   const {body,torso,arms,legs,head,weapon,robe,heavy,type}=r;
@@ -652,7 +669,13 @@ function poseCohort(r,f,t){
     if(!robe)legs[i].rotation.set(-.078+s*(.164+.591*gait),.208*s,.087*s+.174*hit*s);
     arms[i].rotation.set(-.102+s*.34*gait,.251*s,.106*s+s*breath);
   }
-  if(robe){
+  if(r.wheel){
+    r.wheel.rotation.z=t*.239+1.849*windup+.657*hit;
+    arms[0].rotation.x-=windup*.853+hit*.381;
+    arms[0].rotation.z-=windup*.651;
+    weapon.rotation.set(.407+.516*windup+1.169*hit,-.227,.34+.15*gait);
+    arms[1].rotation.x-=windup*1.607;
+  }else if(robe){
     arms[0].rotation.x-=windup*.681+hit*.389;
     arms[1].rotation.z+=.477+windup*1.265;
     arms[1].rotation.x-=hit*1.27;

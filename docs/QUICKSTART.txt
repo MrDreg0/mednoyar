@@ -1,5 +1,5 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 1.4 · Astra-based · Created with Astra Persistent
+Version 1.5 · Astra-based · Created with Astra Persistent
 
 The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
 No installation, server or internet connection is required after download.
@@ -44,11 +44,23 @@ Complete it to earn one enamel and a relic or named item.
 
 RESCUING COMPANIONS
 
-After the first fight in each district, press G and choose Вылазка or use
-F at the cage. Beat the two trappers, collect both keys and run back to
+In each of the first three districts, clear the first room. Press G and
+choose Вылазка or use F at the cage. Beat the two trappers, collect both keys and run back to
 the cage before time runs out. Dodge to break free from a net.
 The rook marks targets, the moth heals and the salamander burns groups.
 Switch between fights with Y or rescue the same species to raise its rank.
+
+TWO ENDINGS
+
+After defeating the Blind Founder, open the gate with G. Choose 1 to bring
+the city back or 2 to keep going for four battles in the Drowned Quarter.
+Your victory at the bridge is safe even if you fall during the crossing.
+
+Light three lamps by standing near them. Stay inside the moving ferry's
+circle to escort it. Roll clear of whirlpools before they erupt.
+At the last pier watch for the Pilot's hook and the gaps in the sluices.
+Stand in the lit circle as the wave breaks to rescue a boat. You get two
+chances, one per phase change. Each rescued crew fires when you press E.
 
 THE ROAD BACK
 
@@ -64,6 +76,9 @@ path, name and browser profile to copy progress into a new versioned slot.
 From 1.1 on, export a save with Летопись → Сохранить в файл. Import with
 Летопись → Загрузить файл. Export an existing active run before replacing it.
 
-Defeat the three guardians to unlock more starting vows. After a victory,
+A run saved at the old final gate can take either path in 1.5. If the game
+reports that storage is unavailable, export a file before closing the tab.
+
+Defeat the first three guardians to unlock more starting vows. After a victory,
 use the Chronicle to carry a discovered item gift into your next run.
 Enter 848131773 on the character screen to try a reproducible world seed.

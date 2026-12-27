@@ -5,7 +5,8 @@ import {maxMana,STAR_COST,STAR_COOLDOWN} from '../game/stars.js';
 import {needed,maxPotions} from '../game/run.js';
 import {harmonies,stamps} from '../game/enamel.js';
 import {enemies,eliteNames} from '../game/encounters.js';
-import {goals} from '../game/rooms.js';
+import {ferryReach,lampReach} from '../game/river.js';
+import {goals,stageCount} from '../game/rooms.js';
 import {TAU,clamp,dist} from '../math.js';
 import {drawChart} from './chart.js';
 
@@ -25,8 +26,11 @@ function task(g) {
   if(g.trial?.status==='ready')return 'У клетки F • на карту G';
   if(g.clear){
     if(g.stage===0)return 'К колоколу • F рядом или G сразу';
-    return g.stage===12?'Поднимите город • F у ворот':'У ворот нажмите F • в путь сразу G';
+    return g.stage===12?'Выберите финал • F у ворот или G':g.stage===16?'Встретьте рассвет • F или G':'У ворот нажмите F • в путь сразу G';
   }
+  if(g.boss?.cast?.skiff)return 'Встаньте в круг у лодки!';
+  if(g.boss?.cast?.surge)return 'Девятый вал • в свет маяка!';
+  if(g.room.goal==='lights'&&g.tide.next===3||g.tide?.boat?.progress>=1)return 'Добейте стражу';
   if(g.stage===0&&(g.wave===1||!g.foes.length))return 'Добейте подкрепление';
   if(g.room.goal==='chime'&&g.chime>=1)return 'Добейте стражу';
   return goals[g.room.goal].text;
@@ -64,7 +68,7 @@ export class Hud {
         ${h.companion?'<div id="bond" title="'+familiars[h.companion].text+'" style="color:'+familiars[h.companion].hex+'">'+icon(familiars[h.companion].icon,21)+' <span id="bondLabel"></span></div>':''}
       </div>
       <div id="journal">
-        <div class="chapter">${districts[g.room.act].name} <span>◆</span> ${g.stage+1} / 13</div>
+        <div class="chapter">${districts[g.room.act].name} <span>◆</span> ${g.stage+1} / ${stageCount(g.stage)}</div>
         <h2>${g.room.title}</h2>
         <span id="objective"></span>
         <div id="mission"></div>
@@ -118,6 +122,13 @@ export class Hud {
     if(g.room.ordeal&&!g.clear&&g.trial?.status!=='active'){
       const n=g.foes.filter(e=>e.crucible&&!e.dead).length;
       mission+=(mission?' · ':'')+(n?'Мастеров '+n:'Проба огнём');
+    }
+    if(g.tide&&!g.clear){
+      if(goal==='lights')mission='Огни '+g.tide.next+' / 3';
+      if(goal==='brine')mission='Волна '+(g.wave+1)+' / 3';
+      if(goal==='ferry')mission='Переправа '+Math.floor(100*g.tide.boat.progress)+'%';
+      if(goal==='boss')mission='Лодки '+g.tide.convoy.length+' / 2'+(g.tide.convoy.length?' • E для залпа':'');
+      if(g.boss?.cast?.surge)mission='До волны '+g.boss.cast.left.toFixed(1)+' с';
     }
     label('mission',mission);
     if(s.harmony==='bellbell')label('duetCount',h.smallPeal+' / 3');
@@ -184,6 +195,24 @@ export class Hud {
   drawLabels(g,T,near) {
     const v=this.app.stage,ctx=this.ctx;
     const project=(p,y)=>v.project(p.x,p.z,y);
+    if(g.tide&&!g.clear){
+      const h=g.hero,b=g.tide.boat,safe=g.boss?.cast;
+      for(const p of g.tide.lanterns)if(p.charge<1){
+        const {x,y}=project(p,2.207);
+        this.edge(p,0x78eaff,true);
+        this.tag(x,y,dist(h,p)<lampReach?'Маяк '+Math.floor(p.charge*100)+'%':'Маяк','#8feeff',14);
+      }
+      if(b&&b.progress<1){
+        this.edge(b,0x78eaff,true);
+        const {x,y}=project(b,2.009);
+        if(dist(h,b)>ferryReach)this.tag(x,y,'К лодке','#8feeff',15);
+      }
+      if(safe?.surge){
+        this.edge(safe,0x65ffbd,true);
+        const {x,y}=project(safe,2.208),inLight=dist(h,safe)<safe.inner-h.r*.51;
+        this.tag(x,y,safe.skiff?(inLight?'Защищайте лодку':'К лодке!'):inLight?'Под защитой':'Укрытие','#74ffc3',17,true,true);
+      }
+    }
     const t=g.trial;
     if(t&&['active','ready'].includes(t.status)){
       const cage=project(t,2.67);

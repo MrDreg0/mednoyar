@@ -4,7 +4,8 @@ import {clamp} from '../math.js';
 export const districts=[
   {name:'Каменный дозор',hue:'#edb56b',boss:'stag',opening:'Внизу под мостом спят тысячи людей. Пока медные цепи держат город, есть время вернуть трём колоколам их голоса.',ending:'Из расколотых рогов вырывается низкий гул. Впервые за долгие годы снизу отвечает вода.'},
   {name:'Висячие сады',hue:'#65decf',boss:'matron',opening:'После потопа сады подняли над облаками. Корни обвили второй колокол так тесно, что его голос слышит только вода.',ending:'Вода уходит вниз по пустым лестницам. В небе загорается последняя плавильная печь.'},
-  {name:'Горны рассвета',hue:'#ff9160',boss:'founder',opening:'Литейщик переплавляет колокола в якоря. Ещё один удар молота — и весь Меднояр опустится на дно.',ending:'Три голоса сплетаются в один. Под мостами вспыхивают окна. Город просыпается, и вместе с ним просыпаются те, кто давно считал себя потерянным.'}
+  {name:'Горны рассвета',hue:'#ff9160',boss:'founder',opening:'Литейщик переплавляет колокола в якоря. Ещё один удар молота — и весь Меднояр опустится на дно.',ending:'Три голоса сплетаются в один. Под мостами вспыхивают окна. Город просыпается, и вместе с ним просыпаются те, кто давно считал себя потерянным.'},
+  {name:'Затонувший посад',hue:'#94dcff',boss:'pilot',opening:'Под первым мостом бьётся о камень пустая лодка. Кто-то зажёг на ней фонарь. Старый посад всё ещё ждёт переправы.',ending:'Из-под воды медленно выходят крыши. На пристани одна за другой загораются лампы. Под первым мостом больше нет пустых лодок.'}
 ];
 export const elements={
   ember:{name:'Искра',skill:'Звездопад',icon:'ember',color:0xff861c,hex:'#ffa559',
@@ -50,6 +51,7 @@ const makeStats=[
 ];
 export const stats=Object.fromEntries(makeStats.map(([key,name,unit,base,growth])=>[key,{name,unit,base,growth}]));
 export const statText=(key,v)=> (v>0?'+':'')+v+stats[key].unit+' '+stats[key].name.toLowerCase();
+export const riverGifts={lights:'wick',ferry:'sail',brine:'gaff',boss:'wheel'};
 const uniqueList=[
   ['pyre','Уголь святого','weapon','Приём оставляет под врагами горящие угли.','ember'],
   ['winter','Последний снег','weapon','Удары по замедленным врагам наносят на 40% больше урона.','frost'],
@@ -62,7 +64,11 @@ const uniqueList=[
   ['cinder','Шкура горна','chest','Гибель горящего врага даёт щит до 25% здоровья.','ember'],
   ['double','Два языка','charm','Большой звон повторяется с половинной силой.','bell'],
   ['prism','Радужное стекло','charm','Критический удар накладывает по слою пламени и инея.','charm'],
-  ['hunger','Сердце колокола','charm','Потратив звон, восстанавливаете 16% здоровья.','heart']
+  ['hunger','Сердце колокола','charm','Потратив звон, восстанавливаете 16% здоровья.','heart'],
+  ['wick','Свеча перевозчика','chest','Навык стихии оставляет у ног целебную росу. Оставайтесь в ней ради трёх волн лечения и щита.','lamp'],
+  ['sail','Попутный ветер','boots','Особый приём возвращает заряд рывка и ускоряет бег на 24% на 3 с.','boat'],
+  ['gaff','Багор с отмели','weapon','Каждый третий удар притягивает до трёх врагов и ранит их. Багор не сдвигает великанов.','gaff'],
+  ['wheel','Штурвал лоцмана','charm','Большой звон на 7 с призывает два блуждающих огня. Они вращаются вокруг вас и жгут врагов.','helm']
 ];
 export const uniques=Object.fromEntries(uniqueList.map(([id,name,slot,text,icon])=>[id,{id,name,slot,text,icon}]));
 export const vows={
@@ -94,7 +100,7 @@ export function rollItem(random,id,level,options={}){
   const points=(base.amount+(level-1)*base.growth)*random.range(.92,1.1);
   item.rolls.push([base.base,Math.round(points*rarity[tier].base)]);
   if(tier===3) {
-    const u=options.unique?uniques[options.unique]:random.pick(Object.values(uniques).filter(x=>x.slot===slot));
+    const u=options.unique?uniques[options.unique]:random.pick(Object.values(uniques).filter(x=>x.slot===slot&&!Object.values(riverGifts).includes(x.id)));
     item.unique=u.id;
     item.name=u.name;
   } else item.name=random.pick(named[gear||slot])+(tier>0?' '+random.pick(suffix):'');

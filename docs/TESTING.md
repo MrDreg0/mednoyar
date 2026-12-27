@@ -8,11 +8,12 @@ npm run release
 npm run check:release
 npm test
 npm run test:balance
+npm run test:samples
 ```
 
-The release check compares the web archive with the contents of `dist/`, verifies license texts and checks the four local tracks, eight font subsets and game code in the offline file. To verify downloaded assets on macOS, place the files in the same folder as `SHA256SUMS.txt` and run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding. ZIP timestamps may differ across builds.
+The release check compares the web archive with the contents of `dist/`, verifies license texts and checks the five local tracks, eight font subsets and game code in the offline file. To verify downloaded assets on macOS, place the files in the same folder as `SHA256SUMS.txt` and run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding. The packager fixes ZIP entry timestamps and permissions on temporary copies. With the same source tree, installed dependencies and ZIP tool, a clean build should reproduce the downloaded HTML and both ZIP files. Run `npm run package` after `npm run release`, then compare the new checksum file with the original. Different toolchains may produce different compression.
 
-The Node tests cover world generation, reachability, combat, equipment, saving, resurrection and complete runs. The balance script exercises a range of starting conditions and difficulty settings. It separately reports summons, star damage events and supernovas for each element. Its driver reacts every simulation tick, so the results do not estimate human completion rates.
+The Node tests cover world generation, reachability, combat, equipment, saving, resurrection and complete runs. The balance script exercises a range of starting conditions and difficulty settings. It separately reports summons, star damage events and supernovas for each element. The default suite simulates 90 journeys to the third bell and 45 attempts at the fourth district. Two river profiles differ only in whether they use rolls after the third gate. The other three bring companions and stamps, with one taking every smith's trial and two entering Fracture V and X. The driver reacts every simulation tick, so the results do not estimate human completion rates.
 
 ## Browser checks
 
@@ -28,32 +29,67 @@ npm run test:perf -- --standalone
 npm run test:mage -- --standalone
 npm run test:workshop
 npm run test:edges -- --standalone
+npm run test:edges -- --standalone --tour --all-sizes
+npm run test:tide
+npm run test:endings
+npm run test:quota
+npm run test:recovery
 npm run test:transfer -- --standalone --fresh
 npm run test:journey -- --proof --relay
 npm run test:journey -- --proof --mage
 npm run test:journey -- --proof --rescue
 npm run test:journey -- --proof --relay --inscribe
+npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 ```
 
 | Script | Coverage |
 | --- | --- |
 | `test:smoke` | Start from the offline HTML, attack, evade, save, reload, inspect gear, choose an element and advance |
-| `test:layouts` | Fonts, settings, menu and HUD geometry at five desktop sizes |
+| `test:layouts` | Fonts, settings, menus, combat HUD and rendered pixels at five desktop sizes |
 | `test:controls` | Mouse targeting, both buttons, world seed, zoom, mute, pickup path, equipment and reload |
 | `test:defeat` | Fall, reload at the last-chance prompt, revive, lose, retry the same seed and surrender |
 | `test:perf` | Frame intervals on both quality settings |
 | `test:mage` | Select the Stargazer, summon, resume with the star still active, use the keyboard and target a vortex by mouse |
 | `test:workshop` | Obtain the starting gear, preview and apply stamps at three viewport sizes, opt into a trial and resume mid-fight |
 | `test:edges` | Walk to all four corners at maximum zoom, sample visible pixels at three aspect ratios and return to the bell |
+| `test:tide` | Import six late checkpoints in a fresh browser, continue each, export a file, reject a corrupt copy and resume. Check the fork, map and full Chronicle at four sizes. |
+| `test:endings` | Play the same flood three ways. Save both boats, miss the second or fall at the pier. Check the epilogue, the original city win and the river records after reload. |
 | `test:transfer` | Export a save, reject malformed data, cancel or confirm an import and resume after reload |
 | `test:journey` | Fight through the campaign, choose routes, temper gear, defeat the guardians and check post-game progression |
 
 Add `--from /path/to/earlier/Mednoyar.html` to the standalone transfer command to check migration. It uses a temporary copy of the old game and an isolated browser profile. With `--fresh`, a second browser profile imports the exported file and continues that exact run. If the earlier build is 1.1 or newer, this also checks the earlier build’s portable export. To run with a locally installed Chrome in its own temporary profile on macOS or Linux, use `CURRENT=chrome npm run test:transfer -- --standalone --fresh --from /path/to/earlier/Mednoyar.html`. The journey option `--relay` also checks the reserve inventory slot and a linked strike.
 
+### Earlier saves
+
+The optional `test:samples` arguments are local source directories. The script imports the combat driver in each directory, so use only trusted source archives. It samples the run whenever a panel changes and at intervals during combat, checks migration with the current loader and attempts a tick. The result includes one generated save per version just before the third gate. Only these synthetic fixtures and temporary profiles are needed. Add `--extended` to test four seeds per starting weapon, including assisted play and Fractures IV and X. This also covers a ten-digit world seed, alternate routes and elemental builds.
+
+```sh
+npm run test:samples -- ../source-1.0 ../source-1.1 ../source-1.2 ../source-1.3 ../source-1.4 .
+CURRENT=chrome npm run test:transfer -- --standalone --fresh --from ../1.0/Mednoyar.html --at-gate output/checkpoints/v1.0.json
+```
+
+With `--at-gate` the older build first loads and saves its own fixture in the temporary profile. After checking the migration, the test uses the keyboard to choose the river at the old final gate and verifies that the Chronicle recorded one city win. Match the fixture version to the older HTML.
+
+### Campaign and camera coverage
+
+The usual `--proof` route starts from a new character. Use `--river` for the full 17-encounter campaign, all 12 guardian phases, the separate city and river records, and a fresh run using the Pilot’s Wheel. Set `RIVER=111` to choose all three cursed crossings. The default is `000`. For a shorter river check, `--from-gate` imports a simulated run at the third bell and plays the last four encounters in the browser.
+
+The regular `test:edges` plays the opening battle in the browser. With `--tour`, the script imports 17 cleared-room checkpoints from one legal simulation through the Chronicle. Each route uses keyboard input at maximum zoom. It inspects the final frame with the HUD hidden. `--all-sizes` tests every corner at all three aspect ratios, plus a return to the interior, for 221 samples. `FIRST_ROOM` and `LAST_ROOM` are inclusive and zero-based.
+
+### Recovery and WebKit
+
+`npm run test:quota` simulates a failed browser write to each save slot in turn, then loads a damaged record. It verifies that the old slots survive and the current journey can still be exported, imported and played when storage becomes available. The test changes the storage implementation only for one page in its disposable browser profile.
+
+`npm run test:recovery` simulates two evictions of the current game canvas through the optional WebGL context loss extension. It checks that the game pauses, restores its scene, renders across five viewport changes, resumes and saves. It never resets the system graphics device.
+
+For a second engine on a Mac, install the matching test browser with `npx playwright install webkit` and run `npm run test:webkit`. The script uses a temporary Playwright WebKit profile. It disables the game's sound, music and effects before launch, blocks HTTP and HTTPS requests, checks a fresh Stargazer run, exports it, resumes two imported river encounters and restores the original download. This check is independent of the user's Safari profile.
+
+### Static build
+
 For the web build, run `npm start` and execute `npm run test:smoke -- --web` or `npm run test:journey -- --web` in another terminal. Stop the server with Control+C.
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Timing, drops and the final build vary between runs.
+Chromium and Chrome run with `--mute-audio`. Offline file tests block network access. The smoke, layout, transfer, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

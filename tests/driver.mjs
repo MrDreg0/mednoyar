@@ -1,5 +1,6 @@
 // Headless balance harness. The driver sends the same actions as a player.
 // No damage, inventory, RNG or clock overrides.
+import {riverTarget} from '../src/game/river.js';
 import {engrave,pledge} from '../src/game/enamel.js';
 import {beginRescue,askRescue} from '../src/game/flock.js';
 import {Run} from '../src/game/run.js';
@@ -14,7 +15,7 @@ export const scoreItem=(item,gear)=>{
   for(const [k,v] of item.rolls)n+=v*({damage:3.16,armor:1,maxHp:.48,speed:.5,crit:2,critPower:.3,haste:1.57,magic:.55}[k]||.3);
   return n+Number(item.gear===gear)*23;
 };
-export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,pets=[],forge=null,hardPath=false,onStep}={}){
+export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,pets=[],forge=null,hardPath=false,river='',riverDodge=true,onStep}={}){
   const vow={sword:'pilgrim',pike:'lance',crossbow:'scout',staff:'mage'}[gear];
   const g=new Run({seed,vow,assist,danger});
   const h=g.hero,summary=[];
@@ -33,6 +34,7 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
         const it=g.item;
         g.take(scoreItem(it,gear)>scoreItem(h.equip[it.slot],gear)?'equip':'smelt');
       }else if(g.modal==='revive')g.revive();
+      else if(g.modal==='crossing')g.cross(!!river);
       else if(g.modal==='element')g.attune(element);
       else if(g.modal==='talent'){
         const best=g.choices.find(k=>perks[k].element===element)||g.choices.find(k=>['blade','fury','tempo','orbit','blood'].includes(k))||g.choices.at(-1);
@@ -56,7 +58,7 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
           g.modal='map';
         }
         if(hardPath)pledge(g);
-        const n=path===2?(stage%2):path===3?((seed+stage*7)%2):path;
+        const n=stage>=12?Number(river[stage-12]||0):path===2?(stage%2):path===3?((seed+stage*7)%2):path;
         g.travel(g.routes[n]?n:0);
       }else if(g.over)break;
       else throw Error(g.modal);
@@ -95,11 +97,13 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
         target=shift(h,angle(h,enemy)+(h.stars.length===1?.981:-.683),2.73);
       }
       if(g.room.goal==='chime'&&g.chime<1&&dist(h,center)>g.room.radius-.617)target=center;
+      const port=riverTarget(g);
+      if(port)target=dist(h,port)>(port.surge?1.91:port.progress!=null?2.145:1.37)?port:null;
       if(g.trial?.status==='active'){
         if(g.trial.found===2)target=g.trial;
         else if(g.trial.keys.length)target=g.trial.keys.slice().sort((a,b)=>dist(h,a)-dist(h,b))[0];
       }
-      if(skill>0&&h.charges>0&&h.invul<=0){
+      if(skill>0&&(riverDodge||g.stage<=12)&&h.charges>0&&h.invul<=0){
         const impending=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.166&&touches(h,t));
         if(impending){
           i.roll=true;

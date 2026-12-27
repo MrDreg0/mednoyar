@@ -1,6 +1,6 @@
 import {rng,dist,angle,TAU,shift,clamp} from '../math.js';
-import {vows,elements,derive,perks,rollItem,initialWeapon,perkChoices,salvageValue,smithCost,slots} from './catalog.js';
-import {makeRoom,safePoint,Flow,nextRoutes} from './rooms.js';
+import {vows,elements,derive,perks,rollItem,initialWeapon,perkChoices,salvageValue,smithCost,slots,riverGifts,uniques} from './catalog.js';
+import {makeRoom,safePoint,Flow,nextRoutes,crossingStage,finalStage} from './rooms.js';
 import {beginEncounter,wave,spawn,enemies} from './encounters.js';
 import {action} from './movement.js';
 import {heal,hurt,peal} from './combat.js';
@@ -11,7 +11,7 @@ import {flockDefaults,resetPet,dropKey,offerRescue,askRescue} from './flock.js';
 
 import {smithDefaults} from './enamel.js';
 
-export const VERSION=5;
+export const VERSION=6;
 export function reserveDefaults(){
   return {reserve:null,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,swapCount:0,linked:0};
 }
@@ -38,6 +38,7 @@ export class Run {
   constructor({seed=Date.now()|0,vow='pilgrim',danger=0,assist=false,memory=null}={}){
     this.seed=seed;this.danger=danger;this.assist=assist;
     this.random=rng(seed);
+    this.baseTime=null;this.tide=null;
     this.id=1;this.time=0;this.stage=0;this.fxId=1;
     this.hero=createHero(vow);this.hero.memory=memory;
     this.stats=derive(this.hero);this.hero.hp=this.stats.maxHp;
@@ -93,7 +94,7 @@ export class Run {
     this.effects=[];this.orbs=[];this.hitstop=0;this.shake=0;
     Object.assign(h,this.room.start,{dash:0,charges:2,attack:null,techCd:0,spellCd:0,attackCd:0,
       comboTime:0,combo:0,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,shield:0,shieldTime:0,invul:1.21,speed:0,pain:0,dashCd:this.stats.dashTime,echo:0});
-    h.stars=[];h.starCd=0;h.manaCd=0;h.filament=0;
+    h.wind=0;h.stars=[];h.starCd=0;h.manaCd=0;h.filament=0;
     if(h.vow==='mage')h.mana=Math.max(h.mana,72);
     if(this.stage>0)h.hp=Math.min(this.stats.maxHp,h.hp+this.stats.maxHp*(this.assist?.31:.119));
     beginEncounter(this);
@@ -152,6 +153,11 @@ export class Run {
     let i=0;
     const place=()=>safePoint(this.room,shift(loc,-1.755+i++*.788,1.937),.54);
     for(const reward of this.room.rewards){
+      if(reward==='river'){
+        const unique=riverGifts[this.room.goal],slot=uniques[unique].slot;
+        const gear=slot==='weapon'?{gear:this.weapon}:{};
+        this.drop(place(),{unique,tier:3,slot,...gear});
+      }
       if(reward==='boss')this.drop(place(),{tier:3});
       if(reward==='steel'){
         // The armory offers a way for a mage to replace a starter staff.
@@ -180,7 +186,7 @@ export class Run {
     this.routes=nextRoutes(rng(this.seed^Math.imul(this.stage+1,0x45d9f3b)),this.stage,this.history);
     this.clearAt=this.time;offerRescue(this);
     this.emit('cleared');
-    this.tell(this.trial?'Отворите клетку • F рядом или G на карте':this.stage===12?'Последний путь открыт':this.stage===0?'Ударьте в колокол • F':'Путь открыт • F у ворот');
+    this.tell(this.trial?'Отворите клетку • F рядом или G на карте':this.stage===finalStage?'Челнок ждёт у причала':this.stage===crossingStage?'Последний путь открыт':this.stage===0?'Ударьте в колокол • F':'Путь открыт • F у ворот');
     this.saveSoon();
   }
   levelUp(){
@@ -229,7 +235,7 @@ export class Run {
     for(const d of this.drops)if(dist(h,d)<1.822&&(!closest||dist(h,d)<dist(h,closest)))closest=d;
     if(closest)return {kind:'loot',target:closest,label:closest.item.name};
     if(this.clear&&this.stage===0&&dist(h,this.room.bell)<4.87)return {kind:'exit',target:this.room.bell,label:'Ударить в колокол'};
-    if(this.clear&&this.stage&&dist(h,this.room.exit)<2.71)return {kind:'exit',target:this.room.exit,label:this.stage===12?'Поднять город':'Перейти дальше'};
+    if(this.clear&&this.stage&&dist(h,this.room.exit)<2.71)return {kind:'exit',target:this.room.exit,label:this.stage===finalStage?'Встретить рассвет':this.stage===crossingStage?'Решить судьбу посада':'Перейти дальше'};
     if(this.clear&&this.trial?.status==='ready'&&dist(h,this.trial)<2.517)return {kind:'rescue',target:this.trial,label:'Клетка • Вылазка'};
     if(!this.clear&&!this.blessing&&this.room.shrine&&dist(h,this.room.shrine)<2.38)return {kind:'shrine',target:this.room.shrine,label:'Кровная клятва'};
     if(!this.clear&&this.room.bell&&dist(h,this.room.bell)<3.41&&this.bellTime<=0)return {kind:'bell',target:this.room.bell,label:'Оглушить врагов'};
@@ -262,12 +268,27 @@ export class Run {
     this.orbs=[];
     if(this.stage===0&&!this.hero.element){
       this.modal='element';this.emit('bell');this.bellTime=2.251;
-    }else if(this.stage===12){
+    }else if(this.stage===crossingStage){
+      this.modal='crossing';
+    }else if(this.stage===finalStage){
       this.hero.gold+=this.salvageLeft;
       this.drops=[];
       this.modal='win';this.emit('win');
     }else this.modal='map';
     this.saveSoon();
+  }
+  cross(descend){
+    if(this.modal!=='crossing'||!this.clear||this.stage!==crossingStage)return false;
+    this.baseTime??=this.time;
+    if(descend){
+      // A 1.0–1.4 save at the final gate has no more offers yet.
+      if(!this.routes.length)this.routes=nextRoutes(rng(this.seed^Math.imul(this.stage+1,0x45d9f3b)),this.stage,this.history);
+      this.modal='map';this.emit('bell');
+    }else{
+      this.hero.gold+=this.salvageLeft;
+      this.drops=[];this.routes=[];this.modal='win';this.emit('win');
+    }
+    this.saveSoon();return true;
   }
   attune(key){
     if(this.modal!=='element'||!elements[key])return;
@@ -418,9 +439,10 @@ export class Run {
   }
   static restore(raw){
     const {version,state,data}=JSON.parse(raw);
-    if(!Number.isInteger(version)||version<1||version>VERSION||!data.started||!data.room||data.stage<0||data.stage>12||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
+    if(!Number.isInteger(version)||version<1||version>VERSION||!data.started||!data.room||data.stage<0||data.stage>(version<6?crossingStage:finalStage)||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
     const g=Object.assign(Object.create(Run.prototype),data);
     g.hero={...smithDefaults(),...flockDefaults(),...wizardDefaults(),...reserveDefaults(),...g.hero};
+    if(version<6){g.baseTime=null;g.tide=null;g.hero.wind=0;}
     if(version<5){
       // Credit enamel already earned by a pre-smith journey.
       g.hero.enamel=(g.stage>0||g.clear?2:0)+g.hero.bosses;

@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 import {mkdir,readFile,writeFile,copyFile,readdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {resolve,extname} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {portableZip} from './archive.mjs';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const dev=process.argv.includes('--serve');
@@ -30,9 +30,9 @@ async function compile(){
   await writeFile('dist/index.html',html);
   for(const name of await readdir('assets'))if(!name.startsWith('.'))await copyFile('assets/'+name,dir+'/'+name);
   await writeFile('dist/LICENSES.txt',(await readFile('LICENSE','utf8'))+'\n\n'+(await Promise.all(['three','@fontsource/alegreya-sans','@fontsource/cormorant-garamond'].map(async name=>name+'\n'+await readFile('node_modules/'+name+'/LICENSE','utf8')))).join('\n\n'));
-  console.log('Меднояр • '+Math.round(Buffer.byteLength(html)/1024)+' KiB');
+  console.log('Mednoyar • '+Math.round(Buffer.byteLength(html)/1024)+' KiB');
   if(release){
-    const tracks=['gate','garden','forge','warden'];
+    const tracks=['gate','garden','forge','warden','tide'];
     let inline='';
     for(const name of tracks){
       const mp3=await readFile(dir+'/'+name+'.mp3');
@@ -44,9 +44,9 @@ async function compile(){
     await writeFile('release/Mednoyar.html',game);
     const files=['index.html','LICENSES.txt',...tracks.map(t=>t+'.mp3')];
     // Only the static site is shipped. Private development files cannot enter the archive.
-    const zip=execFileSync('zip',['-q','-X','-9','-',...files],{cwd:dir,maxBuffer:30*1024*1024});
+    const zip=await portableZip(dir,files);
     await writeFile('release/'+releaseName+'-web.zip',zip);
-    console.log('Один файл • '+Math.round(Buffer.byteLength(game)/1024)+' KiB. ZIP • '+Math.round(zip.length/1024)+' KiB');
+    console.log('Offline HTML • '+Math.round(Buffer.byteLength(game)/1024)+' KiB. ZIP • '+Math.round(zip.length/1024)+' KiB');
   }
 }
 await compile();

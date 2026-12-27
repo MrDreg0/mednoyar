@@ -1,6 +1,6 @@
 import {Stage} from './art/stage.js';
 import {Run,VERSION} from './game/run.js';
-import {keys,readState,readPreferences,emptyBook,mergeBooks,pack,unpack} from './game/storage.js';
+import {keys,readState,writeProgress,readPreferences,emptyBook,mergeBooks,recordProgress,pack,unpack} from './game/storage.js';
 import {elements,vows,uniques} from './game/catalog.js';
 import {askRescue,beginRescue,birdNames,cyclePet} from './game/flock.js';
 import {Input} from './ui/input.js';
@@ -25,8 +25,7 @@ class App {
       this.profile=previous.profile;
       if(previous.version<VERSION){
         // Preserve the earlier version's original keys for rollback.
-        if(this.resume)localStorage.setItem(saveKey,this.resume.snapshot());
-        localStorage.setItem(book,JSON.stringify(this.profile));
+        writeProgress(localStorage,this.profile,this.resume);
         this.migrated=previous.version;
       }
     }catch{this.storage=false;}
@@ -40,8 +39,9 @@ class App {
     this.tick=0;this.acc=0;this.prev=performance.now();
     this.holdTime=0;this.savedAt=0;
     this.home();
-    if(this.migrated)this.toast('Перенесена летопись из 1.'+(this.migrated-1)+' • старые данные сохранены',4400);
-    window.addEventListener('resize',()=>{this.stage.resize();this.ui.resize();});
+    if(!this.storage)this.toast('Хранилище недоступно • сохраняйте поход в файл через Esc',6000);
+    else if(this.migrated)this.toast('Перенесена летопись из 1.'+(this.migrated-1)+' • старые данные сохранены',4400);
+    window.addEventListener('resize',()=>{if(!this.contextLost)this.stage.resize();this.ui.resize();});
     window.addEventListener('blur',()=>this.unfocus());
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)this.unfocus();
@@ -49,10 +49,14 @@ class App {
     });
     window.addEventListener('pagehide',()=>this.save());
     el('field').addEventListener('webglcontextlost',e=>{
-      e.preventDefault();this.unfocus();
+      e.preventDefault();this.contextLost=true;this.unfocus();
+      this.stage.releaseGpu();
       this.toast('Графический контекст потерян. Ждём восстановления…',12000);
     });
-    el('field').addEventListener('webglcontextrestored',()=>{this.stage.reset(this.run);this.toast('Графика восстановлена');});
+    el('field').addEventListener('webglcontextrestored',()=>{
+      this.contextLost=false;this.stage.resize();this.lastPaint=0;
+      this.toast('Графика восстановлена');
+    });
     el('ui').addEventListener('click',e=>{
       const b=e.target.closest('[data-act]');
       if(!b||b.disabled)return;
@@ -88,7 +92,16 @@ class App {
     this.frame(performance.now());
     el('loading').hidden=true;
   }
+  commit(game){
+    if(!this.storage)return false;
+    try{writeProgress(localStorage,this.profile,game);return true;}
+    catch{
+      this.storage=false;
+      this.toast('Не удалось сохранить поход • Esc → Сохранить в файл',5300);return false;
+    }
+  }
   write(key,value){
+    if(!this.storage&&key!==prefs)return false;
     try{
       if(value===null)localStorage.removeItem(key);
       else localStorage.setItem(key,value);
@@ -123,27 +136,16 @@ class App {
     if(this.run.started||!this.pending||this.overlay!=='transfer')return;
     const next=this.pending;
     this.profile=mergeBooks(this.profile,next.profile);
-    if(next.game){
-      this.resume=next.game;
-      this.write(saveKey,this.resume.snapshot());
-    }
-    this.write(book,JSON.stringify(this.profile));this.pending=null;
+    if(next.game)this.resume=next.game;
+    this.commit(this.resume);this.pending=null;
     this.home();this.toast(this.storage?'Летопись перенесена':'Перенесено только на эту сессию',3800);
   }
   save(){
     const g=this.run;
     if(!g?.started)return;
-    const p=this.profile,h=g.hero;
-    p.maxKills=Math.max(p.maxKills,h.kills);
-    p.voices=Math.max(p.voices,h.bosses);
-    p.found=Array.from(new Set([...p.found,...g.discoveries]));
-    if(g.modal==='win'&&!g.recorded){
-      g.freshDanger=g.danger>=p.maxDanger&&g.danger<10;
-      g.recorded=true;p.wins++;p.best=p.best?Math.min(g.time,p.best):g.time;
-      p.maxDanger=Math.max(p.maxDanger,Math.min(10,g.danger+1));
-    }
-    this.write(book,JSON.stringify(p));
-    this.write(saveKey,g.over?null:g.snapshot());
+    const p=this.profile;
+    recordProgress(p,g);
+    this.commit(g);
     this.savedAt=g.time;
   }
   home(){
@@ -216,7 +218,7 @@ class App {
       g.modal=this.bagParent||'';this.overlay=this.bagOverlay||'';
     }else if(g.modal==='rescue'){
       g.modal=g.trial?.back||'';
-    }else if(['loot','shrine','element','map'].includes(g.modal)){
+    }else if(['loot','shrine','element','map','crossing'].includes(g.modal)){
       g.modal='';g.inspect=null;
     }else if(!g.modal){
       this.panel(g.started?'pause':'settings');this.save();return;
@@ -253,7 +255,7 @@ class App {
       if(mode==='engrave')this.back();else this.openForge();
     }else if(digit!==null&&(digit<3||mode==='loot')){
       const g=this.run;
-      const action={rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
+      const action={crossing:['ending','descend'][digit],rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
       if(action)this.handle(action);
     }else if(code==='KeyI'||code==='KeyB'){
       if(mode==='bag')this.back();else if(mode==='map'||mode==='pause')this.openBag();
@@ -298,7 +300,7 @@ class App {
         if(arg==='audio'){this.toggleSound();return;}
         s[arg]=!s[arg];
         if(arg==='numbers')g.numbers=s.numbers;
-        if(arg==='quality'){this.stage.quality=Number(s.quality);this.stage.resize();}
+        if(arg==='quality'){this.stage.quality=Number(s.quality);if(!this.contextLost)this.stage.resize();}
         this.write(prefs,JSON.stringify(s));break;
       case 'zoom':this.setZoom(s.zoom+(arg==='out'?-.0625:.0625));break;
       case 'select':this.focusItem=arg;break;
@@ -325,6 +327,8 @@ class App {
       case 'rescue':askRescue(g);break;
       case 'free':beginRescue(g,arg);break;
       case 'pet':cyclePet(g);break;
+      case 'ending':g.cross(false);break;
+      case 'descend':g.cross(true);break;
       case 'route':g.travel(Number(arg));break;
       case 'talent':g.chooseTalent(arg);break;
       case 'reroll':g.rerollChoices();break;
@@ -355,6 +359,7 @@ class App {
     if(this.shown!==(this.overlay||g.modal))this.redraw();
   }
   frame(now){
+    if(this.contextLost){this.prev=now;requestAnimationFrame(this.frame);return;}
     const dt=clamp((now-this.prev)*.001,0,.092);
     this.prev=now;
     const g=this.run;

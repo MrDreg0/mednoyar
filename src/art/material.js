@@ -45,7 +45,7 @@ export function uniforms() {
     shadow:{value:null}, lightVP:{value:new T.Matrix4()},
     lightDir:{value:new T.Vector3(.38,.8,-.5).normalize()},
     viewDir:{value:new T.Vector3()}, region:{value:0}, pulse:{value:0},
-    dawn:{value:0},fade:{value:0}, feedback:{value:new T.Vector4(0,0,0,0)}
+    flood:{value:0},dawn:{value:0},fade:{value:0}, feedback:{value:new T.Vector4(0,0,0,0)}
   };
 }
 const vertexShader=`
@@ -79,7 +79,7 @@ const fragmentShader=`
   uniform vec4 lamp[${N_LIGHTS}];
   uniform vec3 power[${N_LIGHTS}];
   uniform vec4 feedback;
-  uniform float time,region,pulse,fade,dawn;
+  uniform float time,region,pulse,fade,dawn,flood;
   float sat(float a){return clamp(a,0.,1.);}
   float hash(vec2 p){ return fract(52.982*fract(dot(p,vec2(.06711,.0058388)))); }
   float sun(vec3 n){
@@ -120,12 +120,34 @@ const fragmentShader=`
     float grain=tex.r-.5;
     float sand=tex.g-.5;
     float dirty=tex.a-.5;
+    float depth=0.,foam=0.,streak=0.;
     if(masonry){
       col+=vec3(.048,.017,-.018)*coarse;
       col*=1.+.365*grain+.184*coarse+.281*dirty;
       col+=.012*smoothstep(.22,.46,sand);
       col*=1.+rim*(.22+grain*.66);
       n=normalize(n+vec3(sand,grain,dirty)*.21);
+      if(region>2.5&&p.y<.06&&n.y>.83){
+        // Wet paving in the lower city, interrupted by joints and chipped edges.
+        float ripple=texture2D(stone,p.xz*vec2(.418,.281)+time*vec2(-.037,.114)).b;
+        n=normalize(n+vec3(.067,.0,.124)*(ripple-.5));
+        col=mix(col,col*vec3(.746,.844,.952),smoothstep(-.2,.14,coarse+.216*dirty));
+        // The final pier is fordable. Wave fronts spread from the channel
+        // while the Pilot calls the flood, then leave the outer stones dry.
+        if(flood>0.&&p.y>-.18){
+          vec2 st=p.xz*vec2(.29,.123);
+          vec2 sw=texture2D(stone,st+vec2(-time*.099,time*.146)).rb-.5;
+          vec2 run=texture2D(stone,st*vec2(.87,2.1)+sw*.082+vec2(.069*time,.221*time)).bg-.5;
+          float drift=.49*sw.y+.36*run.x+.152*sin(.91*p.x+.816*time);
+          float line=abs(p.z+sin(.76*p.x+.27*time)*.238)-flood+drift;
+          depth=1.-smoothstep(-.836,.169,line);
+          foam=(1.-smoothstep(.012,.205,abs(line+.437)))*smoothstep(-.118,.236,sw.x+run.x);
+          streak=pow(sat(.5+.5*sin(4.14*p.z+2.52*p.x+9.*sw.x+5.*run.y+1.143*time)),7.);
+          col=mix(col,vec3(.108,.313,.412)*(.969+.44*run.x+.283*sw.y),depth*.923);
+          vec3 rippled=normalize(vec3(.33*run.x+.166*sw.y,1.,.485*run.y+.36*sw.x));
+          n=normalize(mix(n,rippled,depth*.962));
+        }
+      }
       if(region>.5&&region<1.5){
         float moss=smoothstep(.212,.486,coarse+.223*grain);
         col=mix(col,col*vec3(.601,.93,.616),moss*.973);
@@ -170,11 +192,19 @@ const fragmentShader=`
       float diffuse=sat(dot(n,dir)*.86+.14);
       irradiance+=radiance*diffuse;
       float spec=pow(sat(dot(n,normalize(dir+viewDir))),metal?26.:13.);
+      if(region>2.5&&n.y>.82&&p.y<.066&&!moving){
+        float gleam=pow(sat(dot(n,normalize(dir+viewDir))),15.);
+        highlights+=radiance*gleam*(.158+.346*coarse+depth*(.167+.559*streak));
+      }
       highlights+=radiance*(spec*(metal?.333:.048)+pow(1.-fac,3.)*sm*.21)*(.2+.8*diffuse);
     }
     if(brocade||moving)irradiance+=vec3(.039,.031,.029);
     if(metal&&k>1.5)col*=vec3(.69,.647,.598);
     vec3 result=col*irradiance+highlights;
+    if(depth>0.||foam>0.){
+      result+=vec3(.276,.511,.552)*foam*.683;
+      result+=depth*vec3(.147,.281,.291)*streak*smoothstep(.386,.744,coarse+.647);
+    }
     if(!hot){
       vec3 light=max(vec3(0.),result-.59);
       result=min(result,vec3(.59))+light/(1.+light*2.16);
@@ -205,6 +235,12 @@ const fragmentShader=`
       }else{
         result=col*(.431+.415*flow.r+.219*wave.y)*(.91+.24*irradiance);
         result+=vec3(.424,.836,1.)*glint*(fall?.33:.61);
+        if(region>2.5&&!fall){
+          float shiver=sin(p.x*5.1+p.z*3.4+12.*wave.x+.719*t);
+          float stroke=pow(sat(.5+.5*shiver),7.)*smoothstep(.428,.69,flow.r);
+          result+=stroke*vec3(.118,.253,.287);
+          result+=vec3(.74,.328,.097)*pow(sat(.5+.5*cos(p.x*.836+p.z*.49+wave.y)),19.)*stroke;
+        }
         if(fall)result+=vec3(.123,.199,.214)*(1.-smoothstep(.05,.65,p.y));
       }
     }

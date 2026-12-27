@@ -25,7 +25,7 @@ function force(g,e,a,magnitude) {
   e.knockZ+=Math.cos(a)*magnitude;
 }
 function stun(e,d,major=false){
-  if(e.stationary||e.boss&&!major||e.elite&&!major&&e.ward>0)return;
+  if(e.cast?.skiff||e.stationary||e.boss&&!major||e.elite&&!major&&e.ward>0)return;
   e.stun=Math.max(e.stun,e.boss?d*.41:d);
   if(e.cast)e.cool=.516;
   e.cast=null;e.charge=null;

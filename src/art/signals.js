@@ -2,6 +2,7 @@ import * as T from 'three';
 import {TAU,shift,clamp,mix,angle,dist,rng} from '../math.js';
 import {rarity,elements} from '../game/catalog.js';
 import {magicColors} from '../game/ai.js';
+import {ferryReach,lampReach} from '../game/river.js';
 import {orbit} from '../game/movement.js';
 
 // Dynamic world-space ribbons. Meshes share a fixed allocation even in dense fights.
@@ -231,12 +232,95 @@ export class Signals {
     }
   }
 
+  river(g,fl,T){
+    const t=g.tide,B=this.glow,A=this.matte;
+    const blue=0x69dcff,lit=0xffc360,h=g.hero;
+    const shelter=g.boss?.cast?.surge?g.boss.cast:null;
+    for(const p of t.lanterns){
+      const done=p.charge===1,col=done?lit:blue;
+      if(!done){
+        B.band(p,lampReach-.03,lampReach,blue,.716);
+        B.band(p,lampReach-.136,lampReach,lit,.971,.732,Math.PI,Math.PI+TAU*p.charge);
+        B.band(p,.24,lampReach,blue,.029,.087);
+      }
+      fl.halo.add(p.x,1.146,p.z,1.556,1.331,col,done?.978:.427);
+      fl.shine.add(p.x,.084,p.z,3.17,3.17,col,.473);
+      for(let i=0;i<12;i++){
+        const v=(i/12+T*.512)%1,at=shift(p,i*2.45+v*2,.48*(1-v*.56));
+        fl.spark.add(at.x,v*1.992+.451,at.z,.064,.123,col,.977*(1-v));
+      }
+    }
+    const pool=(p,id)=>{
+      const a=id===1?1.196:-1.935;
+      A.band(p,0,2.235,0x092946,.79,.06);
+      const light=shift(p,a,.672);
+      fl.halo.add(light.x,1.442,light.z,2.617,2.14,lit,.88);
+      fl.shine.add(p.x,.078,p.z,3.876,3.028,blue,.56);
+      for(let j=0;j<5;j++){
+        const f=(T*.568+j*.2)%1,r=.42+f*1.939,x=a+T*.572+j*2.471;
+        B.band(p,r-.03,r+.01,blue,(1-f)*.84,.133,x,x+2.746,.082,19);
+      }
+    };
+    for(const p of t.convoy)pool(p,p.id);
+    if(shelter){
+      if(shelter.skiff)pool(shelter,shelter.skiff);
+      const {x,z,inner:r}=shelter;
+      const radius=r-.173;
+      B.band(shelter,radius-.109,radius,0xb7ffdc,.942,.941);
+      B.band(shelter,0,radius,0x4efab9,.055,.212);
+      for(let i=0;i<26;i++){
+        const f=(i*.362+T*.688)%1,u=shift(shelter,i*2.412+T*.383,radius*.97);
+        fl.spark.add(u.x,.08+f*1.721,u.z,.076,.49,0x77ffbf,.936*(1-f));
+      }
+      fl.halo.add(x,1.17,z,2.371,2.497,lit,.834);
+    }
+    if(t.boat){
+      const b=t.boat,r=ferryReach;
+      const col=dist(b,h)<r?lit:blue;
+      if(!g.clear&&b.progress<1){
+        B.band(b,r-.067,r,col,.76);
+        B.band(b,r-.212,r-.174,col,.214);
+        B.band(b,0,r,col,.026,.078);
+      }
+      const light=shift(b,b.a,.672);
+      fl.halo.add(light.x,1.442,light.z,1.953,1.641,lit,.927);
+      fl.shine.add(b.x,.041,b.z,3.862,3.028,blue,.47);
+      for(const s of [-1,1]){
+        for(let i=0;i<5;i++){
+          const f=(T*.816+i*.2)%1;
+          const at=shift(b,b.a+Math.PI,1.074+f*1.441);
+          const q=shift(at,b.a+Math.PI*.5,s*f*.971);
+          B.line([at.x,.052,at.z],[q.x,.053,q.z],.041,blue,.516*(1-f),.037);
+        }
+      }
+    }
+    if(!g.clear)for(const e of t.eddies){
+      A.band(e,0,1.997,0x180f26,.867,.097,0,TAU,.038);
+      for(let i=0;i<4;i++){
+        const spin=TAU*i/4-T*2.042;
+        for(let j=0;j<23;j++){
+          const a=spin+j*.193,r=.17+.112*j;
+          B.line(point(e,a,r),point(e,a+.193,r+.112),.169-j*.006,i%2?0x389fc9:0x8cdbe6,.765-j*.029);
+        }
+      }
+    }
+  }
+
   atmosphere(room,fl,t){
     if(!room.act)return;
     const B=this.glow;
     for(const [u,v,p,k] of this.weather){
       const x=mix(room.left+.46,room.right-.485,u),z=mix(room.back+.67,room.front-.547,v);
-      if(room.act===1){
+      if(room.act===3){
+        const a=(p+t*(.047+k*.073))%1,phase=t*1.392+k*69;
+        if(k<.48){
+          const r=.264*a;
+          B.band({x,z},r,r+.019,0x94d9ff,.262*(1-a),.159*(1-a),0,TAU,.048,9);
+        }else{
+          const d=.043+.056*k;
+          fl.spark.add(x+.428*Math.sin(phase+a),.177+3.788*a,z+.442*Math.cos(phase+a),d,d*1.158,p>.76?0xffbf61:0x8eeaff,Math.sin(a*Math.PI)*.342);
+        }
+      }else if(room.act===1){
         const f=(p+t*(1.312+k*.74))%1;
         const y=8*(1-f)+.038;
         B.line([x-.091*y,y,z-.039*y],[x-.091*y-.03,y+.29+k*.232,z-.039*y-.023],.011,0xb1e6fd,.149+k*.074,.019);
@@ -258,6 +342,7 @@ export class Signals {
     const h=g.hero,room=g.room,B=this.glow;
     for(const layer of [this.matte,B])layer.boundary.set(room.left,room.right,room.back,room.front);
     this.atmosphere(room,fl,T);
+    if(g.tide)this.river(g,fl,T);
     if(dawn>0){
       for(let i=0;i<3;i++){
         const f=(T*.219+i/3)%1,r=18*f;
@@ -373,7 +458,16 @@ export class Signals {
       }
     }
     for(const f of g.fields){
-      if(f.kind==='dew'){
+      if(f.kind==='wakeFire'){
+        const fade=clamp(f.left);
+        fl.halo.add(f.x,.684,f.z,1.89,1.952,0xff8931,1.36*fade);
+        fl.flame.add(f.x,.736,f.z,.59,.983,0xffb634,1.07*fade);
+        B.band(f,f.r-.049,f.r,0xff982a,.657*fade);
+        for(let j=0;j<12;j++){
+          const q=shift(h,g.time*2.59+Math.PI*f.side-j*.073,2.49);
+          fl.spark.add(q.x,.61-j*.021,q.z,.164,.187,0xff9b4c,(1-j/12)*fade);
+        }
+      }else if(f.kind==='dew'){
         const c=0x57f8cf;
         B.band(f,f.r-.062,f.r,c,.731);
         B.band(f,0,f.r,c,.09,.232);

@@ -427,3 +427,47 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
   .forge-slots,.pledge{flex-wrap:wrap}
   .forge-slot{width:100%}
 }
+
+/* Drowned Quarter */
+.choices.crossing{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px}
+.crossing .choice p{margin-bottom:19px;max-width:27ch}
+.crossing .choice small{margin-top:auto;color:var(--accent)}
+.prizes .river-prize,.river-record{color:#abeafb}
+.prizes .river-prize+small{font-size:15px;color:#d8d6d0;line-height:1.21}
+.book{width:min(1090px,96vw)}
+.book .legend{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 9px}
+.book .summary{margin:14px auto}
+.guide-page{overflow:auto;max-height:58vh;scrollbar-color:#90714a #191219;padding-right:9px}
+@media(max-width:959px){.book .legend{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:770px){.book .legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:730px){
+  .route-panel .path svg.plan{max-height:75px}
+  .book .legend button{padding:5px}
+  .book .legend small{font-size:13px}
+}
+/* Keep both transfer controls and the selected memory visible on laptops.
+   Short windows can scroll just the collection, leaving its footer in place. */
+@media(min-width:960px) and (min-height:570px){
+  .book{max-height:calc(100vh - 44px);display:flex;flex-direction:column}
+  .book .summary{width:100%}
+  .book .legend{min-height:120px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#99734b #131118}
+  .book .legend button>svg{flex:none}
+  .book>:not(.legend){flex:none}
+}
+@media(min-width:960px) and (max-height:800px){
+  .book{padding:16px 22px}
+  .book .summary{margin:6px 0;gap:10px}
+  .book .summary strong{font-size:26px}
+  .book .summary>div{font-size:14px;gap:0}
+  .book .river-record{font-size:15px}
+  .book h1{font-size:32px}
+  .book h4{margin:7px 0 5px}
+  .book .legend{gap:3px 6px}
+  .book .legend button{gap:6px;padding:4px;line-height:1.11;font-size:15px}
+  .book .legend small{font-size:13px;margin-top:2px;line-height:1.12}
+  .book .muted{margin-top:8px;font-size:14px}
+  .book footer{margin-top:10px}
+  .book .button{padding:8px 14px;min-height:36px}
+  .route-panel:has(.river-prize){padding-block:14px}
+  .route-panel:has(.river-prize) .muted{margin-top:8px}
+}

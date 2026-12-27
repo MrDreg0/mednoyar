@@ -1,4 +1,5 @@
 import {angle,dist,TAU,shift,wrap,clamp} from '../math.js';
+import {shelter} from './river.js';
 import {enemies,spawn,wave} from './encounters.js';
 import {clearSight,constrain,free,safePoint} from './rooms.js';
 
@@ -23,7 +24,42 @@ function startBossAction(g,e,d) {
   const phase=e.phase,h=g.hero;
   const point={x:h.x,z:h.z};
   const n=e.cycle++;
-  if(e.type==='stag'){
+  if(e.type==='pilot'){
+    const action=['tow','locks','sweep','wheel','wake','surge','locks'][n%7];
+    if(action==='tow'){
+      prophecy(e,'lane',e,1.082-phase*.067,{width:1.015,r:13.46,style:'steel',hook:true,hit:e.hit*.774,recovery:.69,after:'drag'});
+    }else if(action==='surge'){
+      // The safe light is fixed as soon as the warning appears.
+      const x=h.x>0?5.138:-5.138;
+      const beacon={x,z:phase===1?-2.419:2.419};
+      prophecy(e,'ring',beacon,3.218-phase*.171,{surge:true,r:29.21,inner:3.44-phase*.18,style:'water',hit:e.hit*1.583,recovery:1.274});
+      g.tell('Девятый вал • укройтесь в свете маяка');g.emit('roar');
+    }else if(action==='sweep'){
+      prophecy(e,'cone',e,.962,{arc:1.745,r:5.41,hit:e.hit*1.14,recovery:.678,style:'steel',after:'wave'});
+    }else if(action==='locks'){
+      // Leave one open channel through a moving broadside.
+      const side=h.z>0?-1:1,shiftX=clamp(g.hero.x,-7,7);
+      const skip=e.phase===2?(g.hero.x>0?-1:1):0;
+      for(let j=-6;j<=6;j++){
+        if(j===skip)continue;
+        const x=shiftX+j*2.63;
+        if(Math.abs(x)>13.31)continue;
+        g.mark('lane',{x,z:10.16*side},{r:20.41,width:1.198,a:side<0?0:Math.PI,hit:e.hit*.849,wait:1.843+.123*Math.abs(j),style:'water',owner:e.id});
+      }
+      prophecy(e,'circle',e,1.15,{r:2.51,style:'steel',recovery:1.173});
+      g.tell('Шлюзы • встаньте между потоками');
+    }else if(action==='wake'){
+      const q=safePoint(g.room,shift(h,e.facing,2.263),e.r);
+      prophecy(e,'circle',q,1.437,{warp:true,r:3.167,style:'water',after:'ring',hit:e.hit*1.136,recovery:.557});
+    }else{
+      for(let j=0;j<2+phase;j++){
+        const a=e.facing+TAU*j/(2+phase);
+        g.mark('lane',e,{r:13.57,width:.853,a,hit:e.hit*.882,wait:1.297,style:'steel',owner:e.id});
+        g.mark('lane',e,{r:13.57,width:.853,a:a+.637,hit:e.hit*.882,wait:1.989,style:'water',owner:e.id});
+      }
+      prophecy(e,'circle',e,1.399,{r:2.671,style:'steel',after:'arrows',recovery:.93});
+    }
+  }else if(e.type==='stag'){
     const action=['charge','bash','hoof','charge','hunt','bash'][n%6];
     if(action==='charge'){
       prophecy(e,'lane',e,.976-phase*.081,{width:.903,r:Math.min(12,d+2.58),charge:true,hit:e.hit*1.16,recovery:.612,style:'steel',trail:phase===2});
@@ -76,7 +112,20 @@ function startBossAction(g,e,d) {
 }
 function startAction(g,e,d) {
   if(e.boss)return startBossAction(g,e,d);
-  if(e.type==='brute'){
+  if(e.type==='boatman'){
+    if(d>2.655)prophecy(e,'lane',e,1.152,{width:.685,r:8.2,style:'steel',hook:true,hit:e.hit*.784,recovery:1.476});
+    else prophecy(e,'cone',e,.791,{arc:1.139,r:3.16,style:'steel',recovery:1.317});
+  }else if(e.type==='mourner'){
+    if(e.cycle++%3===1){
+      const q=safePoint(g.room,shift(g.hero,e.facing+Math.PI*.724,4.643),e.r);
+      prophecy(e,'circle',q,1.162,{r:2.032,style:'water',warp:true,recovery:.963,after:'spores'});
+    }else{
+      prophecy(e,'ring',g.hero,1.226,{inner:1.363,r:3.212,style:'water',after:'undertow',recovery:2.126});
+    }
+  }else if(e.type==='lamprey'){
+    if(d>=1.39)prophecy(e,'lane',e,.732,{r:Math.min(6.691,d+1.647),charge:true,width:.472,style:'water',recovery:1.352});
+    else prophecy(e,'circle',e,.642,{r:1.676,hit:e.hit*.843,style:'water',recovery:.884});
+  }else if(e.type==='brute'){
     if(e.cycle++%3===1&&d>2.52)prophecy(e,'lane',e,.882,{r:Math.min(7.678,d+1.266),width:.729,charge:true,hit:e.hit*.97,recovery:1.315});
     else prophecy(e,'cone',e,.806,{arc:1.216,r:2.817,recovery:1.18});
   }else if(e.type==='trapper'){
@@ -120,8 +169,22 @@ export function strike(g,t,e) {
     g.emit('dash');
   }else {
     if(e&&t.warp){e.x=t.x;e.z=t.z;}
-    if(touches(g.hero,t)&&g.hurt(t.hit,t,e)&&t.net){
-      g.hero.snared=2.37;g.tell('Сеть • рывок разорвёт её');
+    if(t.surge&&!shelter(g,t)&&t.skiff){
+      spawn(g,'boatman',t);
+      g.tell('Лодку унесло • багорщик на пристани');
+    }
+    if(touches(g.hero,t)&&g.hurt(t.hit,t,e)){
+      if(t.net){g.hero.snared=2.37;g.tell('Сеть • рывок разорвёт её');}
+      if(t.hook&&e&&g.hero.hp>0){
+        const h=g.hero,a=angle(h,e),length=Math.min(4.42,dist(h,e)-e.r-.564);
+        g.fx('ray',e,.426,{x2:h.x,z2:h.z,color:0xffc375});
+        for(let step=0;step<length;step+=.143){
+          const q=shift(h,a,Math.min(.143,length-step));
+          if(!free(g.room,q,h.r))break;
+          Object.assign(h,q);
+        }
+        g.tell('Багор • уходите с линии удара');
+      }
     }
     g.fx('blast',t,.342,{size:t.r,shape:t.kind,arc:t.arc,inner:t.inner,a:t.a,width:t.width,color:col});
     if(t.kind==='circle'||t.kind==='ring'){
@@ -133,6 +196,8 @@ export function strike(g,t,e) {
   if(t.after==='arrows'||t.after==='spores'){
     const n=t.after==='spores'?5:10+e.phase*2;
     for(let i=0;i<n;i++)g.shoot(t,t.a+TAU*i/n,5.45,t.hit*.62,col,{enemy:true,life:2.7,r:.178,shape:'orb'});
+  }else if(t.after==='drag'){
+    g.mark('circle',e,{r:3.17,wait:.987,hit:t.hit*1.357,owner:e.id,style:'steel'});
   }else if(t.after==='pursuit'){
     g.mark('circle',g.hero,{wait:.926,r:2.275,hit:t.hit,owner:e.id});
   }else if(t.after==='wave'){
@@ -180,10 +245,23 @@ export function brain(g,e,dt){
   dt*=pace;
   if(e.charge){advanceCharge(g,e,dt);return;}
   if(e.boss){
-    if(e.phase<2&&e.hp<e.maxHp*(e.phase===0?.689:.346)){
+    if(!e.cast?.skiff&&e.phase<2&&e.hp<e.maxHp*(e.phase===0?.689:.346)){
       e.phase++;e.frenzy=1.391;e.cast=null;e.cool=1.46;
+      if(e.type==='pilot'){
+        // Each change of watch puts one skiff in danger. Once the flood
+        // has started the peal protects the player but cannot stop the water.
+        const beacon={x:h.x>=0?-4.81:4.81,z:e.phase===1?-2.22:2.22};
+        const time=e.phase===1?4.06:3.74;
+        e.frenzy=time+.11;
+        prophecy(e,'ring',beacon,time,{surge:true,skiff:e.phase,r:31,inner:3.19,
+          style:'water',hit:e.hit*1.825,recovery:1.04});
+        wave(g,e.phase);
+        g.tell('Девятый вал • спасите лодку в круге света');
+        g.emit('roar');g.shake=.21;
+        return;
+      }
       wave(g,e.phase);
-      g.mark('ring',e,{r:6.109,inner:1.995,hit:e.hit*.846,wait:1.461,style:['steel','water','ember'][g.room.act],owner:e.id});
+      g.mark('ring',e,{r:6.109,inner:1.995,hit:e.hit*.846,wait:1.461,style:['steel','water','ember','water'][g.room.act],owner:e.id});
       g.tell(e.phase===1?'Смотритель призывает свиту':'Последняя песнь • атаки ускорились');
       g.emit('roar');g.shake=.262;
       return;

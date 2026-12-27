@@ -1,6 +1,7 @@
 import {keys as saveKeys} from '../src/game/storage.js';
 import assert from 'node:assert/strict';
 import {session} from './session.mjs';
+import {sampleFrame} from './test-files.mjs';
 
 const mage=process.argv.includes('--mage');
 const single=process.argv.includes('--standalone');
@@ -10,6 +11,12 @@ await session(async({page:p,shot,url})=>{
   const key=k=>p.keyboard.press(k);
   const act=a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:31000});
   const wait=ms=>p.waitForTimeout(ms);
+  const picture=async label=>{
+    await key('h');await wait(169);
+    const frame=await sampleFrame(p);
+    assert.ok(frame.avg>8&&frame.percent>8,label+' '+JSON.stringify(frame));
+    await key('h');await wait(123);
+  };
   const inspect=async(keys,label)=>{
     const errs=await p.evaluate(keys=>{
       const rects=keys.map(k=>document.querySelector(k)?.getBoundingClientRect());
@@ -39,8 +46,10 @@ await session(async({page:p,shot,url})=>{
     return Promise.all(requests.map(async font=>(await document.fonts.load(font,'Медь Bell')).map(f=>f.status)));
   });
   assert.ok(fonts.every(frags=>frags.length===2&&frags.every(s=>s==='loaded')),JSON.stringify(fonts));
+  await picture('first paint');
   for(const [width,height] of sizes){
     await p.setViewportSize({width,height});await wait(152);
+    await picture('title '+width+'x'+height);
     const id=width+'x'+height;
     await inspect(['.wordmark','.landing-left','.landing-right','.start-area','.landing-tools'],id);
     if(width===1024||height===810)await shot('title-'+id);
@@ -67,6 +76,7 @@ await session(async({page:p,shot,url})=>{
   if(mage)assert.equal((await saved()).hero.vow,'mage');
   for(const [width,height] of sizes){
     await p.setViewportSize({width,height});await wait(137);
+    await picture('game '+width+'x'+height);
     const id=width+'x'+height;
     await inspect(['#status','#journal','#shortcuts','#guide','#hudTools'],id+'-hud');
     if(mage)await inspect(['#mp','#hp','#constellation','#shortcuts','#journal'],id+'-mage');

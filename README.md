@@ -2,13 +2,32 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.4/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.4](https://github.com/MrDreg0/mednoyar/releases/download/v1.4/Mednoyar-1.4-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.5/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.5](https://github.com/MrDreg0/mednoyar/releases/download/v1.5/Mednoyar-1.5-source.zip)
 
 ![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
 
 A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear, pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## Trial by Fire · 1.4
+## The Drowned Quarter · 1.5
+
+When the third guardian falls, press **G** or step through the gate. **1** raises the city and ends the journey. **2** follows a lantern down to a flooded district for four more battles. Either choice records the city victory immediately. You keep it if you fall on the river.
+
+Pick a course through the Drowned Quarter. A curse on the second route buys an extra talent choice or a permanent health bonus for that run. Each crossing offers a named item, and its power can become your gift for the next journey.
+
+| Crossing | What to do | Gift |
+| --- | --- | --- |
+| Signal lights | Stand by three unlit lanterns. Each one you light fires on nearby enemies. | **Ferryman’s Candle** leaves healing dew when you cast **Q**. |
+| Ferry | Stay in the boat’s circle to move it along the channel. Leave the circle to chase an archer and the boat waits. | **Tailwind** restores a dash charge and grants 24% movement speed for three seconds when you use a weapon technique. |
+| Whirlpool | Survive three waves of guards. Roll out of the moving currents before they break. | **Sandbar Hook** pulls up to three enemies on every third strike. |
+| Last pier | Read the Pilot’s hook, slip between the sluices and shelter a boat in each flood. | **Pilot’s Wheel** summons two orbiting fires for seven seconds when you ring the Great Peal. |
+
+| Escort through the channel | The Pilot’s flood |
+| --- | --- |
+| ![A Stargazer escorting a skiff along the channel beneath the walls](docs/screenshots/16-channel.png) | ![The bright circle around the boat shows where to stand when the wave breaks](docs/screenshots/17-pilot.png) |
+
+**Two boats can make it home.** At each change of phase, step inside the lit circle around the boat before the wave breaks. A well-timed roll can save you outside it, but the boat will be lost. Rescued crews fire on your enemies and answer **E** with a volley. The epilogue reflects how many made it, and the Chronicle remembers your best rescue and your time for the full journey.
+
+## [Trial by Fire · 1.4](https://github.com/MrDreg0/mednoyar/releases/tag/v1.4)
 
 After the belfry, equip the chest piece you find on the floor and press **N**. The smith gives you two measures of enamel. Choose a weapon, preview a stamp, then click **Нанести**. Repeat on the chest piece to unlock a pair. You can preview the result before spending anything.
 
@@ -80,7 +99,7 @@ The camera now keeps drawing the scene at the edge of the map at maximum zoom. [
 
 ## The journey
 
-Fight through the belfry and three districts, each with its own three-phase guardian. The route ahead is a choice between the layout, the objective, the reward and the curse attached to it. You can enter a world seed on the character screen to revisit the same sequence of offers.
+The main route covers the belfry and three districts in 13 encounters. The optional fourth district brings the total to 17. Each district ends with a three-phase guardian. The route ahead is a choice between the layout, the objective, the reward and the curse attached to it. You can enter a world seed on the character screen to revisit the same sequence of offers.
 
 | The Stone Watch | The Hanging Gardens |
 | --- | --- |
@@ -90,7 +109,7 @@ Fight through the belfry and three districts, each with its own three-phase guar
 
 - **Build around an element.** Stack fire and make burning enemies explode, shatter frozen targets for shielding or use critical hits to drive chain lightning. There are 21 shared talents and 3 exclusive to the Stargazer.
 - **Spend copper between battles.** Temper an item up to three times, rest, refill a potion or ask the smith for another offer.
-- **Leave a legacy.** The guardians unlock new starting vows. After a victory, choose one discovered gift from the 12 named items in the Chronicle to bring into a future run. Matching items do not double that gift.
+- **Leave a legacy.** The guardians unlock new starting vows. After a victory, choose one discovered gift from the 16 named items in the Chronicle to bring into a future run. Matching items do not double that gift.
 - **Raise the stakes.** Finish the highest unlocked Fracture to open the next of ten difficulty tiers. A gentler mode is available in the title screen settings for a new run at base difficulty.
 
 ## Controls
@@ -109,6 +128,7 @@ Fight through the belfry and three districts, each with its own three-phase guar
 | Pick up loot, use a shrine, bell or gate | F nearby |
 | Walk to an item or gate after battle | Click it or its label |
 | Open routes and optional rescues after battle | G |
+| Finish at the bridge or descend to the water after the third bell | 1 or 2 |
 | Switch companions between battles | Y |
 | Visit the enamel workshop between battles | N |
 | Equipment and smith | I or B |
@@ -124,6 +144,8 @@ Progress is stored locally in your browser. Use **Esc → Сохранить и 
 **Upgrading from 1.0.** Keep a backup of the original HTML file. Close the game, then put the new file at the same path with the same name and open it in the same browser profile. The game copies your journey and Chronicle into a new save slot. Earlier slots remain intact. Each version continues independently after the first import.
 
 **Moving between computers or folders.** From 1.1 on, open **Летопись → Сохранить в файл** on the title screen or export from the pause menu. In the destination game select **Летопись → Загрузить файл** and confirm. The new file combines discoveries with the current Chronicle. If both contain active runs, export the current one first to keep a separate copy.
+
+**Migrating into 1.5.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
 
 ## Build from source
 
@@ -142,12 +164,12 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.4-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.5-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses
 
-Mednoyar is a project by **MrDreg0** developed with **Astra Persistent**. Its architecture, characters and effects are generated and animated in real time. All screenshots here come from the running game. The four original instrumental themes were made with Sound. Combat sounds and bell resonances are synthesized with Web Audio.
+Mednoyar is a project by **MrDreg0** developed with **Astra Persistent**. Its architecture, characters and effects are generated and animated in real time. All screenshots here come from the running game. The five original instrumental themes were made with Sound. Combat sounds and bell resonances are synthesized with Web Audio.
 
 Original project content is available under the [MIT License](LICENSE). Three.js retains its MIT license. Cormorant Garamond and Alegreya Sans retain the SIL Open Font License. The [full third-party notices](THIRD_PARTY_NOTICES.txt) are included in the standalone file and the static site. Development tools include [esbuild](https://github.com/evanw/esbuild) and [Playwright](https://github.com/microsoft/playwright).
 

@@ -1,8 +1,8 @@
 import {DX,DZ,RX,RZ,TAU,TILT} from '../math.js';
 import {rarity,districts} from '../game/catalog.js';
 
-const colors={cage:'#85ebce',key:'#fff17a',you:'#aff6ff',enemy:'#ff7a66',chief:'#ffad5c',anchor:'#d59dfa',shrine:'#fb87ae',gate:'#ffd779',item:'#c8def2'};
-const legend={cage:'Клетка',key:'Ключ',you:'Вы',enemy:'Враг',chief:'Вожак',anchor:'Якорь',shrine:'Алтарь',gate:'Врата',item:'Вещь'};
+const colors={light:'#65efff',ebb:'#9995e5',cage:'#85ebce',key:'#fff17a',you:'#aff6ff',enemy:'#ff7a66',chief:'#ffad5c',anchor:'#d59dfa',shrine:'#fb87ae',gate:'#ffd779',item:'#c8def2'};
+const legend={light:'Свет',ebb:'Водоворот',cage:'Клетка',key:'Ключ',you:'Вы',enemy:'Враг',chief:'Вожак',anchor:'Якорь',shrine:'Алтарь',gate:'Врата',item:'Вещь'};
 
 // Fit the full projected floor, including the far corners of a narrow hall.
 export function chartBounds(room,width,height){
@@ -99,6 +99,13 @@ export function drawChart(ctx,g,w,h){
     entries.add('cage');diamond(...pos(g.trial),9*k,colors.cage);
     if(g.trial.keys.length)entries.add('key');
     for(const key of g.trial.keys)circle(...pos(key),6.32*k,colors.key);
+  }
+  if(g.tide&&!g.clear){
+    const points=g.tide.lanterns.filter(p=>p.charge<1);
+    if(g.tide.boat)points.push(g.tide.boat);
+    if(g.boss?.cast?.surge)points.push(g.boss.cast);
+    for(const p of points){entries.add('light');diamond(...pos(p),10*k,colors.light);}
+    for(const p of g.tide.eddies){entries.add('ebb');circle(...pos(p),8*k,'#3e3c79',colors.ebb);}
   }
   for(const e of g.foes){
     if(e.dead)continue;

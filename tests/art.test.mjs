@@ -43,8 +43,8 @@ test('every articulated character and weapon has finite skinned geometry in moti
   check(bell.bell.geometry,'bell');check(bell.tongue.geometry,'tongue');
   mat.dispose();
 });
-test('all three districts and their bells, arcades and hazards use valid geometry within the light budget',()=>{
-  const sources=[undefined,nextRoutes(rng(831),1)[1],nextRoutes(rng(13),4)[0],nextRoutes(rng(719),5)[1],nextRoutes(rng(211),8)[0],nextRoutes(rng(719),11)[0]];
+test('all four districts and their bells, arcades and hazards use valid geometry within the light budget',()=>{
+  const sources=[undefined,nextRoutes(rng(831),1)[1],nextRoutes(rng(13),4)[0],nextRoutes(rng(719),5)[1],nextRoutes(rng(211),8)[0],nextRoutes(rng(719),11)[0],...nextRoutes(rng(121),12),nextRoutes(rng(194),13)[0],nextRoutes(rng(502),15)[0]];
   for(const route of sources){
     const room=makeRoom(route),scene={bays:[],lamps:[],runes:[],lanterns:[],shadows:[]};
     const theme=themes[room.act];

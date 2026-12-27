@@ -1,4 +1,4 @@
-import {keys as saveKeys} from '../src/game/storage.js';
+import {keys as saveKeys,emptyBook,pack,recordProgress} from '../src/game/storage.js';
 // Chromium sends keyboard and mouse events through Playwright. The only page
 // reads are the public DOM, the real save and optional read-only diagnostics.
 import {session} from './session.mjs';
@@ -6,11 +6,15 @@ import {Flow,clearSight} from '../src/game/rooms.js';
 import {dist,angle,shift,RX,RZ,DX,DZ} from '../src/math.js';
 import {nearest} from '../src/game/combat.js';
 import {touches} from '../src/game/ai.js';
-import {scoreItem} from '../tests/driver.mjs';
+import {riverTarget} from '../src/game/river.js';
+import {drive,scoreItem} from '../tests/driver.mjs';
 import {perks,smithCost,derive} from '../src/game/catalog.js';
 import {writeFile,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+const fromGate=process.argv.includes('--from-gate');
+const river=fromGate||process.argv.includes('--river');
+const riverPath=process.env.RIVER||'000';
 const workshop=process.argv.includes('--workshop');
 const inscribe=workshop||process.argv.includes('--inscribe');
 const played=new Set();
@@ -21,7 +25,7 @@ const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
   process.env.SEED=process.env.SEED||'848131773';
-  process.env.CASE=process.env.CASE||(workshop?'workshop':inscribe?'forge':rescue?'rescue':mage?'mage':relay?'relay':'final');
+  process.env.CASE=process.env.CASE||(fromGate?'dock':river?'river':workshop?'workshop':inscribe?'forge':rescue?'rescue':mage?'mage':relay?'relay':'final');
   process.env.W=process.env.W||'1440';process.env.H=process.env.H||'900';
 }
 if(web){
@@ -52,7 +56,7 @@ await session(async({page:p,shot})=>{
   const seen=new Set();
   const snap=async (id,force=false)=>{
     if((!shots&&!force)||seen.has(id))return;
-    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|enamel|enamel-small|trial-map|crucible[0123]|master|offer|friends|key-bearers|carry|rescued[159]|flight|healing|coals|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
+    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|dawn|crossing|pier|lamps|harbor|skiff|convoy|crew|wheel-gift|whirlpool|wake|pilot|shelter|locks|16-phase[012]|harvest|depths|sea-map|enamel|enamel-small|trial-map|crucible[0123]|master|offer|friends|key-bearers|carry|rescued[159]|flight|healing|coals|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
     seen.add(id);await shot(id);
   };
   let down=new Set();
@@ -62,7 +66,19 @@ await session(async({page:p,shot})=>{
     down=new Set(keys);
   }
   if(mage)process.env.SEED=process.env.SEED||'13435';
-  if(process.env.SEED){
+  if(fromGate){
+    let journey;
+    const profile=emptyBook();
+    const test=drive({seed:+process.env.SEED||848131773,gear,element,path:2,onStep(g){
+      if(g.modal==='crossing'&&!journey){recordProgress(profile,g);journey=pack(profile,g);}
+    }});
+    assert.ok(test.win&&journey);
+    await click('chronicle');
+    const chooser=p.waitForEvent('filechooser');await click('import');
+    await (await chooser).setFiles({name:'Crossing.json',mimeType:'application/json',buffer:Buffer.from(journey)});
+    await click('adopt');await click('play');
+    await log('Imported a complete simulation at the final bell via the Chronicle');
+  }else if(process.env.SEED){
     await click('character');
     if(mage){await click('vow:mage');await snap('character');}
     await p.locator('#worldNumber').fill(process.env.SEED);
@@ -103,6 +119,15 @@ await session(async({page:p,shot})=>{
         const best=g.choices.find(k=>perks[k].element===element)||g.choices.find(k=>['blade','fury','tempo','orbit','blood'].includes(k))||g.choices.at(-1);
         await snap('talents');await key(String(1+g.choices.indexOf(best)));
       }else if(g.modal==='element'){await snap('attune');await click('element:'+element);}
+      else if(g.modal==='crossing'){
+        await snap('crossing');
+        await click(river?'descend':'ending');
+        if(river){
+          const book=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().book);
+          assert.equal(book.wins,1);assert.equal(book.voices,3);assert.equal(book.maxDanger,1);
+          await snap('pier');
+        }
+      }
       else if(g.modal==='revive'){await snap('revive');await key('Enter');}
       else if(g.modal==='shrine')await key('Escape');
       else if(g.modal==='rescue'){
@@ -177,7 +202,7 @@ await session(async({page:p,shot})=>{
           assert.equal((await read()).run.modal,'map');
           const current=derive((await read()).run.hero).harmony;
           if(current)played.add(current);
-          if(g.routes.length===2){
+          if(stage<12&&g.routes.length===2){
             await click('pledge');
             if(stage===0){
               assert.equal(current,'stormstorm');
@@ -188,7 +213,8 @@ await session(async({page:p,shot})=>{
             assert.equal((await read()).run.pledged,true);
           }
         }
-        await key(g.routes[1]&&route[stage]==='1'?'2':'1');
+        const next=stage>=12?riverPath[stage-12]:route[stage];
+        await key(g.routes[1]&&next==='1'?'2':'1');
       }else if(g.modal==='win'||g.modal==='lost'){
         win=g.modal==='win';
         if(win)await p.waitForTimeout(5200);
@@ -263,6 +289,19 @@ await session(async({page:p,shot})=>{
       target=enemy;
       attack=d<w.reach+.85;
       if(h.techCd<=0&&d<(h.equip.weapon.gear==='crossbow'?7:w.reach+.3))taps.push('k');
+      if(g.tide){
+        if(g.room.goal==='lights'&&g.roomTime>1.5)await snap('lamps');
+        if(g.room.goal==='lights'&&g.tide.next===2)await snap('harbor');
+        if(g.tide.boat?.progress>.277)await snap('skiff');
+        if(g.tide.eddies.length&&g.roomTime>2.9)await snap('whirlpool');
+        if(g.room.goal==='boss'){
+          if(g.roomTime>.921)await snap('pilot');
+          if(boss?.cast?.surge&&boss.cast.wait-boss.cast.left>.784)await snap('shelter');
+          if(boss?.cast?.skiff&&boss.cast.left<1.32)await snap('convoy');
+          if(g.tide.convoy.length===2&&boss)await snap('crew');
+          if(g.marks.filter(m=>m.kind==='lane').length>6)await snap('locks');
+        }
+      }
       if(mage){
         const n=h.stars.length;
         if(g.stage===0&&h.starCount===0)await snap('opening');
@@ -281,6 +320,10 @@ await session(async({page:p,shot})=>{
         target=shift(h,angle(h,enemy)+(h.stars.length===1?1.134:-.821),3.28);
       }
       if(g.room.goal==='chime'&&g.chime<1&&dist(g.room.centre,h)>g.room.radius-.82)target=g.room.centre;
+      const port=riverTarget(g);
+      if(port){
+        target=dist(h,port)>(port.surge?1.61:port.progress!=null?2.018:1.138)?port:null;
+      }
       if(rescue&&g.trial?.status==='active'){
         const t=g.trial;
         if(t.found>=2)target=t;
@@ -338,6 +381,13 @@ await session(async({page:p,shot})=>{
     assert.equal(hero.rescues,3);assert.ok(cycled);
     assert.deepEqual(hero.friends,{rook:1,moth:1,newt:1});
   }
+  if(river){
+    const r=(await read()).run;
+    assert.ok(r.stage===16&&r.hero.bosses===4&&r.recorded&&r.riverRecorded);
+    assert.equal(stats.returns,1);assert.equal(stats.boats,r.tide.convoy.length);assert.ok(stats.bestReturn>stats.best);
+    assert.ok(stats.found.includes('wheel'));
+    await log('The city and the river each counted once. New relics',JSON.stringify(r.discoveries));
+  }
   if(mage){
     const wizard=(await read()).run.hero;
     await log('Mage stars',wizard.starCount,'hits',wizard.starHits,'novas',wizard.novaCount);
@@ -347,7 +397,7 @@ await session(async({page:p,shot})=>{
   assert.equal(win,true);assert.equal(stats.voices,3);assert.equal(stats.wins,1);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),saveKeys().journey),null);
   await click('home');await click('chronicle');await snap('chronicle');
-  const gift=stats.found[0];
+  const gift=river?'wheel':stats.found[0];
   if(gift)await click('memory:'+gift);
   await key('Escape');
   await click('character');await click('vow:monk');await click('danger:more');
@@ -356,9 +406,17 @@ await session(async({page:p,shot})=>{
   const next=(await read()).run;
   assert.equal(next.hero.vow,'monk');assert.equal(next.danger,1);
   if(gift)assert.equal(next.hero.memory,gift);
+  if(river){
+    await key('e');await p.waitForTimeout(180);
+    const fires=(await read()).run.fields.filter(f=>f.kind==='wakeFire');
+    assert.equal(fires.length,2);assert.ok(fires.every(f=>f.left>0));
+    await snap('wheel-gift');
+    await log('Two orbiting fires in the next campaign from the Pilot’s Wheel memory');
+  }
   await p.keyboard.press('Escape');
-  assert.equal(phases.size,9);
-  assert.equal(mainTheme.size,4);
+  assert.equal(phases.size,fromGate?3:river?12:9);
+  if(fromGate)assert.ok(mainTheme.has('tide')&&mainTheme.has('warden'));
+  else assert.equal(mainTheme.size,river?5:4);
   assert.equal(withAudio,true);
   await log('Passed final boss and post-game unlocks. Audio clock playing',withAudio);
 },{name,limit:2400,width:+process.env.W||1366,height:+process.env.H||830,watch:true});

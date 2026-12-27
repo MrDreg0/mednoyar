@@ -53,3 +53,41 @@ for(const element of ['ember','frost','storm']){
   assert.ok(rows.some(r=>r.win&&r.novas>=3));
   console.log('mage',element,rows.filter(r=>r.win).length+'/'+runs,'wins • stars',avg('stars'),'supernovas',avg('novas'),'star hits',avg('hits'),'time',avg('time'));
 }
+
+// The additional route is a commitment at the third gate. Include losses
+// before the gate, and report them separately from deaths at the waterfront.
+const portRuns=[];
+for(const [id,options] of [
+  ['normal',{}],
+  ['no river rolls',{riverDodge:false}],
+  ['oaths',{pets:['rook','newt','moth'],forge:['frost','storm'],hardPath:true}],
+  ['V',{danger:5,forge:['bell','frost'],pets:['moth','moth','moth']}],
+  ['X',{danger:10,forge:['storm','ember'],pets:['rook','rook','rook']}]
+]){
+  const rows=[];
+  for(const [i,seed] of seeds.entries()){
+    const gear=['staff','crossbow','pike','sword'][i%4];
+    const element=['ember','frost','storm'][i%3];
+    const river=(i%8).toString(2).padStart(3,'0');
+    const phases=new Set();let first=0,damage=0,hp=0;
+    const {game:g,stage,win,time,revives}=drive({seed,gear,element,river,path:i%3,...options,onStep(s){
+      if(s.stage<=12)return;
+      if(hp>s.hero.hp)damage+=hp-s.hero.hp;
+      hp=s.hero.hp;
+      if(s.stage!==16)return;
+      first||=s.time;
+      if(s.boss)phases.add(s.boss.phase);
+    }});
+    assert.ok(g.over,'unresolved journey '+[id,seed,gear,river,stage].join('/'));
+    const row={id,seed,gear,element,river,win,stage,revives,damage:Math.round(damage),
+      riverTime:g.baseTime?Math.round(time-g.baseTime):null,finalTime:first?Math.round(time-first):null,
+      phases:[...phases],boats:g.tide?.convoy.length||0,level:g.hero.level};
+    rows.push(row);portRuns.push(row);
+  }
+  const deep=rows.filter(r=>r.riverTime!==null),won=rows.filter(r=>r.win);
+  const avg=(a,k)=>Math.round(a.reduce((s,r)=>s+r[k],0)/Math.max(1,a.length));
+  console.log('river',id,'departures',deep.length+'/'+runs,'wins',won.length,'incoming damage',avg(deep,'damage'),
+    'extension (s)',avg(won,'riverTime'),'last boss (s)',avg(won,'finalTime'),'three phases',won.filter(r=>r.phases.length===3).length,'both boats',won.filter(r=>r.boats===2).length);
+  if(id==='normal')assert.ok(won.length);
+}
+await writeFile('output/river-balance.json',JSON.stringify(portRuns,null,2));

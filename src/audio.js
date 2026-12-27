@@ -1,5 +1,5 @@
 import {clamp} from './math.js';
-const music=['gate','garden','forge'];
+const music=['gate','garden','forge','tide'];
 function trackSource(name){
   const asset=document.getElementById('score-'+name);
   return asset?asset.textContent:'./'+name+'.mp3';
