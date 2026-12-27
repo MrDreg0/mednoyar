@@ -1,93 +1,82 @@
-# Меднояр · Последний звонарь
+# Mednoyar · The Last Bell Ringer
 
-**Mednoyar · The Last Bell Ringer** — an Astra-based, single-player isometric action RPG for the desktop browser. Built with **Astra Persistent**, Three.js and WebGL 2. Russian interface. Plays offline.
+**Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Скачать игру одним HTML-файлом**](https://github.com/MrDreg0/mednoyar/releases/download/v1.0/Mednoyar.html) · [Релизы](https://github.com/MrDreg0/mednoyar/releases) · [Исходники 1.0](https://github.com/MrDreg0/mednoyar/archive/refs/tags/v1.0.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.0/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.0](https://github.com/MrDreg0/mednoyar/releases/download/v1.0/Mednoyar-1.0-source.zip)
 
-![Сторожевая звонница. Игровой кадр без интерфейса](docs/screenshots/01-belfry.png)
+![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
 
-Под висячими мостами спит город. Верните голоса трём колоколам, пока Слепой литейщик не превратил последний из них в якорь. Вызовите цепную молнию, расколите замёрзший отряд или подожгите мост, а затем соберите оружие для следующего боя.
+A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear or pick them off from the parapet with a crossbow.
 
-## Быстрый запуск
+## Play offline
 
-Скачайте **Mednoyar.html** по ссылке выше и откройте локальный файл в браузере с WebGL 2. Подойдут клавиатура и мышь или трекпад. Интернет после скачивания не нужен. Если открыли архив исходников, перейдите к разделу [Сборка из исходников](#сборка-из-исходников).
+1. Download **Mednoyar.html** above and open the saved file in a desktop browser with WebGL 2. The file includes the game, fonts, music and sound effects. No installation or internet connection is needed after download.
+2. Press **Enter** to begin or continue. Move with **WASD** and hold **J** to attack with automatic targeting. Use **K** for your weapon technique. You can also aim with the mouse and attack with the left and right buttons.
+3. Defeat the horned guard and its reinforcements. Inspect dropped gear with **F**, then ring the bell to choose an element. **G** opens the route selection after a fight. Gear you leave behind turns into copper.
 
-**Enter** начинает или продолжает поход. Двигайтесь на **WASD**, удерживайте **J** для серии с автоприцелом или направляйте удары мышью. Бейте в колокол рядом с противником клавишей **F**. Справка открывается на **C**. **H** скрывает интерфейс для снимка.
+## The journey
 
-## Поход в кадрах
+Fight through the belfry and three districts, each with its own three-phase guardian. The route ahead is a choice between the layout, the objective, the reward and the curse attached to it. You can enter a world seed on the character screen to revisit the same sequence of offers.
 
-| Каменный дозор | Висячие сады |
+| The Stone Watch | The Hanging Gardens |
 | --- | --- |
-| ![Оленяр встречает звонаря с самострелом](docs/screenshots/04-stag.png) | ![Цепная молния в бою с Ткачихой](docs/screenshots/05b-water.png) |
-| **Кузня и снаряжение** | **Горны рассвета** |
-| ![Сравнение оберега у кузнеца](docs/screenshots/06-equipment.png) | ![Выпад копьём на литейной площадке](docs/screenshots/07-forge.png) |
+| ![Fighting the antlered keeper with a crossbow](docs/screenshots/04-stag.png) | ![Chain lightning during the third phase of the flood weaver fight](docs/screenshots/05b-water.png) |
+| **The smith** | **The Forges of Dawn** |
+| ![Comparing a smith’s charm against equipped gear](docs/screenshots/06-equipment.png) | ![A spear charge against a new wave of guards](docs/screenshots/07-forge.png) |
 
-## Управление
+- **Build around an element.** Stack fire and make burning enemies explode, shatter frozen targets for shielding or use critical hits to drive chain lightning. There are 21 rankable talents.
+- **Spend copper between battles.** Temper an item up to three times, rest, refill a potion or ask the smith for another offer.
+- **Leave a legacy.** The guardians unlock new starting vows. After a victory, choose one discovered gift from the 12 named items in the Chronicle to bring into a future run. Matching items do not double that gift.
+- **Raise the stakes.** Finish the highest unlocked Fracture to open the next of ten difficulty tiers. A gentler mode is available in the title screen settings for a new run at base difficulty.
 
+## Controls
 
-| Действие | Клавиши |
-|---|---|
-| Двигаться относительно экрана | WASD или стрелки |
-| Направлять удары, выполнять серию, применить приём оружия | Курсор, удерживать левую кнопку, правая кнопка |
-| Автоматически целиться и атаковать, применить приём | Удерживать J, нажать K |
-| Рывок с неуязвимостью | Пробел или Shift, два заряда |
-| Заклинание выбранной стихии | Q после первого боя |
-| Большой звон, оглушение и отражение снарядов | E при 100% заряда |
-| Выпить зелье | R |
-| Добыча, алтарь, колокол, врата | F рядом с объектом |
-| Осмотреть вещь или дойти до ворот после боя | Щелчок по вещи, её подписи или вратам |
-| Открыть путь сразу после победы | G |
-| Снаряжение, после боя ещё и кузня | I или B |
-| План текущей площадки | Удерживать Tab. Бой продолжается |
-| Выбрать карточку или решить судьбу находки | 1, 2, 3 или щелчок |
-| Справка, пауза, звук, фоторежим | C, Esc, M, H |
-| Масштаб камеры | Колесо мыши или настройки |
+| Action | Keyboard or mouse |
+| --- | --- |
+| Move relative to the screen | WASD or arrow keys |
+| Aim, attack continuously, weapon technique | Mouse, hold left button, right button |
+| Auto-targeted attacks, technique | Hold J, press K |
+| Evade with brief invulnerability | Space or Shift, two charges |
+| Elemental skill after the first battle | Q |
+| Great Peal at full resonance | E to stun enemies and reflect projectiles |
+| Drink a potion | R |
+| Pick up loot, use a shrine, bell or gate | F nearby |
+| Walk to an item or gate after battle | Click it or its label |
+| Continue after battle | G |
+| Equipment and smith | I or B |
+| Local map while combat continues | Hold Tab |
+| Choose an option | Click or press 1, 2 or 3 |
+| Help, pause, sound, hide interface | C, Esc, M, H |
+| Camera zoom | Mouse wheel or settings |
 
-## Как устроен поход
+## Saves
 
-Поход состоит из звонницы и трёх глав по четыре площадки. На развилках видны планы будущих арен, задания, награды и проклятия. С маршрута с повышенным риском можно принести именную вещь или дополнительный талант. Каждый район охраняет смотритель с тремя фазами боя.
+Progress is stored locally in your browser. Use **Esc → Сохранить и выйти** to save and return to the title. Continue in the same browser at the same address. Renaming or moving a local HTML file can change its storage location. Browsers may restrict local saves in private windows.
 
-* Смена меча, копья или самострела меняет серию ударов и приём. Надетые вещи видны на герое. У кузнеца можно трижды закалить вещь, отдохнуть, пополнить зелья и сменить товар.
-* Оставленные вещи автоматически переплавляются в медь при переходе. Чтобы выбрать, что надеть или сохранить, осмотрите находки перед переходом. Вернуться с карты к добыче можно через Esc.
-* Из 21 таланта часть доступна только одной стихии. Например, «Тлеющий след» поджигает врагов приёмом, а «Пороховой прах» взрывает их при гибели. Для Инея совместите раскол льда с «Приливом». Для Грозы ищите повышенный шанс крита и «Короткую цепь».
-* Один раз за поход можно вернуться после падения. Победы над смотрителями открывают Копейщика, Егеря и Схимника. Первая победа над всеми тремя открывает Излом. За каждое прохождение на предельной доступной ступени открывается следующая, вплоть до десятой.
-* В Летописи есть 12 именных вещей. После победы выберите один найденный дар для следующего похода. Его эффект не удваивается при повторном получении такой же вещи.
-* Для более спокойного старта включите щадящий режим в настройках у звонницы. Он действует в новом походе на нулевой ступени Излома.
+## Build from source
 
-## Сохранение
-
-Поход, летопись и настройки хранятся локально в браузере. Игра сохраняется во время боя, при важных решениях и при выходе на паузу. Для надёжного выхода выберите **Esc → Сохранить и выйти**. При потере фокуса бой останавливается.
-
-Продолжайте в том же браузере по тому же адресу. У локальных файлов перенос или переименование может сменить хранилище. У сайта и автономного HTML отдельные сохранения. При недоступном хранилище игра предупредит и позволит играть до закрытия страницы. В новом походе можно вручную ввести зерно мира. Оно определяет предложения на развилках с учётом предыдущих выборов. Расклад боя и добыча зависят ещё и от действий игрока.
-
-## Сборка из исходников
-
-Проверено на macOS arm64 с Node.js 26.9.0 и npm 11.19.1. Для сборки архивов нужны системные `zip` и `unzip`. При первой установке зависимостей без локального кэша потребуется сеть. Выполните команды в корне проекта
+The source package includes the game code and local assets. The release build has been verified with Node.js 26 and npm 11 on Apple silicon. The archive scripts use `zip` and `unzip`.
 
 ```sh
 npm ci
 npm run release
 npm run check:release
+npm test
 ```
 
-| Путь или команда | Назначение |
-|---|---|
-| `release/Mednoyar.html` | Один переносимый HTML для запуска без сервера |
-| `release/Mednoyar-1.0-web.zip` | Статическая сборка, `index.html` в корне, 4 MP3 и лицензии |
-| `npm run build` | Пересобрать статические файлы в `dist/` |
-| `npm start` | Собрать и открыть доступ только на `http://127.0.0.1:4178/`. Остановка через Control+C |
-| `npm run dev` | Пересборка при обновлении страницы |
-| `npm run package` | Собрать архив с исходниками и копию памятки после `npm run release` |
-| `npm test` | Автоматические проверки правил, геометрии, планов и прохождения |
+`npm start` serves the game at [127.0.0.1:4178](http://127.0.0.1:4178/). Use `npm run dev` to rebuild on page refresh. To stop either server, press Control+C.
 
-Веб-версия использует относительные пути, не требует серверной логики, ключей и внешних ресурсов. Для собственного хостинга нужны HTML с разрешёнными встроенными скриптами и стилями, MP3 с типом `audio/mpeg` и шрифты из `data:`.
+| Output | Contents |
+| --- | --- |
+| `release/Mednoyar.html` | Portable, single-file game |
+| `dist/` | Static site with relative asset URLs |
+| `release/Mednoyar-1.0-web.zip` | Ready-to-host archive with the entry point at the root |
+| `npm run package` | Source archive, quick start and checksums after a release build |
 
-## Авторы и лицензии
+## Credits and licenses
 
-Проект MrDreg0, создан с **Astra Persistent**. Оригинальные части проекта доступны по [лицензии MIT](LICENSE). Сторонние компоненты сохраняют свои лицензии и [уведомления об авторских правах](THIRD_PARTY_NOTICES.txt).
+Mednoyar is a project by **MrDreg0** developed with **Astra Persistent**. Its architecture, characters and effects are generated and animated in real time. All screenshots here come from the running game. The four original instrumental themes were made with Sound. Combat sounds and bell resonances are synthesized with Web Audio.
 
-Сцены, анимация, сражения и интерфейс созданы для «Меднояра». Объекты мира строятся из геометрии в `src/art/`. Для музыки созданы четыре оригинальные инструментальные дорожки с помощью Sound. Удары, звон и другие эффекты синтезируются в `src/audio.js`.
+Original project content is available under the [MIT License](LICENSE). Three.js retains its MIT license. Cormorant Garamond and Alegreya Sans retain the SIL Open Font License. The [full third-party notices](THIRD_PARTY_NOTICES.txt) are included in the standalone file and the static site. Development tools include [esbuild](https://github.com/evanw/esbuild) and [Playwright](https://github.com/microsoft/playwright).
 
-Рендер использует Three.js под лицензией MIT. Cormorant Garamond и Alegreya Sans распространяются на условиях SIL Open Font License. Полные тексты находятся в `dist/LICENSES.txt` и встроены в автономный HTML. В инструментах разработки используются [esbuild](https://github.com/evanw/esbuild) и [Playwright](https://github.com/microsoft/playwright).
-
-[Художественные ориентиры](docs/STYLE.md) · [Воспроизведение проверок](docs/TESTING.md) · [Короткая памятка](docs/QUICKSTART.txt)
+[Quick start](docs/QUICKSTART.txt) · [Visual direction](docs/STYLE.md) · [Testing](docs/TESTING.md)

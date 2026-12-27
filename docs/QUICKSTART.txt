@@ -1,36 +1,34 @@
-МЕДНОЯР
-Последний звонарь · 1.0
+MEDNOYAR · THE LAST BELL RINGER
+Version 1.0 · Astra-based · Created with Astra Persistent
 
-Откройте Mednoyar.html в настольном браузере с WebGL 2.
-Интернет, установка и сервер не нужны. Enter начинает или продолжает поход.
-Нажмите H на заставке, чтобы рассмотреть звонницу без надписей.
-Повторное нажатие вернёт интерфейс.
+The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
+No installation, server or internet connection is required after download.
 
-ПЕРВЫЙ БОЙ
+YOUR FIRST FIGHT
 
-Двигайтесь на WASD или стрелках. Направьте курсор на рогача и удерживайте
-левую кнопку мыши. Правая запускает приём оружия. Можно играть на клавиатуре
-и удерживать J для атак с автоприцелом. Приём тогда на K.
+Press Enter to start or continue. Move with WASD or the arrow keys.
+Aim with the mouse. Hold the left button to attack and press the right button
+to use your weapon technique. For automatic targeting, hold J and press K.
 
-Пробел даёт два рывка. Пройдите рывком сквозь красную разметку удара.
-Нажмите F у колокола, чтобы оглушить врагов. R восстанавливает здоровье.
-Когда шкала заполнится, E отразит летящие в вас снаряды.
+Space evades an incoming hit. You have two charges. F near the bell stuns
+nearby enemies. R drinks a potion. At full resonance, E reflects projectiles.
 
-После боя щёлкните по находке или подойдите и нажмите F. В I есть кузня.
-Ударьте в колокол или нажмите G. Выберите стихию. Теперь Q запускает заклинание.
-Вещи на земле при переходе превратятся в медь.
+After combat, click a dropped item or walk up and press F. Press 1 to equip,
+2 to store or 3 to smelt. Open equipment with I. The smith is available here
+between encounters. Leftover items become copper when you leave.
 
-Tab показывает план, пока вы держите клавишу. Бой продолжается.
-C открывает справку. Esc ставит бой на паузу. M переключает звук.
-Колесо мыши меняет масштаб. Для спокойного старта включите в настройках
-щадящий режим перед новым походом.
+Ring the bell or press G. Pick an element and cast its skill with Q.
+Choose your next route by clicking a card or pressing its number.
 
-КАК ВЕРНУТЬСЯ
+THE ROAD BACK
 
-Выберите «Сохранить и выйти» через Esc. Продолжайте в том же браузере
-по тому же адресу. Перенос HTML может скрыть сохранение. Браузер может
-ограничить локальную запись, особенно в приватном окне.
+Hold Tab for a local map. Combat continues while the map is open.
+C opens help. Esc pauses. M toggles sound. H hides the interface.
+The mouse wheel adjusts the camera.
 
-Первый поход открывает новые клятвы по мере побед над смотрителями.
-После рассвета выберите в Летописи один из найденных даров и попробуйте
-новую ступень Излома. В выборе героя можно ввести зерно мира 848131773.
+Use Esc and select Save and exit (Сохранить и выйти). Saves are local to
+the browser and address. Moving an offline file may hide its previous saves.
+
+Defeat the three guardians to unlock more starting vows. After a victory,
+use the Chronicle to carry a discovered item gift into your next run.
+Enter 848131773 on the character screen to try a reproducible world seed.

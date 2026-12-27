@@ -1,14 +1,12 @@
-# Меднояр • художественные ориентиры
+# Mednoyar · Visual direction
 
-[Ракурс звонницы](screenshots/01-belfry.png) задаёт масштаб города и персонажей. Все элементы мира, включая фон и силуэты на дальних планах, строятся в движке.
+[The belfry](screenshots/01-belfry.png) establishes the scale. Its masonry, distant arches and silhouettes are built in the engine.
 
-- **Масштаб.** Камера смотрит сверху под углом около 32°. Параллельные линии кладки сходятся к диагоналям экрана. В первом кадре герой внизу, противник справа в глубине, колокол чуть левее центра. Шлем с плащом занимают примерно одну седьмую высоты кадра. Бронзовое устье в полтора-два раза шире роста человека.
-- **Материал.** Гранитные блоки с отдельными торцами, выбоинами, светлыми фасками, тёмными швами и пятнами слюды. Бронза с тёплыми бликами на рёбрах и потемневшими углублениями. У ткани крупные складки и рваный низ. Небольшой силуэт должен сохранить характер на уменьшенном кадре.
-- **Свет.** Тени графитовые с фиолетовым оттенком, внизу ущелья холодная синяя дымка. Пламя с белым ядром, золотой ореол, отражение на мостовой. Руны образуют светящийся пояс, камни между ними остаются видны. В трёх главах меняются погода, материал, растительность и акценты.
-- **Композиция.** Аркады, стены, цепи и хоругви окружают свободную боевую площадку. Под мостами видны дополнительные уровни города. Подвижны пламя, искры, ткань, туман, язык колокола и фигуры. Ближние конструкции уступают место игроку при перекрытии.
-- **Бой.** Красный плащ, серебряный закрытый шлем, яркая грань оружия. Силуэты врагов различаются массой, стойкой и оружием. Опасные зоны отмечаются контуром, направлением и нарастающей заливкой. Для собственной магии служат янтарь, бирюза и индиго.
-- **Интерфейс.** Гравированная потемневшая медь, тонкое золото, слоновая кость. Крупные надписи Cormorant Garamond, рабочий текст Alegreya Sans. Небольшие знаки способностей и вещей с рисунком по их действию. Центр экрана свободен для боя.
+- **Camera.** An orthographic view looks down at roughly 33 degrees. Keep the red cloak near the lower edge of the opening shot and the bronze bell left of center. The horned guard waits near the far gate.
+- **Material.** Use separate granite blocks, chipped faces, pale bevels, dark joints and speckled mineral surfaces. Bronze glints along raised edges. Deep grooves hold patina. Cloth folds should remain visible at thumbnail size.
+- **Light.** Graphite shadows and cold haze give depth to the chasm. Warm torchlight catches the paving. Leave stone between the glowing runes. Each district has its own weather, foliage, material palette and accent hue.
+- **Motion.** Flames, chains, water, cloth, the clapper and moving figures establish scale. Keep the fighting space open. Cut away foreground pieces that hide an attack or the player.
+- **Combat.** The silver helmet, cape and bright weapon edge identify the hero. Enemy posture and weapon silhouettes communicate their roles. Outline dangerous areas and let the fill build toward impact. Reserve amber, cyan and violet for the three player elements.
+- **Interface.** Dark copper, fine gold lines and ivory type. Set titles in Cormorant Garamond and working text in Alegreya Sans. Draw equipment and ability symbols on a common grid. Keep the center clear.
 
-## В движении
-
-Входная сцена переходит прямо в бой. На узких экранах камера сохраняет обе фигуры в кадре, на широких открывается больше пролётов моста. Нажмите H, чтобы спрятать интерфейс.
+The opening view flows directly into combat. Press **H** to examine a frame without interface text. Wide screens reveal more of the bridge.

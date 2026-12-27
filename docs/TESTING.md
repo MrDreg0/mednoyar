@@ -1,10 +1,6 @@
-# Проверка «Меднояра» 1.0
+# Testing Mednoyar
 
-Проверки браузера запускаются в отдельном Chromium через Playwright 1.56.1 с аргументом `--mute-audio`. Системная громкость не меняется. Данные каждого посещения хранятся в изолированном временном профиле теста.
-
-## Подготовка
-
-Из корня исходников выполните
+## Build and simulation
 
 ```sh
 npm ci
@@ -14,9 +10,13 @@ npm test
 npm run test:balance
 ```
 
-`check:release` сравнивает файлы веб-архива с `dist`, проверяет тексты лицензий, четыре встроенных MP3, восемь файлов шрифтов и совпадение кода автономной и веб-версий. Для сверки уже переданного комплекта на Mac перейдите в `release` и выполните `shasum -a 256 -c SHA256SUMS.txt` **до** пересборки. Упаковка веб-архива учитывает время записи файлов.
+The release check compares the web archive with the contents of `dist/`, verifies license texts and checks the four local tracks, eight font subsets and game code in the offline file. To verify downloaded assets on macOS, place the files in the same folder as `SHA256SUMS.txt` and run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding. ZIP timestamps may differ across builds.
 
-Для браузерных проверок нужен Chromium. Установить совместимую версию и выполнить локальные сценарии можно так
+The Node tests cover world generation, reachability, combat, equipment, saving, resurrection and complete runs. The balance script exercises a range of starting conditions and difficulty settings. Its driver reacts every simulation tick, so the results do not estimate human completion rates.
+
+## Browser checks
+
+Install the matching Playwright Chromium shell and run from the repository root.
 
 ```sh
 npx playwright install chromium --only-shell
@@ -28,23 +28,17 @@ npm run test:perf -- --standalone
 npm run test:journey -- --proof
 ```
 
-Для проверки сайта запустите `npm start`, дождитесь адреса `http://127.0.0.1:4178/` и во втором терминале выполните `npm run test:smoke -- --web`. Для полного похода по веб-версии выполните `npm run test:journey -- --web`. По завершении остановите сервер клавишами Control+C.
+| Script | Coverage |
+| --- | --- |
+| `test:smoke` | Start from the offline HTML, attack, evade, save, reload, inspect gear, choose an element and advance |
+| `test:layouts` | Fonts, settings, menu and HUD geometry at five desktop sizes |
+| `test:controls` | Mouse targeting, both buttons, world seed, zoom, mute, pickup path, equipment and reload |
+| `test:defeat` | Fall, reload at the last-chance prompt, revive, lose, retry the same seed and surrender |
+| `test:perf` | Frame intervals on both quality settings |
+| `test:journey` | Fight through the campaign, choose routes, temper gear, defeat the guardians and check post-game progression |
 
-## Что проверяют сценарии
+For the web build, run `npm start` and execute `npm run test:smoke -- --web` or `npm run test:journey -- --web` in another terminal. Stop the server with Control+C.
 
-| Проверка | Покрытие |
-|---|---|
-| `npm test` | 32 теста. Геометрия мира и персонажей, проходимость развилок, навигация, ход сражения, 12 именных эффектов, сочетания стихий, инвентарь, кузня, воскрешение, поражение, сохранение и три полных прохождения в симуляции. |
-| `test:balance` | 63 симуляции. Одинаковые девять начальных условий сравниваются при ограниченном наборе действий, в обычном и щадящем режиме и на ступенях Излома 1, 4, 7, 10. Отчёт в `output/balance.json`. |
-| `test:smoke` | Настоящий файл через `file://` без параметров страницы и без сети. Заставка, удар и рывок, пауза, выход с сохранением, перезагрузка, снаряжение, первая развилка и применение Q. |
-| `test:layouts` | От 1024 × 640 до 1920 × 1080, включая 1920 × 810. Размеры и взаимное положение основных элементов, меню, шрифты, настройки и продолжение похода. |
-| `test:controls` | Ввод зерна, реальные движения мыши и обе кнопки, масштаб, M, Tab, путь до добычи, экипировка, загрузка и завершение похода через меню. |
-| `test:defeat` | Падение под ударами первого противника, восстановление после перезагрузки, второй шанс, поражение, повтор с тем же зерном и добровольное завершение. |
-| `test:perf` | Подсчёт кадров по `requestAnimationFrame` в начале игры на двух настройках рендера. |
-| `test:journey` | Браузерный игрок выбирает путь, использует способности, собирает вещи, улучшает их, меняет предложение кузнеца и проходит финал. После победы проверяются Летопись, дар, Схимник и Излом. |
+The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning. Timing, drops and the final build vary between runs.
 
-Для `test:smoke`, `test:defeat` и `test:layouts` используется тот же адрес, что при двойном щелчке по файлу. Для навигации автоматического игрока и измерения кадров у остальных браузерных сценариев есть режим `?inspect=1`. Он возвращает копию состояния и показания рендера. Бой управляется событиями клавиатуры и мыши. Скрипт не выдаёт уровни, здоровье или вещи и не пропускает комнаты. Ввод, сохранение и частота кадров остаются реальными. Отдельные симуляции на Node.js выполняют игровую логику без отрисовки.
-
-`--proof` задаёт зерно 848131773, выбирает Грозу и по возможности самострел. При развилках сценарий выбирает карточки **1, 1, 2 / 2, 1, 2 / 1, 2, 2**. Между тройками и в финале идут обязательные бои со смотрителями. Моменты ввода в браузере немного различаются в каждом запуске, что меняет ход боя, находки и время. Проверка требует увидеть все девять фаз и воспроизведение четырёх музыкальных тем.
-
-Кадры и протоколы сохраняются в `output/playwright/`.
+Local captures go to `output/playwright/`. The test output is excluded from the repository.
