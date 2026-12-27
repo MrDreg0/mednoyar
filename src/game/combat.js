@@ -14,7 +14,7 @@ export function heal(g,n){
   h.hp+=got;
   if(got>.5)g.fx('text',h,.974,{text:'+'+Math.round(got),color:0x83f4b1,up:2.29});
 }
-function shield(g,n,seconds=6,cap=.475){
+export function shield(g,n,seconds=6,cap=.475){
   const h=g.hero;
   h.shield=Math.max(h.shield,Math.min(h.shield+n,g.stats.maxHp*cap));
   h.shieldTime=Math.max(h.shieldTime,seconds);
@@ -30,7 +30,7 @@ function stun(e,d,major=false){
   if(e.cast)e.cool=.516;
   e.cast=null;e.charge=null;
 }
-function ignite(e,layers=1){
+export function ignite(e,layers=1){
   if(e.dead)return;
   e.fire=Math.min(3,e.fire+layers);e.burn=3.07;
   if(e.tick<=0)e.tick=.38;
@@ -54,7 +54,7 @@ export function nearest(g,pos,max=100,except=null,requireSight=false) {
   }
   return best;
 }
-function chain(g,origin,count=3,power=.484,first=null){
+export function chain(g,origin,count=3,power=.484,first=null){
   const h=g.hero,s=g.stats;
   const links=h.perks.link||0;
   const n=count+links+(s.traits.conductor?2:0);
@@ -78,7 +78,7 @@ function chain(g,origin,count=3,power=.484,first=null){
   }
   if(a!==origin)g.emit('volt');
 }
-function field(g,kind,pos,duration,radius,period,extra={}) {
+export function field(g,kind,pos,duration,radius,period,extra={}) {
   g.fields.push({id:g.id++,x:pos.x,z:pos.z,kind,duration,left:duration,r:radius,period,tick:0,...extra});
 }
 function shatter(g,e){
@@ -99,7 +99,7 @@ export function damage(g,e,mult,opts={}) {
   const element=magic||h.element;
   let raw=s.damage*mult;
   if(p.fury&&h.hp<s.maxHp/2)raw*=1+p.fury*.16/(1+p.fury*.16);
-  if(magic)raw*=1+s.magic/100;
+  if(magic||opts.arcane)raw*=1+s.magic/100;
   if(crit)raw*=s.critPower/100;
   if(e.boss&&marked&&p.winterguard)raw*=1+.15*p.winterguard;
   if(e.ward>0)raw*=.56;
@@ -123,6 +123,9 @@ export function damage(g,e,mult,opts={}) {
     if(crit&&traits.prism){ignite(e);chill(g,e);}
     if(tech&&traits.pyre&&!g.fields.some(f=>f.kind==='fire'&&dist(f,e)<1.32))field(g,'fire',e,2,1.54,.467);
     if(push)force(g,e,angle(origin,e),push);
+    if(h.vow==='mage'&&!h.manaCd&&(!magic||opts.arcane)){
+      h.mana=Math.min(100+(p.scribe||0)*16,h.mana+6);h.manaCd=.225;
+    }
     gain(g,tech?1.815:3.27);
   }
   const amount=Math.round(Math.max(1,raw*g.random.range(.937,1.063)));
@@ -227,6 +230,10 @@ export function pulseFields(g,dt) {
       for(const q of g.foes)if(dist(f,q)<f.r+q.r){
         ignite(q);
         damage(g,q,.284,{magic:'ember',passive:true});
+      }
+    }else if(f.kind==='rift'){
+      for(const e of g.foes)if(dist(f,e)<=f.r+e.r){
+        damage(g,e,.335,{arcane:true,magic:g.hero.element,passive:true});
       }
     }else if(f.kind==='storm'){
       const first=nearest(g,f,f.r);

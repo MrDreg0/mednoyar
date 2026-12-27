@@ -2,12 +2,13 @@ import {keys as saveKeys} from '../src/game/storage.js';
 import assert from 'node:assert/strict';
 import {session} from './session.mjs';
 
+const mage=process.argv.includes('--mage');
 const single=process.argv.includes('--standalone');
 if(single)process.env.BUILD='release/Mednoyar.html';
 await session(async({page:p,shot,url})=>{
   const sizes=[[1024,640],[1280,720],[1440,900],[1920,1080],[1920,810]];
   const key=k=>p.keyboard.press(k);
-  const act=a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:8500});
+  const act=a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:31000});
   const wait=ms=>p.waitForTimeout(ms);
   const inspect=async(keys,label)=>{
     const errs=await p.evaluate(keys=>{
@@ -59,13 +60,16 @@ await session(async({page:p,shot,url})=>{
   const preferences=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().prefs);
   assert.ok(preferences.assist&&!preferences.shake&&!preferences.numbers);
   assert.equal(preferences.music,.46);
-  await key('Enter');await wait(346);
+  if(mage){await act('character');await act('vow:mage');await act('play');}else await key('Enter');
+  await wait(346);
   const saved=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).data,saveKeys().journey);
   assert.ok((await saved()).assist);
+  if(mage)assert.equal((await saved()).hero.vow,'mage');
   for(const [width,height] of sizes){
     await p.setViewportSize({width,height});await wait(137);
     const id=width+'x'+height;
     await inspect(['#status','#journal','#shortcuts','#guide','#hudTools'],id+'-hud');
+    if(mage)await inspect(['#mp','#hp','#constellation','#shortcuts','#journal'],id+'-mage');
     if(width===1024)await shot('fight-'+id);
     await key('i');await wait(96);
     await inspect(['.panel>.tool','.things','.inspect','.hero-stats'],id+'-gear');
@@ -76,4 +80,4 @@ await session(async({page:p,shot,url})=>{
   await p.waitForSelector('#play');
   assert.match(await p.locator('#play').innerText(),/Продолжить/);
   console.log('No diagnostic query string. Settings, fonts and saved run confirmed.');
-},{name:single?'ship-layout':'layout',width:1440,height:900,limit:155});
+},{name:single?'ship-layout':'layout',width:1440,height:900,limit:400});

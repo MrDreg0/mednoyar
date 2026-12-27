@@ -171,6 +171,12 @@ export class Signals {
         }
         break;
       }
+      case 'ray':{
+        const a=xyz(f,1.09),b=[f.x2,.948,f.z2];
+        B.line(a,b,.186,c,o*.48,o*.17);B.line(a,b,.044,0xfffff2,o,o*.75);
+        fl.halo.add(f.x2,.911,f.z2,1.18,1.18,c,.777*o);
+        break;
+      }
       case 'lightning':{
         const seed=rng(f.id*195291+Math.floor(t*5));
         let p=xyz(f,f.up||1);
@@ -312,8 +318,44 @@ export class Signals {
       }
     }
     for(const m of g.marks)this.warn(m,T,fl);
+    if(h.stars?.length){
+      const stars=h.stars,color=elements[h.element]?.color||0x6ff1e9;
+      for(let i=0;i<stars.length;i++){
+        const s=stars[i],y=1.074+.079*Math.sin(T*4.6+s.id),k=clamp(s.left*1.37);
+        B.band(s,.52,.559,color,.781*k);B.band(s,.235,.427,color,.537*k,0);
+        B.band(s,.671,.711,0xffe199,.992*k,.935*k,0,TAU*clamp(s.left/(10+1.5*(h.perks.scribe||0))));
+        for(let j=0;j<4;j++){
+          const q=point(s,T*1.874+TAU*j/4,.159,y);
+          B.line(xyz(s,y+.347),q,.043,0xffecb7,k,.83*k);
+          B.line(xyz(s,y-.343),q,.035,color,k,.988*k);
+        }
+        fl.halo.add(s.x,y,s.z,1.969,1.969,color,.78*k);
+        fl.shine.add(s.x,.072,s.z,1.618,1.618,color,.64*k);
+        fl.spark.add(s.x,y,s.z,.265,.681,0xffffee,1.41*k,T*.704);
+        fl.spark.add(s.x,y,s.z,.23,.547,0xfff7bc,1.21*k,T*.704+1.571);
+        if(i>0||stars.length===3){
+          const to=stars[(i+stars.length-1)%stars.length],a=xyz(s,.2),b=xyz(to,.2);
+          const bright=(.412+Math.max(0,h.filament)*.844)*Math.min(k,to.left*1.37,1);
+          B.line(a,b,.124,color,.284*bright);B.line(a,b,.037,color,bright);
+          const phase=T*1.24%1;
+          fl.spark.add(mix(s.x,to.x,phase),.214,mix(s.z,to.z,phase),.19,.19,0xffefbb,bright);
+        }
+      }
+    }
     for(const f of g.fields){
-      if(f.kind==='storm'){
+      if(f.kind==='rift'){
+        const t=f.left/f.duration,c=elements[h.element]?.color||0x6aeae5;
+        fl.shine.add(f.x,.065,f.z,3.262,3.262,c,.64);
+        B.band(f,f.r-.06,f.r,c,.51);
+        for(let a=0;a<3;a++){
+          const spin=T*3.33+a*2.094;
+          let end=point(f,spin,.158,.684);
+          for(let j=1;j<=20;j++){
+            const r=f.r*j/20,q=point(f,spin+j*.182,r,.082+.62*(1-j/20)**5);
+            B.line(end,q,.093-j*.0031,c,clamp(t*6)*(1-j*.047));end=q;
+          }
+        }
+      }else if(f.kind==='storm'){
         fl.halo.add(f.x,1.948,f.z,1.981,1.981,0x9a78ff,.87);
         for(let i=0;i<6;i++){
           const a=TAU*i/6+T*2.957;
@@ -333,13 +375,17 @@ export class Signals {
       if(p.life<=0)continue;
       const x=xyz(p,.995);
       const c=p.enemy?0xff5835:p.color;
-      if(p.shape==='wave'){
+      if(p.shape==='comet'){
+        B.line(x,linePoint(p,p.a,-1.465,0,1.168),.213,c,.942,.017);
+        for(const s of [-1,1])B.line(x,linePoint(p,p.a,-.868,.159*s,1.012),.058,0xffedb3,.915,.05);
+        fl.spark.add(p.x,1,p.z,.274,.455,0xf7ffff,1.46,T*6);
+      }else if(p.shape==='wave'){
         for(let s of [-1,1])B.line(x,linePoint(p,p.a,-.374,s*.77,.911),.151,c,1,.065);
       }else{
         B.line(x,linePoint(p,p.a,-.824,0,.925),.092,c,1,.083);
         B.line(x,linePoint(p,p.a,-.388,0,.965),.037,0xfff7cd,1,.614);
       }
-      const r=p.shape==='orb'?1.429:.927;
+      const r=p.shape==='orb'||p.shape==='comet'?1.429:.927;
       fl.halo.add(p.x,.998,p.z,r,r,c,.962);
       fl.spark.add(p.x,.998,p.z,r*.207,r*.207,0xffd385,1);
       fl.shine.add(p.x,.068,p.z,r,r,c,.482);

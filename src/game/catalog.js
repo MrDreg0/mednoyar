@@ -17,11 +17,13 @@ export const elements={
     action:'Ставит на 5 с громоотвод, бьющий цепными разрядами по ближайшим врагам.',cd:9.2}
 };
 export const weapons={
+  staff:{name:'Посох',icon:'staff',swing:'Комета',skill:'Омут',note:'Парящие сгустки маны. Каждый третий взрывается. Приём стягивает врагов к цели на 2,8 с.',reach:10.35,arc:0,rate:.484,base:.835,cd:6.8},
   sword:{name:'Меч',icon:'sword',swing:'Рубящий веер',skill:'Волчок',note:'Два широких взмаха и круговой удар. Приём наносит три удара вокруг на ходу.',reach:2.49,arc:1.24,rate:.386,base:1,cd:3.9},
   pike:{name:'Копьё',icon:'pike',swing:'Сквозной выпад',skill:'Таран',note:'Узкие выпады пронзают строй. Третий удар длиннее. Приём пробивает ряд врагов с рывком.',reach:3.72,arc:.51,rate:.476,base:1.28,cd:3.4},
   crossbow:{name:'Самострел',icon:'crossbow',swing:'Шквал болтов',skill:'Картечь',note:'Каждый третий выстрел пронзает цель. Приём выпускает два веера по пять болтов.',reach:11.6,arc:0,rate:.321,base:.61,cd:4.25}
 };
 export const linkAction={
+  staff:'Три разрывные кометы',
   sword:'Круговой удар и щит на 3 с',
   pike:'Длинный выпад с пробивной волной',
   crossbow:'Веер из пяти пробивных болтов'
@@ -64,11 +66,13 @@ const uniqueList=[
 export const uniques=Object.fromEntries(uniqueList.map(([id,name,slot,text,icon])=>[id,{id,name,slot,text,icon}]));
 export const vows={
   pilgrim:{name:'Страж',text:'Начните с мечом и двумя запасными глотками.',gear:'sword',icon:'sword',unlock:0},
+  mage:{name:'Звездочёт',text:'Маг с посохом. Тратит ману на созвездия. Магия сильнее на 12%, здоровье ниже на 18.',gear:'staff',icon:'staff',unlock:0},
   lance:{name:'Копейщик',text:'Начните с копьём. Первый рывок после приёма вернёт 10 звона.',gear:'pike',icon:'pike',unlock:1},
   scout:{name:'Егерь',text:'Начните с самострелом. Урон в упор выше на 20%.',gear:'crossbow',icon:'crossbow',unlock:2},
   monk:{name:'Схимник',text:'Начните с мечом и полной шкалой звона. Урон стихий выше на 25%, здоровье ниже на 18.',gear:'sword',icon:'bell',unlock:3}
 };
 const named={
+  staff:['Посох небочёта','Глаз сумерек','Веретено ночи','Лунный меридиан'],
   sword:['Сторожевой меч','Клинок стока','Резец облаков','Зуб арки'],
   pike:['Бронзовая пика','Шило охотника','Длинный шип','Копьё ловчего'],
   crossbow:['Костяной самострел','Затвор дозора','Крыло ворона','Самострел моста'],
@@ -128,11 +132,14 @@ const perkList=[
   ['respite','Песочные часы','hourglass','Приём и стихийный навык перезаряжаются на 19% быстрее.',3],
   ['echo','Отголосок','wave','Каждая третья атака выпускает пробивную волну на 80% силы удара за ранг.',3],
   ['fury','Рвение','cross','Урон выше на 16%. При здоровье ниже половины прибавка удваивается.',3],
+  ['scribe','Переписчик звёзд','staff','Запас маны +16. Мана восстанавливается на 1 в секунду быстрее. Звёзды горят на 1,5 с дольше.',3],
+  ['threads','Золотое сечение','weave','Нити созвездия становятся шире и наносят дополнительно 22% силы удара за ранг.',3],
+  ['nova','Последняя вспышка','star','Сверхновая возвращает 13 маны и наносит дополнительно 90% силы удара за ранг.',3],
   ['glasswork','Стеклодув','charm','Урон стихий выше на 30%. Приём сокращает перезарядку стихии на 1 с.',3]
 ];
-export const perks=Object.fromEntries(perkList.map(([key,name,icon,text,limit])=>[key,{key,name,icon,text,limit,element:elements[icon]?icon:null}]));
+export const perks=Object.fromEntries(perkList.map(([key,name,icon,text,limit])=>[key,{key,name,icon,text,limit,mage:['scribe','threads','nova'].includes(key),element:elements[icon]?icon:null}]));
 export function perkChoices(random,h) {
-  const pool=Object.values(perks).filter(p=>(h.perks[p.key]||0)<p.limit&&(!p.element||p.element===h.element));
+  const pool=Object.values(perks).filter(p=>(!p.mage||h.vow==='mage')&&(h.perks[p.key]||0)<p.limit&&(!p.element||p.element===h.element));
   const chosen=[];
   function draw(choices) {
     if(!choices.length)return;
@@ -141,6 +148,7 @@ export function perkChoices(random,h) {
     pool.splice(pool.indexOf(p),1);
   }
   draw(pool.filter(p=>p.element&&p.element===h.element));
+  if(h.vow==='mage'&&(h.level%2===0||random()<.35))draw(pool.filter(p=>p.mage));
   if(chosen.length<2)draw(pool.filter(p=>!p.element));
   while(chosen.length<3&&pool.length)draw(pool);
   return chosen;
@@ -149,8 +157,8 @@ export function derive(h,equipment=h.equip) {
   const s=Object.fromEntries(Object.keys(stats).map(k=>[k,0]));
   const p=k=>h.perks[k]||0;
   const extra=h.level-1;
-  Object.assign(s,{damage:12+2.4*extra,armor:3+extra+9*p('thorn'),maxHp:118+(h.maxBonus||0)+8*extra+20*p('blood')-(h.vow==='monk'?18:0),
-    magic:30*p('glasswork')+(h.vow==='monk'?25:0),crit:7+9*p('blade')+5*p('spark'),critPower:165+20*p('blade'),
+  Object.assign(s,{damage:12+2.4*extra,armor:3+extra+9*p('thorn'),maxHp:118+(h.maxBonus||0)+8*extra+20*p('blood')-(['monk','mage'].includes(h.vow)?18:0),
+    magic:30*p('glasswork')+(h.vow==='monk'?25:h.vow==='mage'?12:0),crit:7+9*p('blade')+5*p('spark'),critPower:165+20*p('blade'),
     gain:25*p('hymn'),speed:6*p('tempo'),haste:13*p('tempo'),cool:19*p('respite'),traits:{}});
   if(uniques[h.memory])s.traits[h.memory]=true;
   for(const item of Object.values(equipment)){

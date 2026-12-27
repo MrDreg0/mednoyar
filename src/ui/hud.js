@@ -1,5 +1,6 @@
 import {icon,sigil} from './icons.js';
 import {elements,districts,rarity,weapons,equipIcon,linkAction} from '../game/catalog.js';
+import {maxMana,STAR_COST,STAR_COOLDOWN} from '../game/stars.js';
 import {needed,maxPotions} from '../game/run.js';
 import {enemies,eliteNames} from '../game/encounters.js';
 import {goals} from '../game/rooms.js';
@@ -42,17 +43,19 @@ export class Hud {
   }
   create(g) {
     const h=g.hero,w=g.stats.weapon,b=elements[h.element];
-    this.cache=[g.stage,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
+    this.cache=[g.stage,h.vow,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
     el('hud').innerHTML=`
       <div id="status">
         <div class="flows">
           <div id="life" class="meter"><div id="shieldBar"></div><div id="hpBar"></div><strong id="hp"></strong></div>
+          ${h.vow==='mage'?'<div class="meter" id="mana"><div id="mpBar"></div><strong id="mp"></strong></div>':''}
           <div id="chord" class="meter"><div id="resBar"></div></div>
           <div id="xpTrack"><div id="xpBar"></div></div>
         </div>
         <button id="level" data-act="bag" title="Уровень • снаряжение [I]"><span id="levelNumber">${h.level}</span></button>
         <div class="resources"><span>${icon('coin',15)} <b id="coins"></b></span>
           <span id="resValue"></span><span id="bubble"></span></div>
+        ${h.vow==='mage'?'<div id="constellation" title="Поставьте звёзды клавишей T или L"><i></i><i></i><i></i><span id="starTip"></span></div>':''}
       </div>
       <div id="journal">
         <div class="chapter">${districts[g.room.act].name} <span>◆</span> ${g.stage+1} / 13</div>
@@ -63,9 +66,10 @@ export class Hud {
       <div id="boss" hidden><div id="bossTitle"></div><div id="bossTrack"><div id="bossHp"></div><i></i><i></i></div></div>
       <div id="shortcuts">
         ${skill('attack','ЛКМ',g.weapon,w.swing,'Удерживайте ЛКМ или J для серии атак')}
-        ${skill('tech','ПКМ',{sword:'spin',pike:'ram',crossbow:'volley'}[g.weapon],w.skill,w.note,'#ffd68a')}
+        ${skill('tech','ПКМ',{sword:'spin',pike:'ram',crossbow:'volley',staff:'spin'}[g.weapon],w.skill,w.note,'#ffd68a')}
         ${h.reserve?skill('switch','V',h.reserve.gear,'Сменить оружие • '+h.reserve.name,linkAction[h.reserve.gear]+' после смены в связке','#92e3c5'):''}
         ${skill('roll','Пробел','dash','Рывок','Два заряда неуязвимости в направлении движения','#ade3ed')}
+        ${h.vow==='mage'?skill('star','T','weave','Созвездие • 32 маны','T или L ставит звезду у ног на 10 с. Нити между звёздами ранят врагов. Q сжигает три звезды ради сверхновой.','#98f8ff'):''}
         ${b?skill('spell','Q',b.icon,b.skill,b.action,b.hex):''}
         ${skill('ring','E','bell','Большой звон','При полном заряде оглушает, отбрасывает и возвращает снаряды','#ffb24c')}
         ${skill('potion','R','potion','Живая кровь','Восстанавливает здоровье','#ff7568')}
@@ -73,7 +77,7 @@ export class Hud {
       <div id="hudTools">
         ${tool('bag','bag','Снаряжение','I')}${tool('help','manual','Управление','C')}${tool('pause','pause','Пауза','Esc')}
       </div>
-      <div id="guide"><span>${keycap('WASD')} Движение</span><span>${keycap('ЛКМ')} Удар</span><span>${keycap('ПКМ')} Приём</span><span>${keycap('Пробел')} Рывок</span><span>${keycap('J')} Автоприцел</span><span>${keycap('F')} Колокол</span></div>
+      <div id="guide"><span>${keycap('WASD')} Движение</span><span>${keycap('ЛКМ')} Удар</span><span>${keycap('ПКМ')} Приём</span><span>${keycap('Пробел')} Рывок</span><span>${keycap('J')} Автоприцел</span>${h.vow==='mage'?'<span>'+keycap('T')+' Звезда</span>':'<span>'+keycap('F')+' Колокол</span>'}</div>
       <div id="context"></div><div id="link-tip" hidden></div>
       <div id="interact" hidden><button data-act="skill:interact"><kbd>F</kbd><span></span></button></div>
     `;
@@ -95,7 +99,7 @@ export class Hud {
     const visible=g.started&&!a.photo;
     el('hud').hidden=!visible;
     if(!visible)return;
-    if(this.cache!==[g.stage,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
+    if(this.cache!==[g.stage,h.vow,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
     bar('hpBar',h.hp/s.maxHp);bar('shieldBar',(h.hp+h.shield)/s.maxHp);bar('xpBar',h.xp/needed(h.level));
     bar('resBar',h.resonance/100);label('levelNumber',h.level);
     label('hp',Math.ceil(h.hp)+' / '+s.maxHp);
@@ -113,6 +117,17 @@ export class Hud {
     }
     this.cooldown('attack',h.attackCd,s.interval);
     this.cooldown('tech',h.techCd,s.techTime);
+    if(h.vow==='mage'){
+      const n=h.stars.length,ready=n===3&&h.element&&h.spellCd<=0;
+      bar('mpBar',h.mana/maxMana(h));label('mp','Мана '+Math.floor(h.mana)+' / '+maxMana(h));
+      this.cooldown('star',h.starCd,STAR_COOLDOWN,n);
+      el('key-star').classList.toggle('empty',h.mana<STAR_COST||g.clear);
+      el('key-spell')?.classList.toggle('primed',!!ready);
+      const constellation=el('constellation');
+      constellation.hidden=g.clear;
+      for(let j=0;j<3;j++)constellation.children[j].classList.toggle('lit',j<n);
+      label('starTip',n===3&&h.element?'Q • Сверхновая':h.mana<STAR_COST?'Удары восполняют ману':n===0?'T • Звезда за 32 маны':n===1?'Шаг в сторону и T • Нить':n===2?'T • Замкнуть созвездие':'Созвездие замкнуто');
+    }
     if(h.reserve){
       this.cooldown('switch',h.switchCd,1.17);
       const armed=h.comboReady>0,open=h.linkWindow>0&&g.weapon!==h.reserve.gear&&!g.clear;

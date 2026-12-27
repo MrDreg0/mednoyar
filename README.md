@@ -2,13 +2,25 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.1/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.1](https://github.com/MrDreg0/mednoyar/releases/download/v1.1/Mednoyar-1.1-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.2/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.2](https://github.com/MrDreg0/mednoyar/releases/download/v1.2/Mednoyar-1.2-source.zip)
 
 ![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
 
-A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear or pick them off from the parapet with a crossbow.
+A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## Changing of the Guard · 1.1
+## The Star Vault · 1.2
+
+The **Stargazer** (Звездочёт) is available on a fresh save. Click **Выбор героя**, choose the second card and enter the belfry. Your starting staff fires comets. Every third one bursts, and the weapon technique pulls a crowd into a vortex.
+
+- **T or L** spends 32 mana to leave a star at your feet for ten seconds. Each star shoots nearby enemies. Move a couple of steps and set a second one to draw a damaging line across the floor. Weapon hits help refill your mana.
+- **Q with three stars** trades sustained damage for a supernova. Fire leaves burning ground, frost returns mana and shields you, and lightning arcs through the crowd and shortens your next spell cooldown.
+- **Use any weapon.** A Stargazer can trace constellations with a sword, spear or crossbow. Other characters can wield a staff and use its vortex. Three talents exclusive to the Stargazer improve star duration, filaments and the supernova.
+
+| Drawing a constellation | Frost supernova |
+| --- | --- |
+| ![The Stargazer catches a horned guard in a vortex beneath the bell](docs/screenshots/10-stargazer.png) | ![Three stars ignite at once and freeze the watch in the gallery](docs/screenshots/11-supernova.png) |
+
+## [Changing of the Guard · 1.1](https://github.com/MrDreg0/mednoyar/releases/tag/v1.1)
 
 Carry a second weapon with its own technique cooldown. Press **4** on a weapon drop, or choose **В запас** in the bag. Use a technique or finish a three-hit chain, then press **V** within 2.8 seconds to swap to another kind of weapon. The next basic attack gains a bonus if you strike within three seconds.
 
@@ -17,6 +29,7 @@ Carry a second weapon with its own technique cooldown. Press **4** on a weapon d
 | Sword | Sweep the circle around you and gain a shield |
 | Spear | Lunge further and send a wave through a line of enemies |
 | Crossbow | Fire five piercing bolts in a fan |
+| Staff | Launch three explosive comets |
 
 | At the edge of the gallery | The reserve slot |
 | --- | --- |
@@ -40,7 +53,7 @@ Fight through the belfry and three districts, each with its own three-phase guar
 | **The smith** | **The Forges of Dawn** |
 | ![Comparing a smith’s charm against equipped gear](docs/screenshots/06-equipment.png) | ![A spear charge against a new wave of guards](docs/screenshots/07-forge.png) |
 
-- **Build around an element.** Stack fire and make burning enemies explode, shatter frozen targets for shielding or use critical hits to drive chain lightning. There are 21 rankable talents.
+- **Build around an element.** Stack fire and make burning enemies explode, shatter frozen targets for shielding or use critical hits to drive chain lightning. There are 21 shared talents and 3 exclusive to the Stargazer.
 - **Spend copper between battles.** Temper an item up to three times, rest, refill a potion or ask the smith for another offer.
 - **Leave a legacy.** The guardians unlock new starting vows. After a victory, choose one discovered gift from the 12 named items in the Chronicle to bring into a future run. Matching items do not double that gift.
 - **Raise the stakes.** Finish the highest unlocked Fracture to open the next of ten difficulty tiers. A gentler mode is available in the title screen settings for a new run at base difficulty.
@@ -52,6 +65,7 @@ Fight through the belfry and three districts, each with its own three-phase guar
 | Move relative to the screen | WASD or arrow keys |
 | Aim, attack continuously, weapon technique | Mouse, hold left button, right button |
 | Auto-targeted attacks, technique | Hold J, press K |
+| Place a star as the Stargazer | T or L |
 | Stow a weapon drop, swap active and reserve weapons | 4, V |
 | Evade with brief invulnerability | Space or Shift, two charges |
 | Elemental skill after the first battle | Q |
@@ -91,7 +105,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.1-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.2-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

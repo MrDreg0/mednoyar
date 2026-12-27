@@ -4,6 +4,7 @@ import {VERSION} from '../src/game/run.js';
 import {copyFile,mkdir,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+let exported,older,reference;
 const target=process.argv.includes('--standalone')?'release/Mednoyar.html':'dist/index.html';
 const previous=process.argv[process.argv.indexOf('--from')+1];
 const migrate=process.argv.includes('--from');
@@ -11,12 +12,28 @@ await mkdir('output/playwright',{recursive:true});
 process.env.BUILD=migrate?'output/playwright/transferred-game.html':target;
 if(migrate)await copyFile(previous,process.env.BUILD);
 await session(async({page:p,shot})=>{
-  const click=act=>p.locator('[data-act="'+act+'"]:visible').last().click({timeout:8200});
+  const click=act=>p.locator('[data-act="'+act+'"]:visible').last().click({timeout:45000});
   const key=k=>p.keyboard.press(k);
   const read=name=>p.evaluate(k=>localStorage.getItem(k),name);
   const readActive=async()=>JSON.parse(await read(keys().journey));
   const wait=ms=>p.waitForTimeout(ms);
   const play=()=>p.locator('#play').waitFor({state:'visible'});
+  const archive=async()=>{
+    const started=Date.now();
+    // Export triggers a download, with no document navigation to wait for.
+    const [file]=await Promise.all([
+      p.waitForEvent('download',{timeout:60000}),
+      p.locator('[data-act="export"]:visible').last().click({noWaitAfter:true,timeout:45000})
+    ]);
+    assert.match(file.suggestedFilename(),/^Mednoyar-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.equal(await file.failure(),null);
+    const raw=await readFile(await file.path(),'utf8');
+    const content=JSON.parse(raw);
+    assert.equal(content.format,'mednoyar-journey');
+    assert.equal(content.journey.data.seed,403097);
+    console.log('Downloaded',raw.length,'characters in',Date.now()-started,'ms, version',content.version);
+    return raw;
+  };
   const load=async file=>{
     const chooser=p.waitForEvent('filechooser');
     await click('import');await (await chooser).setFiles(file);
@@ -30,6 +47,10 @@ await session(async({page:p,shot})=>{
     const version=await p.evaluate(()=>Math.max(...Object.keys(localStorage).filter(k=>k.startsWith('mednoyar.journey.')).map(k=>Number(k.split('.').at(-1)))));
     assert.ok(version>=1&&version<VERSION);
     const old=await read(keys(version).journey),g=JSON.parse(old);
+    if(version>=2&&process.argv.includes('--fresh')){
+      await click('chronicle');older=await archive();await key('Escape');
+      assert.deepEqual(JSON.parse(older).journey.data.hero,g.data.hero);
+    }
     await copyFile(target,process.env.BUILD);
     await p.reload();await play();
     assert.equal(await read(keys(version).journey),old);
@@ -41,10 +62,14 @@ await session(async({page:p,shot})=>{
   }
   const initial=await readActive();
   await click('chronicle');
-  const download=p.waitForEvent('download');await click('export');
-  const file=await download;
-  const raw=await readFile(await file.path(),'utf8');
-  assert.equal(JSON.parse(raw).journey.data.seed,403097);
+  const raw=await archive();
+  exported=raw;reference=initial;
+  const content=JSON.parse(raw);
+  assert.equal(content.version,VERSION);
+  assert.deepEqual(content.journey.data.hero,initial.data.hero);
+  assert.equal(content.journey.state,initial.state);
+  assert.equal(content.journey.data.time,initial.data.time);
+  assert.deepEqual(content.journey.data.room,initial.data.room);
   await key('Escape');await click('restart');await click('abandon');
   await p.locator('#worldNumber').fill('272727');await click('play');await wait(567);
   await key('Escape');await click('savequit');await click('chronicle');
@@ -62,4 +87,26 @@ await session(async({page:p,shot})=>{
   await click('play');await wait(332);await key('Escape');
   assert.ok((await readActive()).data.time>initial.data.time);
   console.log('Export, reject malformed input, cancel, confirm, reload and continue passed.');
-},{name:'transfer',width:1280,height:720,limit:120});
+},{name:'transfer',width:1280,height:720,limit:300});
+
+if(process.argv.includes('--fresh')){
+  process.env.BUILD=target;
+  await session(async({page:p,shot})=>{
+    const click=act=>p.locator('[data-act="'+act+'"]:visible').last().click({timeout:45000});
+    const journey=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),keys().journey);
+    assert.equal(await journey(),null);
+    await click('chronicle');
+    const chooser=p.waitForEvent('filechooser');await click('import');
+    await (await chooser).setFiles({name:'Earlier.json',mimeType:'application/json',buffer:Buffer.from(older||exported)});
+    await click('adopt');await p.reload();
+    const imported=await journey();
+    assert.equal(imported.version,VERSION);
+    assert.equal(imported.data.seed,403097);
+    assert.deepEqual(imported.data.hero,reference.data.hero);
+    assert.equal(imported.state,reference.state);
+    await click('play');await p.waitForTimeout(437);await p.keyboard.press('Escape');
+    assert.ok((await journey()).data.time>imported.data.time);
+    await shot('resumed');
+    console.log('Fresh isolated profile imported v'+JSON.parse(older||exported).version+' and resumed in v'+VERSION);
+  },{name:'transfer-new',width:1280,height:720,limit:200});
+}

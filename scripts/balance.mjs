@@ -40,3 +40,16 @@ assert.ok(results.every(r=>!r.timeout),'unresolved run');
 assert.ok(results.some(r=>r.id==='normal'&&r.win));
 assert.ok(results.some(r=>!r.win));
 
+
+// Point of comparison for mana economy. Each row comes from a complete
+// legal-input run. Faster reaction times make these upper-end estimates.
+for(const element of ['ember','frost','storm']){
+  const rows=seeds.map((seed,i)=>{
+    const {game:g,win}=drive({gear:'staff',element,path:i%3,seed});
+    assert.ok(g.over,'unresolved mage run');
+    return {win,stars:g.hero.starCount,novas:g.hero.novaCount,hits:g.hero.starHits,time:g.time};
+  });
+  const avg=key=>Math.round(rows.reduce((a,b)=>a+b[key],0)*10/runs)/10;
+  assert.ok(rows.some(r=>r.win&&r.novas>=3));
+  console.log('mage',element,rows.filter(r=>r.win).length+'/'+runs,'wins • stars',avg('stars'),'supernovas',avg('novas'),'star hits',avg('hits'),'time',avg('time'));
+}

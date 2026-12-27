@@ -7,6 +7,7 @@
 - **Light.** Graphite shadows and cold haze give depth to the chasm. Warm torchlight catches the paving. Leave stone between the glowing runes. Each district has its own weather, foliage, material palette and accent hue.
 - **Motion.** Flames, chains, water, cloth, the clapper and moving figures establish scale. Keep the fighting space open. Cut away foreground pieces that hide an attack or the player.
 - **Combat.** The silver helmet, cape and bright weapon edge identify the hero. Enemy posture and weapon silhouettes communicate their roles. Outline dangerous areas and let the fill build toward impact. Reserve amber, cyan and violet for the three player elements.
+- **Stargazer.** The blue robe, bent hat and brass astrolabe distinguish the mage even when carrying a different weapon. Lift stars clear of the floor, but leave their filaments just above the stone so that enemy warnings stay legible.
 - **Interface.** Dark copper, fine gold lines and ivory type. Set titles in Cormorant Garamond and working text in Alegreya Sans. Draw equipment and ability symbols on a common grid. Keep the center clear.
 
 The opening view flows directly into combat. Press **H** to examine a frame without interface text. Wide screens reveal more of the bridge.

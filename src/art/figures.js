@@ -143,6 +143,42 @@ function pike(m,col,edge){
     m.tube([[0,0,1.435],[0,s*.152,1.571],[0,s*.198,1.867]],[.037,.05,.002],edge,BRASS,6);
   }
 }
+function staff(m,col,edge,gem=0x8febf5){
+  m.line([0,0,-.962],[0,0,1.02],.04,0x53352c,WOOD,9,.051);
+  m.line([0,0,-1.036],[0,0,-.872],.015,edge,BRASS,8,.062);
+  for(const z of [-.854,-.251,.217,.658,.735,.932])m.line([0,0,z],[0,0,z+.044],.061,edge,BRASS,8,.055);
+  m.tube([[0,0,.731],[0,0,.909],[0,0,.99],[0,0,1.073]],[.046,.087,.116,.041],[darkGold,edge,brass],BRASS,8);
+  for(const s of [-1,1]){
+    m.tube([[0,0,.94],[s*.215,0,1.113],[s*.244,0,1.33],[s*.115,0,1.604]],[.052,.038,.028,.004],[darkGold,edge,gold],BRASS,7);
+    m.tube([[0,0,.913],[0,.146*s,1.104],[0,.136*s,1.359],[0,0,1.482]],[.028,.019,.014,.012],edge,BRASS,6);
+  }
+  m.hoop(0,0,1.239,.222,.019,col,IRON,16,5);
+  m.ball(0,0,1.247,.107,.109,.193,gem,GLOW,6,4);
+  m.ball(0,0,1.557,.042,.042,.08,white,COAL,6,4);
+}
+function stargazerHood(m,p){
+  m.lathe(0,0,0,[[.19,-.18,.13],[.234,-.083,.21],[.201,.115,.185],[.151,.173,.141],[0,.212]],[p.cloth,ebony,ebony,p.cloth],CLOTH,11);
+  for(const s of [-1,1]){
+    m.ball(s*.077,.005,.192,.026,.018,.022,0xb1fbff,GLOW,5,3);
+    m.tube([[s*.148,.104,.118],[s*.172,.04,.153],[s*.157,-.129,.159],[s*.121,-.211,.176]],[.062,.048,.037,.014],[p.cloth,tone(p.cloth,1.21),p.edge],CLOTH,6);
+  }
+  m.lathe(0,.16,0,[[.139,-.082],[.38,-.052,.337],[.447,-.01,.387],[.439,.017,.379],[.281,.042,.251],[.21,.102,.19],[0,.112]],[p.cloth,tone(p.cloth,.63),p.edge,0x385572,p.cloth,p.cloth],CLOTH,14);
+  m.tube([[0,.173,0],[0,.294,-.011],[.028,.494,-.052],[.089,.655,-.146],[.162,.741,-.277],[.233,.713,-.404]],[.248,.228,.151,.103,.064,.004],[p.cloth,tone(p.cloth,1.25),p.cloth,tone(p.cloth,1.37),p.edge],CLOTH,11);
+  m.lathe(0,.26,0,[[.243,-.025],[.242,0],[.232,.058],[.229,.073]],[gold,0x293249,gold],BRASS,12);
+  m.ball(0,.287,.234,.04,.073,.024,0x86f8ff,GLOW,6,4);
+  for(let i=0;i<7;i++)m.ball(Math.sin(i*TAU/7)*.382,.194,Math.cos(i*TAU/7)*.334,.019,.011,.019,gold,BRASS,5,3);
+}
+function robe(m,p){
+  const c=p.cloth;
+  m.lathe(0,0,0,[[0,-.6],[.398,-.598,.309],[.396,-.546,.301],[.349,-.328,.267],[.266,-.12,.19],[.222,.084,.169],[.291,.267,.216],[.327,.381,.237],[.198,.536,.184],[0,.532]],[black,p.edge,c,tone(c,1.21),c,lead,tone(c,1.41),c,c],CLOTH,14);
+  m.lathe(0,0,0,[[.248,-.033,.199],[.236,.027,.19],[.239,.098,.19],[.241,.111,.198]],[darkGold,leather,p.edge],WOOD,12);
+  for(const s of [-1,1]){
+    m.tube([[s*.204,.498,.086],[s*.126,.292,.213],[s*.036,.062,.202],[s*.12,-.286,.251],[s*.216,-.529,.268]],[.04,.026,.018,.018,.022],p.edge,BRASS,5);
+    m.tube([[s*.213,.48,.053],[s*.157,.364,.199],[0,.308,.223]],[.04,.028,.024],0x94bbc6,IRON,6);
+  }
+  m.hoop(0,.045,.204,.068,.018,p.edge,BRASS,8,4,true);
+  m.ball(0,.045,.204,.039,.049,.027,0x65bfeb,COAL,6,3);
+}
 function crossbow(m,col,edge){
   m.box(0,.039,.232,.152,.167,.97,bark,WOOD,.016);
   m.box(0,.136,.324,.083,.047,.836,col,IRON,.015);
@@ -196,14 +232,15 @@ export function figure(type,material,style={}) {
   const rank=style.coat||0,skin='steel'+rank;
   const gear=style.gear||'sword';
   const palette={rank,metal:[0x807f91,0x797279,0x657084,0x5d5264,0x795848][rank],edge:rank>2?gold:0xd29241,cloth:rank>1?0x9b1e21:0x861c21};
-  const prefix=type+skin;
+  if(style.mage)Object.assign(palette,{cloth:[0x213f67,0x265365,0x1d526a,0x3d3f7b,0x485695][rank],metal:0x557a87,edge:rank>2?gold:0xd19651});
+  const prefix=type+(style.mage?'mage':'')+skin;
   const add=(parent,id,fn,...at)=>part(parent,material,prefix+id,fn,...at);
   const arms=[],legs=[];
-  const head=add(torso,'head',m=>helm(m,palette),0,.703,.012);
-  add(torso,'coat',m=>soldier(m,palette));
+  const head=add(torso,'head',m=>style.mage?stargazerHood(m,palette):helm(m,palette),0,.703,.012);
+  add(torso,'coat',m=>style.mage?robe(m,palette):soldier(m,palette));
   const cape=add(torso,'cloak',m=>cloak(m,palette.cloth,palette.edge),0,.473,-.042);
   for(const s of [-1,1]){
-    legs.push(part(body,material,'boots'+(style.greaves||0)+s,m=>{
+    legs.push(part(body,material,(style.mage?'mageboots':'boots')+(style.greaves||0)+s,m=>{
       const level=style.greaves||0;
       boot(m,{...palette,metal:level>0?0x6b646e:0x807f91,edge:level>2?gold:brass},s);
       if(level>0){
@@ -215,6 +252,7 @@ export function figure(type,material,style={}) {
   }
   const weapon=part(arms[0],material,'player'+gear+(style.tune||0),m=>{
     const c=style.tune;
+    if(gear==='staff')return staff(m,silver,gold,c||0x8febf5);
     ({sword,pike,crossbow})[gear](m,silver,c?gold:brass);
     if(!c)return;
     for(const s of [-1,1]){
@@ -261,6 +299,13 @@ export function pose(r,f,t) {
   cape.rotation.y=-.15*torso.rotation.y;
   cape.rotation.z=gait*.117;
   weapon.rotation.set(-.306+.127*gait,-.27,-.052);
+  if(r.gear==='staff'){
+    torso.rotation.y=-.183+.199*swing;
+    arms[0].rotation.set(-.227-swing*.416,-.335,-.37);
+    arms[1].rotation.set(-.331-.698*swing,-.35,-.17+.368*swing);
+    weapon.rotation.set(-1.031+.798*swing,.17,.172+.09*Math.sin(t*2.82));
+    return;
+  }
   if(r.gear==='crossbow'){
     arms[0].rotation.x-=.585;
     weapon.rotation.set(.392,.14,0);

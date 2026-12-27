@@ -5,7 +5,9 @@ import {beginEncounter,wave,spawn,enemies} from './encounters.js';
 import {action} from './movement.js';
 import {heal,hurt,peal} from './combat.js';
 
-export const VERSION=2;
+import {wizardDefaults} from './stars.js';
+
+export const VERSION=3;
 export function reserveDefaults(){
   return {reserve:null,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,swapCount:0,linked:0};
 }
@@ -21,7 +23,7 @@ function createHero(vow) {
   return {
     x:0,z:0,r:.336,facing:0,step:0,speed:0,vow,level:1,xp:0,maxBonus:0,
     equip:{weapon:initialWeapon(vows[vow].gear),chest:null,charm:null,boots:null},
-    ...reserveDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
+    ...reserveDefaults(),...wizardDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
     potions:vow==='pilgrim'?4:2,resonance:vow==='monk'?100:26,
     charges:2,dash:0,attack:null,element:null,shield:0,invul:0,shieldTime:0,
     techCd:0,spellCd:0,attackCd:0,potionCd:0,comboTime:0,combo:0,dashCd:0,
@@ -86,6 +88,8 @@ export class Run {
     this.effects=[];this.orbs=[];this.hitstop=0;this.shake=0;
     Object.assign(h,this.room.start,{dash:0,charges:2,attack:null,techCd:0,spellCd:0,attackCd:0,
       comboTime:0,combo:0,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,shield:0,shieldTime:0,invul:1.21,speed:0,pain:0,dashCd:this.stats.dashTime,echo:0});
+    h.stars=[];h.starCd=0;h.manaCd=0;h.filament=0;
+    if(h.vow==='mage')h.mana=Math.max(h.mana,72);
     if(this.stage>0)h.hp=Math.min(this.stats.maxHp,h.hp+this.stats.maxHp*(this.assist?.31:.119));
     beginEncounter(this);
     h.facing=angle(h,this.foes[0]);
@@ -136,13 +140,18 @@ export class Run {
   }
   finishRoom(){
     const h=this.hero;
+    this.hero.stars=[];
     this.clear=true;this.fields=[];this.marks=[];this.projectiles=[];
     const loc=this.room.goal==='intro'?{x:.04,z:2.356}:this.room.exit;
     let i=0;
     const place=()=>safePoint(this.room,shift(loc,-1.755+i++*.788,1.937),.54);
     for(const reward of this.room.rewards){
       if(reward==='boss')this.drop(place(),{tier:3});
-      if(reward==='steel')this.drop(place(),{slot:'weapon',tier:this.random()<.384?2:1});
+      if(reward==='steel'){
+        // The armory offers a way for a mage to replace a starter staff.
+        const staff=h.vow==='mage'&&(![h.equip.weapon,h.reserve].some(w=>w?.gear==='staff'&&w.level>=this.stage-1)||this.stage<3);
+        this.drop(place(),{slot:'weapon',tier:this.random()<.384?2:1,...(staff?{gear:'staff'}:{})});
+      }
       if(reward==='ward')this.drop(place(),{slot:this.random.pick(['chest','boots']),tier:this.random()<.6?2:1});
       if(reward==='altar')this.pendingLevels++;
       if(reward==='copper'){h.gold+=50;h.potions=Math.min(maxPotions,h.potions+1);}
@@ -153,7 +162,9 @@ export class Run {
     if(this.stage===0||this.room.goal==='boss'){
       h.hp=this.stats.maxHp;h.potions=maxPotions;
     }else h.potions=Math.min(maxPotions,h.potions+1);
-    this.shop={rest:false,visits:0,offer:rollItem(this.random,this.id++,this.stage+2,{tier:this.stage>=4?2:1})};
+    const staffOffer=h.vow==='mage'&&[4,8].includes(this.stage);
+    this.shop={rest:false,visits:0,offer:rollItem(this.random,this.id++,this.stage+2,
+      {tier:this.stage>=4?2:1,...(staffOffer?{gear:'staff',slot:'weapon'}:{})})};
     // Route offers depend on the world and prior choices, not combat RNG.
     this.routes=nextRoutes(rng(this.seed^Math.imul(this.stage+1,0x45d9f3b)),this.stage,this.history);
     this.clearAt=this.time;
@@ -395,7 +406,7 @@ export class Run {
     const {version,state,data}=JSON.parse(raw);
     if(!Number.isInteger(version)||version<1||version>VERSION||!data.started||!data.room||data.stage<0||data.stage>12||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
     const g=Object.assign(Object.create(Run.prototype),data);
-    g.hero={...reserveDefaults(),...g.hero};
+    g.hero={...wizardDefaults(),...reserveDefaults(),...g.hero};
     if(version<2){
       // Earlier builds let actors and drops slip behind the back wall.
       // Keep combat data and reposition only the out-of-bounds objects.

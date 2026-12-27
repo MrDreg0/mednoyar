@@ -27,7 +27,7 @@ export function landing(a){
   <aside class="landing-tools">${tool('audio',a.settings.audio?'sound':'mute','Звук','M')}${tool('settings','gear','Настройки')}${tool('fullscreen','expand','На весь экран')}</aside>
   <div class="landing-bottom">
     <div class="landing-left">
-    ${save?btn('restart','Новый поход','restart','simple'):btn('character',selected.name+(danger?' · Излом '+danger:''),selected.icon,'simple')}
+    ${save?btn('restart','Новый поход','restart','simple'):btn('character',(a.vow==='pilgrim'?'Выбор героя':selected.name)+(danger?' · Излом '+danger:''),selected.icon,'simple')}
     ${btn('chronicle','Летопись','manual','simple')}
     </div>
     <div class="start-area">
@@ -140,6 +140,7 @@ function routeMap(g) {
 function powers(g){
   const h=g.hero,elem=g.modal==='element';
   const head=elem?title('Голос бронзы','Выберите стихию','Её сила изменит удары и откроет новый навык на Q до конца похода.'):title('Уровень '+h.level,'Вплетите талант','Выберите один дар. Одинаковые таланты усиливают друг друга.');
+  const nova={ember:'Звёзды оставят 3 очага пламени.',frost:'Вторая волна льда даст 24% щита и 28 маны.',storm:'Три цепи молний. Перезарядка Q на 32% короче.'};
   const choices=(elem?Object.keys(elements):g.choices).map((key,i)=>{
     const p=elem?elements[key]:perks[key];
     const rank=h.perks[key]||0;
@@ -148,6 +149,7 @@ function powers(g){
       ${numbered(i)}${art(p.icon,accent)}
       <h3>${p.name}</h3>
       ${elem?'<p>'+p.passive+'</p><div class="prizes"><b>Q · '+p.skill+'</b><p>'+p.action+'</p></div>':'<small>Ранг '+(rank+1)+' из '+p.limit+'</small><p>'+p.text+'</p>'}
+      ${elem&&h.vow==='mage'?'<p class="nova-copy"><b>Сверхновая</b> · '+nova[key]+'</p>':''}
       </button>`;
   }).join('');
   return framed(head+'<div class="choices">'+choices+'</div>'+(!elem?actionRow(btn('reroll','Сменить дары · '+g.reroll,'restart','quiet',!g.reroll)):''),
@@ -162,6 +164,7 @@ function guide(a) {
        ${cue('WASD|↑↓←→','Движение по экрану')}
        ${cue('ЛКМ|J','Удерживать для серии атак')}
        ${cue('ПКМ|K','Особый приём оружия')}
+       ${g.hero.vow==='mage'?cue('T|L','Поставить звезду • 32 маны'):''}
        ${cue('V','Сменить основное и запасное оружие')}
        ${cue('Пробел','Рывок с неуязвимостью, 2 заряда')}
        ${cue('Q','Навык выбранной стихии')}
@@ -177,6 +180,7 @@ function guide(a) {
        <h4>Бой</h4><p>Мышь задаёт направление. Для автоматического прицеливания удерживайте J. Красная разметка предупреждает об ударе. Выйдите из неё или пройдите сквозь удар рывком.</p>
        <p><b>${w.name} • ${w.skill}.</b> ${w.note}</p>
        ${el?'<p><b>'+el.skill+'.</b> '+el.action+' '+el.passive+'</p>':''}
+       ${g.hero.vow==='mage'?'<h4>Звездочёт</h4><p>Удары восстанавливают 6 маны. Нажмите T или L, чтобы за 32 маны оставить у ног звезду на 10 с. Она бьёт ближайшего врага. Отойдите на два шага и поставьте вторую. Светящиеся нити режут проходящих сквозь них врагов.</p><p>Когда горят три звезды, Q погасит их и вызовет сверхновую. Искра оставит огонь, Иней вернёт ману и даст щит, Гроза ударит цепными молниями и быстрее перезарядится.</p>':''}
        <p><b>Связка.</b> Положите второе оружие в запас через 4 при находке или через сумку. После приёма или третьего удара нажмите V в течение 2,8 с. Если сменили тип оружия, следующая атака в течение 3 с усилится.</p>
        <h4>Звон и добыча</h4><p>Бейте врагов, чтобы наполнить золотую шкалу. Большой звон прерывает атаки и отражает снаряды. Настоящий колокол можно ударить оружием или клавишей F.</p>
        <p>После боя щёлкните по добыче, чтобы подойти и осмотреть её. В снаряжении откроется кузня. При переходе оставленные на земле вещи превратятся в медь.</p>
@@ -202,7 +206,7 @@ function character(a){
     return `<button class="choice ${a.vow===key?'picked':''}" data-act="vow:${key}" ${locked?'disabled':''}>${art(v.icon)}<h3>${v.name}</h3><p>${v.text}</p>
     ${locked?'<small>Голосов нужно · '+v.unlock+'</small>':a.vow===key?'<small>Выбран</small>':''}</button>`;
   });
-  return framed(title('Новый поход','Выбор героя','Возвращайте голоса колоколов, чтобы открыть новые начальные клятвы.')+
+  return framed(title('Новый поход','Выбор героя',a.vow==='mage'?'T ставит звезду. Нити ранят врагов. Три звезды и Q дают сверхновую.':'Возвращайте голоса колоколов, чтобы открыть новые начальные клятвы.')+
     '<div class="choices characters">'+cards.join('')+'</div>'+
     (p.wins>0?'<div class="danger">'+btn('danger:less','−')+'Излом '+a.danger+btn('danger:more','+')+'</div><p class="muted">За ступень противники получают +23% здоровья и +14% урона.</p>':'')+
     '<div class="run-options"><label>Зерно мира <input id="worldNumber" value="'+a.worldNumber+'" type="text" inputmode="numeric" placeholder="Случайное" maxlength="10" autocomplete="off"></label>'+
@@ -227,6 +231,7 @@ function end(g,winner) {
   const h=g.hero;
   return framed((winner?'<div class="dawn-mark">'+sigil+'</div>':'')+title(winner?'Три голоса • Эпилог':'Летопись прервана',winner?'Над Меднояром рассвет':'Звон угас',winner?districts[2].ending:'Последняя площадка — '+g.room.title+'. Город запомнит возвращённые голоса.')+`
     <div class="summary"><div><strong>${countTime(g.time)}</strong>В бою</div><div><strong>${h.kills}</strong>Побеждено</div><div><strong>${h.level}</strong>Уровень</div><div><strong>${h.bosses} / 3</strong>Голосов</div></div>
+    ${h.vow==='mage'?'<p class="muted">Поставлено звёзд · '+h.starCount+' &nbsp; Сверхновых · '+h.novaCount+'</p>':h.linked?'<p class="muted">Связок оружия · '+h.linked+'</p>':''}
     <div class="finish-loadout">${Object.values(h.equip).filter(Boolean).map(it=>'<span style="color:'+rarity[it.tier].color+'">'+icon(equipIcon(it),20)+it.name+(it.boost?' +'+it.boost:'')+'</span>').join('')}</div>
     <p class="muted">${vows[h.vow].name} · ${elements[h.element]?.name||'Без стихии'} · ${g.assist?'Щадящий режим':g.danger?'Излом '+g.danger:'Обычный поход'} · Зерно ${g.seed>>>0}</p>
      ${winner?'<p class="lead">'+(g.freshDanger?'Открыта следующая ступень Излома. ':'')+'В Летописи можно выбрать дар именной вещи для нового похода.</p><p class="muted">H · посмотреть на пробуждение города</p>':''}

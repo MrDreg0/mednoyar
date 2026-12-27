@@ -28,8 +28,8 @@ function check(g,name){
 test('every articulated character and weapon has finite skinned geometry in motion',()=>{
   const mat=new T.MeshBasicMaterial();
   const rigs=Object.keys(enemies).map(name=>figure(name,mat));
-  for(const gear of ['sword','pike','crossbow'])for(let coat=0;coat<=4;coat++){
-    rigs.push(figure('hero',mat,{gear,coat,greaves:coat,tune:coat?0x78efed:0,charm:coat?0xff6300:0}));
+  for(const gear of ['sword','pike','crossbow','staff'])for(let coat=0;coat<=4;coat++){
+    rigs.push(figure('hero',mat,{gear,mage:gear==='staff',coat,greaves:coat,tune:coat?0x78efed:0,charm:coat?0xff6300:0}));
   }
   for(const rig of rigs){
     rig.root.traverse(m=>{if(m.isMesh)check(m.geometry,rig.type);});

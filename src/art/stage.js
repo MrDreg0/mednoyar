@@ -52,8 +52,8 @@ export class Stage extends View{
       const color=elements[f.element]?.color||0xffb045;
       const coat=chest?chest.tier+1:0,greaves=boots?boots.tier+1:0;
       const tune=weapon.boost||weapon.tier>=2?color:0;
-      const key=[g.weapon,coat,greaves,tune,charm?color:0].join('-');
-      if(!r||r.skinKey!==key)r=this.make(id,'hero',{key,gear:g.weapon,coat,greaves,tune,charm:charm?color:0});
+      const key=[f.vow,g.weapon,coat,greaves,tune,charm?color:0].join('-');
+      if(!r||r.skinKey!==key)r=this.make(id,'hero',{key,mage:f.vow==='mage',gear:g.weapon,coat,greaves,tune,charm:charm?color:0});
     }else if(!r)r=this.make(id,f.type);
     r.visited=true;
     const k=hero?f.attack:null;

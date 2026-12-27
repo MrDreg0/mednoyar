@@ -109,6 +109,10 @@ export class Sound {
         if(name==='critical')noise(7190,1822,.52,.461);
         break;
       case 'hurt':noise(917,118,.672,.41);tone(156,44,.43,.31,0,'triangle');break;
+      case 'star':tone(402,1228,.163,.202,0,'sine');noise(5207,8313,.16,.186);break;
+      case 'comet':tone(923,389,.086,.116,0,'sine');noise(1848,4183,.147,.151);break;
+      case 'rift':tone(169,39,.312,.783,0,'triangle');noise(1182,271,.286,.777);break;
+      case 'nova':bell(481,.217,2.171);noise(4246,279,.595,.712);tone(91,31,.487,.619);break;
       case 'bow':case 'shot':tone(724,195,.144,.118,0,'triangle');noise(6128,736,.25,.231);break;
       case 'kill':noise(965,177,.415,.312);noise(4283,344,.193,.428,.044);break;
       case 'smash':case 'roar':case 'down':case 'lost':

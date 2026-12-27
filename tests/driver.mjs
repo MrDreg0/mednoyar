@@ -13,7 +13,7 @@ export const scoreItem=(item,gear)=>{
   return n+Number(item.gear===gear)*23;
 };
 export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,onStep}={}){
-  const vow={sword:'pilgrim',pike:'lance',crossbow:'scout'}[gear];
+  const vow={sword:'pilgrim',pike:'lance',crossbow:'scout',staff:'mage'}[gear];
   const g=new Run({seed,vow,assist,danger});
   const h=g.hero,summary=[];
   let flow,stage=-1,lastTarget=-1,tactic=0;
@@ -68,11 +68,18 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
       i.attack=d<w.reach+1;
       i.tech=d<(h.equip.weapon.gear==='crossbow'?7:w.reach+.2);
       i.spell=skill>0&&d<(element==='frost'?5.39:7.35);
+      if(skill>0&&h.vow==='mage'){
+        i.star=d<7.4&&h.stars.length<3&&h.stars.every(s=>dist(s,h)>1.89);
+        i.spell=i.spell&&(h.stars.length===3||g.roomTime>9);
+      }
       i.ring=skill>0&&d<5.94;
       i.potion=skill>0&&h.hp<g.stats.maxHp*.506;
       if(g.nearby()?.kind==='bell'&&d<4)i.interact=true;
       const center=g.room.centre;
       if(d<w.reach*.637&&clearSight(g.room,h,enemy,.27))target=null;
+      if(skill>0&&h.vow==='mage'&&enemy&&!target&&h.mana>=24&&h.stars.length&&h.stars.length<3&&h.stars.some(s=>dist(s,h)<2.15)){
+        target=shift(h,angle(h,enemy)+(h.stars.length===1?.981:-.683),2.73);
+      }
       if(g.room.goal==='chime'&&g.chime<1&&dist(h,center)>g.room.radius-.617)target=center;
       if(skill>0&&h.charges>0&&h.invul<=0){
         const impending=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.166&&touches(h,t));

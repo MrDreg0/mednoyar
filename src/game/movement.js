@@ -5,6 +5,8 @@ import {brain} from './ai.js';
 import {encounterTick} from './encounters.js';
 import {colorOf,gain,heal,chill,nearest,damage,hurt,castElement,pulseFields} from './combat.js';
 
+import {cometBurst,pulseStars,staffCast,supernova,summon,pull} from './stars.js';
+
 function bolt(g,a,power,opts={}){
   const h=g.hero;
   g.shoot(shift(h,a,.32),a,opts.wave?10.79:15.73,power,opts.wave?colorOf(g):0xffdea1,{
@@ -45,7 +47,8 @@ function strikePlayer(g,k) {
     if(gear==='sword'){h.shield=Math.max(h.shield,Math.ceil(.126*g.stats.maxHp));h.shieldTime=Math.max(h.shieldTime,3.1);}
     if(gear==='pike')bolt(g,k.a,1.03,{wave:true,magic:h.element});
   }
-  if(gear==='crossbow'){
+  if(gear==='staff')staffCast(g,k);
+  else if(gear==='crossbow'){
     if(k.linked){
       for(let j=-2;j<=2;j++)bolt(g,k.a+j*.124,.832,{pierce:true,third:true,magic:h.element});
     }else if(k.tech){
@@ -107,15 +110,20 @@ function processMove(g,dt,i) {
     }
     return;
   }
+  if(i.star)summon(g);
   if(i.spell&&h.element&&h.spellCd<=0){
     h.spellCd=s.spellTime;h.facing=aim;
     const at=safePoint(g.room,shift(h,aim,Math.min(7.38,desired?dist(h,desired):3.6)),.23);
-    castElement(g,at);
+    castElement(g,at);supernova(g,at);
   }
   if(i.tech&&h.techCd<=0&&(!h.attack||!h.attack.tech)){
     h.facing=aim;h.techCd=s.techTime;
     h.attack={tech:true,length:gear==='sword'?.617:gear==='pike'?.374:.318,a:aim,elapsed:0,
       hits:gear==='sword'?[.041,.236,.425]:gear==='crossbow'?[.027,.164]:[.056,.253],side:1};
+    if(gear==='staff'){
+      h.attack.hits=[.095];h.attack.length=.451;
+      h.attack.at=safePoint(g.room,shift(h,aim,Math.min(8.8,desired?dist(h,desired):4.3)),.35);
+    }
     h.attackCd=h.attack.length;
     if(h.vow==='lance')h.lance=true;
     if(h.perks.glasswork)h.spellCd=Math.max(0,h.spellCd-h.perks.glasswork);
@@ -133,7 +141,7 @@ function processMove(g,dt,i) {
     if(k.tech&&gear==='pike'){
       move(g,Math.sin(k.a)*dt*11.52,Math.cos(k.a)*dt*11.52);
       h.invul=Math.max(h.invul,.08);
-    }else if(!k.tech&&gear!=='crossbow'&&k.elapsed<k.length*.34&&desired&&dist(h,desired)>1.76){
+    }else if(!k.tech&&gear!=='crossbow'&&gear!=='staff'&&k.elapsed<k.length*.34&&desired&&dist(h,desired)>1.76){
       const speed=gear==='sword'?2.96:2.31;
       move(g,Math.sin(k.a)*dt*speed,Math.cos(k.a)*dt*speed);
     }
@@ -168,7 +176,8 @@ function projectileTick(g,dt) {
     }else for(const e of g.foes){
       if(e.dead||e.born>.283||p.hitIds.includes(e.id)||dist(e,p)>p.r+e.r)continue;
       p.hitIds.push(e.id);
-      damage(g,e,p.mult,{third:p.third,tech:p.tech,crit:p.crit,magic:p.magic,push:p.third?3.16:1.19});
+      damage(g,e,p.mult,{third:p.third,tech:p.tech,crit:p.crit,magic:p.magic,arcane:p.arcane,push:p.third?3.16:1.19});
+      if(p.shape==='comet')cometBurst(g,p,e);
       if(!p.pierce){p.life=0;break;}
     }
   }
@@ -227,9 +236,10 @@ export function action(g,dt,input){
     h.dashCd=Math.max(0,h.dashCd-dt);
     if(h.dashCd<=0){h.charges++;h.dashCd=s.dashTime;}
   }else h.dashCd=s.dashTime;
+  pulseStars(g,dt);
   processMove(g,dt,input);
   if(g.clear)return;
-  pulseFields(g,dt);
+  pull(g,dt);pulseFields(g,dt);
   if(h.hp<=0)return;
   if(h.perks.orbit)touchOrbits(g);
   for(const e of g.foes){

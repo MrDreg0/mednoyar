@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {session} from './session.mjs';
+import {keys} from '../src/game/storage.js';
+
+if(process.argv.includes('--standalone'))process.env.BUILD='release/Mednoyar.html';
+await session(async({page:p,shot})=>{
+  const key=k=>p.keyboard.press(k),wait=t=>p.waitForTimeout(t);
+  const act=what=>p.locator('[data-act="'+what+'"]:visible').last().click();
+  const save=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k))?.data,keys().journey);
+  await act('character');await act('vow:mage');
+  await p.locator('#worldNumber').fill('800813');
+  await shot('select');
+  await act('play');
+  await p.locator('#key-star').waitFor({state:'visible'});
+  await wait(260);await shot('opening');
+  await act('skill:star');
+  await p.waitForFunction(()=>document.querySelectorAll('#constellation .lit').length===1);
+  await key('Escape');await act('savequit');
+  const archived=await save();
+  assert.equal(archived.hero.vow,'mage');assert.equal(archived.hero.starCount,1);
+  assert.equal(archived.hero.stars.length,1);assert.equal(archived.hero.equip.weapon.gear,'staff');
+  await p.reload();await p.locator('#play').click();
+  await p.waitForFunction(()=>document.querySelectorAll('#constellation .lit').length===1);
+  await key('c');
+  assert.ok((await p.locator('.guide-page').innerText()).includes('сверхновую'));
+  await key('Escape');
+  await p.keyboard.down('d');await wait(707);await p.keyboard.up('d');await wait(610);
+  await key('l');
+  await p.waitForFunction(()=>document.querySelectorAll('#constellation .lit').length>=2);
+  await p.mouse.click(594,348,{button:'right'});
+  await wait(372);await shot('weave');
+  await key('Escape');await act('savequit');
+  const now=await save();
+  assert.equal(now.seed,800813);assert.ok(now.hero.mana<73);
+  assert.ok(now.hero.starCount>=2);assert.ok(now.hero.techCd>0);
+  assert.ok(now.fields.some(f=>f.kind==='rift'));
+  console.log('Mage selected, star button, save, reload, help, L, aimed staff vortex and mana verified.');
+},{name:'stargazer',width:1280,height:720,limit:200});

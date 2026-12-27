@@ -11,12 +11,13 @@ import {perks,smithCost,derive} from '../src/game/catalog.js';
 import {writeFile,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+const mage=process.argv.includes('--mage');
 const relay=process.argv.includes('--relay');
 const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
   process.env.SEED=process.env.SEED||'848131773';
-  process.env.CASE=process.env.CASE||(relay?'relay':'final');
+  process.env.CASE=process.env.CASE||(mage?'mage':relay?'relay':'final');
   process.env.W=process.env.W||'1440';process.env.H=process.env.H||'900';
 }
 if(web){
@@ -29,7 +30,7 @@ if(web){
 }
 if(single)process.env.BUILD='release/Mednoyar.html';
 const name=process.env.CASE||(single?'offline':'journey');
-const gear=process.env.GEAR||(single?'crossbow':'sword'),element=process.env.ELEMENT||(single?'storm':'frost');
+const gear=process.env.GEAR||(mage?'staff':single?'crossbow':'sword'),element=process.env.ELEMENT||(mage?'frost':single?'storm':'frost');
 const route=process.env.PATHS||(single?'001010100110':'110010100110');
 const logFile='output/playwright/'+name+'.log';
 const shots=process.env.SHOTS!=='off';
@@ -56,14 +57,16 @@ await session(async({page:p,shot})=>{
     for(const k of keys)if(!down.has(k))await p.keyboard.down(k);
     down=new Set(keys);
   }
+  if(mage)process.env.SEED=process.env.SEED||'13435';
   if(process.env.SEED){
     await click('character');
+    if(mage){await click('vow:mage');await snap('character');}
     await p.locator('#worldNumber').fill(process.env.SEED);
     await click('play');
   }else await p.locator('#play').click();
   let stage=-1,flow,lastLog=0,lastFrames=0,combatDuration=0,combatFrames=0;
   let lastClock=0,lastTick=-1,modal='',win=false,stuck=0,cleared=-1;
-  let linked=0,lastSwap=-20;
+  let linked=0,lastSwap=-20,novas=0;
   let withAudio=false,mainTheme=new Set(),visited=[],phases=new Set();
   for(let loop=0;loop<36000;loop++){
     const view=await read(),g=view.run,h=g.hero,s=derive(h);
@@ -76,6 +79,7 @@ await session(async({page:p,shot})=>{
     if(view.player>.12&&view.audio==='running'){withAudio=true;mainTheme.add(view.activeMusic);}
     if(stage!==g.stage){
       stage=g.stage;flow=new Flow(g.room);
+      if(mage)assert.equal(h.vow,'mage');
       await held();
       visited.push([stage,g.room.title,g.room.goal,g.room.curse]);
       await log(stage,'•',g.room.title,g.room.goal,g.room.curse,'·',h.equip.weapon.gear,'·',h.element,'·',h.level,'· seed',g.seed);
@@ -176,11 +180,23 @@ await session(async({page:p,shot})=>{
       target=enemy;
       attack=d<w.reach+.85;
       if(h.techCd<=0&&d<(h.equip.weapon.gear==='crossbow'?7:w.reach+.3))taps.push('k');
-      if(h.element&&h.spellCd<=0&&d<(element==='frost'?5.3:7.24))taps.push('q');
+      if(mage){
+        const n=h.stars.length;
+        if(g.stage===0&&h.starCount===0)await snap('opening');
+        if(g.fields.some(f=>f.kind==='rift'))await snap('rift'+g.room.act);
+        if(h.starCount>0&&n===2&&d<6)await snap('threads');
+        if(n===3&&d<7)await snap('triangle'+g.room.act);
+        if(h.novaCount>novas){novas=h.novaCount;await snap('nova'+g.room.act);}
+        if(n<3&&h.starCd<=0&&h.mana>=32&&d<8.6&&h.stars.every(s=>dist(s,h)>1.95))taps.push('t');
+      }
+      if(h.element&&h.spellCd<=0&&(!mage||h.stars.length===3||g.roomTime>=12)&&d<(element==='frost'?5.3:7.24))taps.push('q');
       if(h.resonance>=99.99&&d<5.98)taps.push('e');
       if(h.potions>0&&h.potionCd<=0&&h.hp<s.maxHp*.61)taps.push('r');
       if(g.room.bell&&dist(g.room.bell,h)<3.41&&g.bellTime<=0&&d<4&&!g.drops.some(i=>dist(i,h)<1.9))taps.push('f');
       if(d<w.reach*.6&&clearSight(g.room,h,enemy,.28))target=null;
+      if(mage&&enemy&&!target&&h.mana>16&&h.stars.length&&h.stars.length<3&&h.stars.some(s=>dist(s,h)<2.32)){
+        target=shift(h,angle(h,enemy)+(h.stars.length===1?1.134:-.821),3.28);
+      }
       if(g.room.goal==='chime'&&g.chime<1&&dist(g.room.centre,h)>g.room.radius-.82)target=g.room.centre;
       if(h.charges>0&&h.invul<=0){
         const danger=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.225&&touches(h,t));
@@ -215,6 +231,11 @@ await session(async({page:p,shot})=>{
   await held();
   const stats=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().book);
   await log('summary',JSON.stringify({visited,stats,combatFrames,combatDuration,fps:Math.round(1000*combatFrames/Math.max(combatDuration,1)),phases:[...phases],music:[...mainTheme]}));
+  if(mage){
+    const wizard=(await read()).run.hero;
+    await log('Mage stars',wizard.starCount,'hits',wizard.starHits,'novas',wizard.novaCount);
+    assert.ok(wizard.starCount>15&&wizard.starHits>30&&wizard.novaCount>=3);
+  }
   if(relay)assert.ok(linked>0,'Expected a successful linked attack');
   assert.equal(win,true);assert.equal(stats.voices,3);assert.equal(stats.wins,1);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),saveKeys().journey),null);

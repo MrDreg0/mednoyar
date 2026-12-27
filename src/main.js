@@ -157,7 +157,7 @@ class App {
     const memory=forceSeed!=null?this.run.hero.memory:
       this.profile.wins>0&&this.profile.found.includes(this.profile.memory)?this.profile.memory:null;
     const number=this.worldNumber?Number(this.worldNumber):seed();
-    this.run=loaded||new Run({seed:forceSeed??number,vow:this.vow,memory,assist:this.settings.assist&&!this.danger,danger:this.danger});
+    this.run=loaded||new Run({seed:forceSeed??number,vow:this.vow,memory,assist:forceSeed!=null?this.run.assist:this.settings.assist&&!this.danger,danger:this.danger});
     this.run.numbers=this.settings.numbers;
     this.resume=null;
     this.run.begin();
