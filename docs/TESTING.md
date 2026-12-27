@@ -22,6 +22,7 @@ On macOS the test runner defaults to the bundled Playwright WebKit engine in a d
 ```sh
 npx playwright install webkit
 export CURRENT=webkit
+npm run test:night
 npm run test:gallery
 npm run test:smoke -- --standalone
 npm run test:layouts -- --standalone --mage
@@ -46,6 +47,7 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 
 | Script | Coverage |
 | --- | --- |
+| `test:night` | Sample the final image at the belfry, gate, garden, forge, river, flood and dawn. Check the two weather and brightness options, menu bounds at three sizes and settings after reload. Add `-- --compare /path/to/1.6/Mednoyar.html` to compare the opening against 1.6. |
 | `test:gallery` | Inspect locked and unlocked rosters, fight and reload with every class, rotate each hero, check retained equipment and examine a late river save |
 | `test:smoke` | Start from the offline HTML, attack, evade, save, reload, inspect gear, choose an element and advance |
 | `test:layouts` | Fonts, settings, menus, combat HUD and rendered pixels at five desktop sizes |

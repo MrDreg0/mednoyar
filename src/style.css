@@ -286,6 +286,8 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 }
 @media(max-height:730px){
   .panel{padding-block:20px}
+  .settings-panel .settings{margin-top:13px}
+  .settings-panel .setting{padding-block:7px}
   h1{font-size:34px}
   .hero-stats .stat-row,.hero-stats .trait{font-size:15px;line-height:1.32}
   .traits{max-height:160px}

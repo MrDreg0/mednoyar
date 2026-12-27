@@ -2,13 +2,23 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.6/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.6](https://github.com/MrDreg0/mednoyar/releases/download/v1.6/Mednoyar-1.6-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.7/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.7](https://github.com/MrDreg0/mednoyar/releases/download/v1.7/Mednoyar-1.7-source.zip)
 
-![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
+![The belfry at night in the running game, with the interface hidden](docs/screenshots/21-night.png)
 
 A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear, pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## Five Oaths · 1.6
+## Night Watch · 1.7
+
+From the belfry you can see three layers of spires beyond the aqueduct. Watch the storm pass between the rooftops, then press **Enter**. The camera rises to its combat angle. Moonlight catches wet flagstones, petals blow across the garden and ash rises from the forge. Reach the end of the flooded district to see the light change again.
+
+| The guard draws back his hammer | Daybreak at the last pier |
+| --- | --- |
+| ![A red arc marks the upcoming hit beneath the bell](docs/screenshots/22-dodge.png) | ![Warm light over the channel and a rescued boat](docs/screenshots/23-dawn.png) |
+
+Playing in a bright room? In **Настройки**, enable **Светлые тени** to lift the shadows. **Погода и зарницы** switches off precipitation and distant lightning. Disabling camera shake also suppresses lightning. You can change these options during a run.
+
+## [Five Oaths · 1.6](https://github.com/MrDreg0/mednoyar/releases/tag/v1.6)
 
 Open **Выбор героя** at the title screen. The five figures on the bronze plinths are the same articulated models that fight on the bridges. Each keeps a distinctive outline even after a weapon switch.
 
@@ -165,7 +175,7 @@ Progress is stored locally in your browser. Use **Esc → Сохранить и 
 
 **Moving between computers or folders.** From 1.1 on, open **Летопись → Сохранить в файл** on the title screen or export from the pause menu. In the destination game select **Летопись → Загрузить файл** and confirm. The new file combines discoveries with the current Chronicle. If both contain active runs, export the current one first to keep a separate copy.
 
-**Migrating into 1.6.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
+**Migrating into 1.7.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
 
 ## Build from source
 
@@ -184,7 +194,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.6-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.7-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

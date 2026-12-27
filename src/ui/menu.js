@@ -273,7 +273,7 @@ function settings(a){
   const slider=(k,label)=>`<label class="setting"><span>${label}</span><input data-setting="${k}" type="range" min="0" max="100" value="${Math.round(s[k]*100)}"><output>${Math.round(s[k]*100)}%</output></label>`;
   return framed(title('Меднояр','Настройки')+`<div class="settings">
   ${toggle('audio','Весь звук [M]')}${slider('music','Музыка')}${slider('fx','Эффекты')}
-  ${toggle('quality','Детальный рендер')}${toggle('shake','Тряска камеры')}${toggle('numbers','Числа урона')}
+  ${toggle('quality','Детальный рендер')}${toggle('weather','Погода и зарницы')}${toggle('bright','Светлые тени')}${toggle('shake','Тряска камеры')}${toggle('numbers','Числа урона')}
   <div class="setting"><span>Масштаб</span><button data-act="zoom:out">−</button><output>${Math.round(s.zoom*100)}%</output><button data-act="zoom:in">+</button></div>
   ${a.run.started?'':toggle('assist','Щадящий режим для нового похода')}
   </div>`+actionRow(btn('fullscreen','Во весь экран','expand','quiet'),back()),'settings-panel');

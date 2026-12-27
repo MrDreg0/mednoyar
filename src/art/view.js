@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {LowerCity,nightSky,weather,stormFlash} from './nightfall.js';
 import {Batch,v} from './mesh.js';
 import {themes} from './palette.js';
 import {makeBell} from './carving.js';
@@ -13,7 +14,7 @@ import {DX,DZ,RX,RZ,TILT,UP,clamp,dist,mix} from '../math.js';
 function makePost(target,mask,shared) {
   const scene=new T.Scene();
   const screen=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{hero:{value:mask.texture},outline:{value:mask.depthTexture},box:{value:new T.Vector4(-1,-1,1,1)},tex:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},factor:{value:1},pain:{value:0},sky:shared.mist,time:shared.time,rock:shared.stone},
+    uniforms:{hero:{value:mask.texture},outline:{value:mask.depthTexture},box:{value:new T.Vector4(-1,-1,1,1)},tex:{value:target.texture},depths:{value:target.depthTexture},pixel:{value:new T.Vector2()},factor:{value:1},pain:{value:0},sky:shared.mist,time:shared.time,rock:shared.stone,region:shared.region,dawn:shared.dawn,thunder:shared.thunder,night:shared.night},
     depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=vec4(position,1.);}`,
     fragmentShader:`
@@ -23,7 +24,8 @@ function makePost(target,mask,shared) {
     uniform float time;
     uniform vec2 pixel;
     uniform vec3 sky;
-    uniform float factor,pain;
+    uniform float factor,pain,region,dawn,thunder,night;
+    ${nightSky}
     float grain(vec2 v){return fract(52.982*fract(dot(v,vec2(.06711,.0058388))));}
     void main(){
       vec3 col=texture2D(tex,p).rgb;
@@ -48,9 +50,7 @@ function makePost(target,mask,shared) {
       float d=texture2D(depths,p).x;
       float rand=grain(gl_FragCoord.xy);
       if(d>.9999){
-        vec2 uv=p*vec2(.69,.49)+time*vec2(.002,.0009);
-        float clouds=texture2D(rock,uv).b+.46*texture2D(rock,uv*1.721-vec2(.07,time*.003)).r;
-        col=sky*(.53+clouds*.416);
+        col=nightSky(p,sky,region,dawn,thunder);
       }
       float occlude=0.;
       vec3 light=vec3(0.);
@@ -66,7 +66,7 @@ function makePost(target,mask,shared) {
         dir=mat2(-.737,.676,-.676,-.737)*dir;
       }
       col*=1.-.038*occlude;
-      col+=light*.016;
+      col+=light*(.016+night*.009);
       // A small second orthographic pass contains only the player, with
       // identical near/far planes. Reveal just the parts behind a nearer mesh.
       vec2 h=(p-box.xy)/box.zw+.5;
@@ -122,6 +122,7 @@ export class View {
     this.scene=new T.Scene();
     this.world=new T.Group();
     this.scene.add(this.world);
+    this.city=new LowerCity(this.scene,u);
     this.flakes=new Embers(this.scene);
     this.focus=v(.948,.747,2.68);
     this.zoom=1;
@@ -144,17 +145,19 @@ export class View {
     this.width=this.height*this.w/this.h;
     cam.left=-this.width/2;cam.right=this.width/2;
     cam.top=this.height/2;cam.bottom=-this.height/2;
-    cam.position.copy(this.focus).addScaledVector(forward,43);
+    this.tilt=TILT-.186*(this.prologue||0);this.elevation=Math.sqrt(1-this.tilt*this.tilt);
+    this.u.viewDir.value.set(DX*this.elevation,this.tilt,DZ*this.elevation);
+    cam.position.copy(this.focus).addScaledVector(this.u.viewDir.value,43);
     cam.lookAt(this.focus);
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     this.ppm=this.w/this.width;
   }
   project(x,z,y=0) {
     const u=x-this.focus.x,j=z-this.focus.z;
-    return {x:this.w*.5+(u*RX+j*RZ)*this.ppm,y:this.h*.5+((u*DX+j*DZ)*TILT-(y-this.focus.y)*UP)*this.ppm};
+    return {x:this.w*.5+(u*RX+j*RZ)*this.ppm,y:this.h*.5+((u*DX+j*DZ)*this.tilt-(y-this.focus.y)*this.elevation)*this.ppm};
   }
   ground(sx,sy) {
-    const u=(sx-this.w*.5)/this.ppm,j=((sy-this.h*.5)/this.ppm-this.focus.y*UP)/TILT;
+    const u=(sx-this.w*.5)/this.ppm,j=((sy-this.h*.5)/this.ppm-this.focus.y*this.elevation)/this.tilt;
     return {x:this.focus.x+u*RX+j*DX,z:this.focus.z+u*RZ+j*DZ};
   }
   build(room){
@@ -267,7 +270,11 @@ export class View {
   }
   render(time,{gaze={x:-2.78,z:5.23},pulse=0,bell=0,fx=[],pain=0,decorate,fade=1}={}){
     const r=this.renderer,stage=this.stage;
+    const dawn=this.u.dawn.value,act=stage.room.act;
     this.u.time.value=time;
+    this.u.night.value=(this.settings?.bright ? .23 : 1)*(1-dawn);
+    this.u.rain.value=this.settings?.weather?1:0;
+    this.u.thunder.value=this.settings?.weather&&this.settings.shake?stormFlash(time,act)*(1-dawn):0;
     this.u.pulse.value=pulse;
     this.u.gaze.value.set(gaze.x,.98,gaze.z);
     this.u.fade.value=fade;
@@ -276,9 +283,11 @@ export class View {
       stage.tongue.rotation.x=-1.5*bell;
     }
     this.updateCamera();
+    this.city.update(this.camera,this.focus,this.height,stage.room.opening);
     this.lights(time,fx);
     this.flakes.begin(stage,time,1+pulse);
     if(decorate)decorate(this.flakes);
+    if(this.settings?.weather)weather(this.flakes,stage.room,time,dawn,this.quality,this.focus);
     this.flakes.end();
     this.post.uniforms.pain.value=pain;
     r.info.reset();

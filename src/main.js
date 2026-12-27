@@ -14,7 +14,7 @@ const {prefs,journey:saveKey,book}=keys();
 const seed=()=>Math.floor(Math.random()*0xffffffff);
 class App {
   constructor(){
-    this.settings={audio:true,music:.47,fx:.53,quality:true,shake:true,numbers:true,assist:false,zoom:1};
+    this.settings={audio:true,music:.47,fx:.53,quality:true,weather:true,bright:false,shake:true,numbers:true,assist:false,zoom:1};
     this.profile=emptyBook();
     try{readPreferences(localStorage,this.settings);}catch{}
     this.vow='pilgrim';this.danger=0;this.worldNumber='';

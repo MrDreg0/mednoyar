@@ -37,6 +37,7 @@ function minerals() {
 export const N_LIGHTS=32, DYNAMIC=5;
 export function uniforms() {
   return {
+    night:{value:1},rain:{value:1},thunder:{value:0},
     grid:{value:new T.DataTexture(new Uint8Array(64*64*4),64,64)},
     stone:{value:minerals()}, time:{value:0}, gaze:{value:new T.Vector3()},
     sky:{value:new T.Vector3(.47,.54,.73)}, mist:{value:new T.Vector3(.23,.32,.45)},
@@ -79,7 +80,7 @@ const fragmentShader=`
   uniform vec4 lamp[${N_LIGHTS}];
   uniform vec3 power[${N_LIGHTS}];
   uniform vec4 feedback;
-  uniform float time,region,pulse,fade,dawn,flood;
+  uniform float time,region,pulse,fade,dawn,flood,night,rain,thunder;
   float sat(float a){return clamp(a,0.,1.);}
   float hash(vec2 p){ return fract(52.982*fract(dot(p,vec2(.06711,.0058388)))); }
   float sun(vec3 n){
@@ -120,13 +121,21 @@ const fragmentShader=`
     float grain=tex.r-.5;
     float sand=tex.g-.5;
     float dirty=tex.a-.5;
-    float depth=0.,foam=0.,streak=0.;
+    float depth=0.,foam=0.,streak=0.,wet=0.;
     if(masonry){
       col+=vec3(.048,.017,-.018)*coarse;
       col*=1.+.365*grain+.184*coarse+.281*dirty;
       col+=.012*smoothstep(.22,.46,sand);
       col*=1.+rim*(.22+grain*.66);
       n=normalize(n+vec3(sand,grain,dirty)*.21);
+      if(region<.5&&p.y<.072&&p.y>-.06&&n.y>.83){
+        // Individual flags collect shallow rainwater. Fine reflected light
+        // breaks on each tile, leaving the joints and ability tells dry.
+        vec2 ripple=texture2D(stone,vec2(.193,.291)*p.xz+time*vec2(.033,-.079)).rg;
+        wet=night*smoothstep(-.146,.259,coarse+.349*grain-.241*dirty);
+        n=normalize(n+vec3(ripple.x-.5,0.,ripple.y-.5)*.163*wet*rain);
+        col*=mix(vec3(1.),vec3(.697,.814,.94),wet*.716);
+      }
       if(region>2.5&&p.y<.06&&n.y>.83){
         // Wet paving in the lower city, interrupted by joints and chipped edges.
         float ripple=texture2D(stone,p.xz*vec2(.418,.281)+time*vec2(-.037,.114)).b;
@@ -164,6 +173,14 @@ const fragmentShader=`
     vec3 skyLight=sky*(.49+.54*hemi);
     vec3 moon=vec3(.245,.248,.29)*max(dot(n,lightDir),0.)*(.21+.79*worldLight);
     vec3 bounce=vec3(.064,.053,.053)*sat(dot(n,viewDir));
+    float dark=night*(moving?.32:metal?.56:1.);
+    float bank=region>1.5&&region<2.5?1.:0.;
+    vec3 ambient=mix(vec3(.376,.514,.717),vec3(.571,.532,.691),bank);
+    skyLight*=mix(vec3(1.),ambient,dark);
+    if(masonry)skyLight*=mix(1.,.87,dark);
+    moon*=mix(vec3(1.),vec3(.398,.642,1.04),dark);
+    moon+=thunder*vec3(.089,.176,.28)*(.23+.77*hemi)*worldLight;
+    bounce*=1.-dark*.412;
     float sm=metal?1.:.07;
     vec3 highlights=vec3(0.);
     float fac=sat(dot(n,viewDir));
@@ -175,6 +192,7 @@ const fragmentShader=`
       highlights+=vec3(.431,.46,.57)*pow(sat(dot(n,normalize(lightDir+viewDir))),35.)*worldLight;
       highlights+=vec3(.125,.144,.212)*pow(1.-fac,3.);
     }
+    if(wet>0.)highlights+=wet*vec3(.041,.093,.152)*(.44+.56*worldLight)*(.493+coarse);
     vec3 irradiance=skyLight+moon+bounce;
     // Look up the four closest static lights per square metre, together
     // with the dynamic player, spell, boss and bell sources.
@@ -192,6 +210,10 @@ const fragmentShader=`
       float diffuse=sat(dot(n,dir)*.86+.14);
       irradiance+=radiance*diffuse;
       float spec=pow(sat(dot(n,normalize(dir+viewDir))),metal?26.:13.);
+      if(wet>0.){
+        float angle=sat(dot(n,normalize(dir+viewDir)));
+        highlights+=radiance*wet*(.316+.341*sand)*pow(angle,23.);
+      }
       if(region>2.5&&n.y>.82&&p.y<.066&&!moving){
         float gleam=pow(sat(dot(n,normalize(dir+viewDir))),15.);
         highlights+=radiance*gleam*(.158+.346*coarse+depth*(.167+.559*streak));
@@ -215,6 +237,7 @@ const fragmentShader=`
       result+=vec3(.16,.122,.099)*edge;
       float back=sat(dot(n,normalize(vec3(.82,.46,.52))));
       result+=vec3(.445,.232,.108)*pow(back,2.5)*pow(1.-fac,1.25);
+      result+=night*vec3(.178,.282,.41)*pow(1.-fac,2.61)*(.47+.53*max(n.y,0.));
       result+=feedback.rgb*feedback.a;
     }
     if(hot){
@@ -257,6 +280,7 @@ const fragmentShader=`
     vec3 fogColor=mist*(.83+.17*abyss);
     float vapour=texture2D(stone,(p.xz*.066+vec2(time*.004,p.y*.039))).b;
     fogColor*=.74+vapour*.46;
+    fogColor*=mix(vec3(1.),vec3(.473,.601,.817),night);
     result=mix(result*(1.-abyss*.43),fogColor,smoothstep(0.,1.,f));
     if(k>11.5){
       float on=smoothstep(.08,.43,dawn-.56*fract(sin(floor(p.x*.39)*13.+floor(p.z*.38))*83.));

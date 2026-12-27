@@ -1,6 +1,6 @@
 import {Batch,STONE,BRASS,IRON,GLOW,COAL,CLOTH,LEAF,WOOD,tone,tint} from './mesh.js';
 import {stone,ash,brass, gold, bark,copper,slate, darkGold,ironDark,black,flame,leather} from './palette.js';
-import {chain,standard,rune} from './carving.js';
+import {chain,standard,rune,crest} from './carving.js';
 import {TAU,clamp,mix} from '../math.js';
 
 const variety=(m,c,n=.15)=>tone(c,m.rand.range(1-n,1+n));
@@ -168,6 +168,24 @@ export function belfry(m,x,z,yaw,theme,scene) {
         for(const k of [-1,1])m.ball(a+k*.29,sy,.433,.037,.039,.022,gold,BRASS,6,3);
       }
     }
+    // Band the upper pier with a votive plate and three inset golden tears.
+    for(const s of [-1,1]){
+      const a=s*center;
+      m.box(a,3.063,.428,.353,1.926,.031,ironDark,IRON,.015);
+      for(const side of [-1,1])m.line([a+side*.174,2.096,.451],[a+side*.174,4.011,.451],.016,brass,BRASS,5);
+      for(let i=0;i<3;i++){
+        const y=2.454+.587*i;
+        m.tube([[a,y-.233,.472],[a+.105,y,.469],[a,y+.233,.472],[a-.105,y,.469],[a,y-.233,.472]],.017,darkGold,BRASS,5,false);
+        m.ball(a,y,.471,.046,.119,.021,i===1?0xe88934:brass,i===1?COAL:BRASS,7,4);
+      }
+      m.box(a,5.482,.005,1.076,.103,1.197,darkGold,BRASS,.015);
+      m.box(a,5.536,.002,.926,.074,1.044,tone(c,1.3),STONE,.021);
+      for(const k of [-1,1]){
+        m.line([a+k*.43,4.724,.601],[a+k*.43,5.436,.601],.028,darkGold,BRASS,6);
+        m.ball(a+k*.43,5.393,.626,.06,.06,.035,brass,BRASS,6,4);
+      }
+      crest(m,a,5.178,.62,.325,brass,BRASS,.042);
+    }
     // Two shoulders support a cantilevered headstone and an iron yoke.
     for(const s of [-1,1]){
       for(let j=0;j<5;j++){
@@ -183,6 +201,13 @@ export function belfry(m,x,z,yaw,theme,scene) {
     for(let j=0;j<6;j++)m.block((j-2.5)*.914,5.284,0,.906,.329,.934,variety(m,c),.039,.012,STONE,true);
     for(const s of [-1,1])m.block(s*center,5.347,.0,1.213,.246,1.222,c,.029,.014,STONE,true);
     m.box(0,4.705,0,2.41,.24,.34,bark,WOOD,.025);
+    for(const s of [-1,1]){
+      m.box(s*1.36,5.417,.461,2.053,.081,.034,brass,BRASS,.009);
+      for(let i=0;i<6;i++){
+        const a=s*(.424+i*.346);
+        m.ball(a,5.196,.471,.039,.053,.02,gold,BRASS,5,3);
+      }
+    }
     for(let s of [-1,1]){
       m.box(s*1.08,4.7,0,.177,.295,.434,ironDark,IRON,.036);
       m.box(s*.226,5.097,0,.092,.873,.992,ironDark,IRON,.02);
@@ -241,6 +266,17 @@ function viaduct(m,x,z,angle,length,theme,mode=0) {
           m.slab([a,b,[b[0],2.65],[a[0],2.65]],-.538,1.076,variety(m,c),.019,STONE,.009,true);
         }
       },-Math.PI*.5);
+    }
+    if(!mode)for(let j=0;j<=count;j++){
+      const a=j*stride-length*.5;
+      // Iron moorings tie each span to the masonry. Ragged pennants fall
+      // outside the fighting surface and cannot obscure a telegraph.
+      m.box(a,-.775,.762,.416,.841,.112,ironDark,IRON,.036);
+      m.hoop(a,-.792,.874,.181,.046,copper,BRASS,12,5,true);
+      if(j%2===1&&j<count){
+        standard(m,a,-1.124,.916,0,.949,1.769,theme);
+        chain(m,[a,-.772,.875],[a+stride,-.772,.875],19,1.031,.103);
+      }
     }
     const n=Math.ceil(length/1.28);
     for(let j=0;j<n;j++){
@@ -358,12 +394,39 @@ export function gateway(m,x,z,angle,w,theme,scene) {
   });
   m.tag=0;
 }
+// A low stretch of openwork between the broken arcade and the gate.
+function skyRail(m,start,end,z,theme,scene){
+  viaduct(m,(start+end)*.5,z,0,end-start,theme,1);
+  m.tag=1;
+  const n=5,span=(end-start)/n,c=theme.wall;
+  for(let i=0;i<n;i++){
+    const x=start+i*span;
+    for(let j=0;j<4;j++)m.block(x+span*(j+.5)/4,.153,z,span/4-.016,.31,.831,variety(m,c),.027,.013);
+    m.line([x,.604,z],[x+span,.604,z],.039,ironDark,IRON,6);
+    for(let j=0;j<7;j++){
+      const q=x+span*(j+.5)/7;
+      const tall=j%2===0;
+      m.line([q,.298,z],[q,tall?.675:.824,z],.024,ironDark,IRON,5);
+      m.cyl(q,tall?.716:.849,z,.053,.171,brass,BRASS,5,.004);
+    }
+    if(i>0){
+      pillar(m,x,z,0,.713,.576,c,0);
+      if(i===1||i===3)brazier(m,x,z,.716,theme,scene,.847);
+      else m.block(x,.829,z,.759,.236,.77,theme.trim);
+    }
+  }
+  m.tag=0;
+}
 export function buildWalls(m,room,theme,scene) {
   const {left:L,right:R,back:B,front:F}=room;
   const width=R-L,depth=F-B,x=(R+L)*.5,z=(B+F)*.5;
   parapet(m,x,F+.057,0,width+.73,theme,scene,0);
   parapet(m,L-.083,z,-Math.PI*.5,depth+.63,theme,scene,1);
-  colonnade(m,x,B,-0,width+.4,theme,scene,room.opening?0:room.arcades);
+  if(room.opening){
+    const join=L+5.14;
+    colonnade(m,(L+join)*.5,B,0,join-L+.4,theme,scene,0);
+    skyRail(m,join,R,B,theme,scene);
+  }else colonnade(m,x,B,0,width+.4,theme,scene,room.arcades);
   const gate=room.gates[0];
   if(gate) {
     const span=gate.width*.5+.988;
@@ -405,14 +468,14 @@ export function skyline(m,room,theme) {
       }
     }
   }
-  for(let i=0;i<51;i++){
+  for(let i=0;i<19;i++){
     const x=rnd.range(L-17,R+22),z=rnd.range(B-22,F+16);
     if(x>L-4&&x<R+4&&z>B-4&&z<F+4)continue;
-    const close=x<L||z>F;
-    spire(x,z,close?rnd.range(-15,-8):rnd.range(-9,4),rnd.range(.71,2.13));
+    if(x>L&&z<F)continue;
+    spire(x,z,rnd.range(-15,-9),rnd.range(.71,1.62));
   }
   for(let j=0;j<4;j++){
-    m.local(j===0?L-7:j===1?R+7:0,j===0?-7:j===3?-9:-3,j===2?B-9:j===3?F+8:0,j<2?Math.PI*.5:0,()=>{
+    m.local(j===0?L-7:j===1?R+7:0,j===0?-7:j===3?-9:-10.5,j===2?B-9:j===3?F+8:0,j<2?Math.PI*.5:0,()=>{
       for(let i=-3;i<=3;i++){
         const u=i*5.3;
         m.box(u,-8,0,1.26,16,1.66,c,STONE);

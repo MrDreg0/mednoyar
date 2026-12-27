@@ -80,6 +80,14 @@ export function relics(m,room,theme,scene) {
     if(l.x>L&&l.z<F)cluster(m,l.x,l.z,.682,theme);
   }
   if(room.bell)for(const s of [-1,1])cluster(m,room.bell.x+s*2.86,room.bell.z,.96,theme);
+  // Wet trails creep over the courses of stone on the outside of the bridge.
+  for(let i=0;i<17;i++){
+    const x=r.range(L+.38,R-.47);
+    const z=r.range(B+.38,F-.35);
+    const left=i%3===0;
+    const px=left?L-.976:x,pz=left?z:F+.96;
+    shrub(m,px,.134,pz,r.range(1.31,3.629),room.act===2?theme.leaf:0x64916b,1);
+  }
   for(let j=0;j<31;j++){
     const left=j%3===0;
     const px=left?L+r.range(1.95,4.4):r.range(L-.2,R+3);

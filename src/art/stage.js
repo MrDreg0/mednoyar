@@ -170,7 +170,9 @@ export class Stage extends View{
     const x=clamp(eye.x,(g.room.left+g.room.right)*.5-maxWidth,(g.room.left+g.room.right)*.5+maxWidth);
     const z=clamp(eye.z,(g.room.back+g.room.front)*.5-maxDepth,(g.room.back+g.room.front)*.5+maxDepth);
     this.focus.set(mix(this.title.x,x,intro)+a*Math.cos(T*136.3),mix(this.title.y,eye.y,intro)+a*Math.sin(T*113.7)*.354,mix(this.title.z,z,intro)+a*Math.sin(T*89.64));
-    this.zoom=mix(1,(this.settings.zoom||1)*(g.boss?.998:1.104),intro);
+    this.prologue=1-intro;
+    this.focus.y+=.644*this.prologue;
+    this.zoom=mix(.914,(this.settings.zoom||1)*(g.boss?.998:1.104),intro);
     if(g.modal==='win'){
       if(!this.arrival)this.arrival=T;
       const t=clamp((T-this.arrival)/2.631),pan=t*t*(3-2*t);
