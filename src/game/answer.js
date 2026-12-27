@@ -49,7 +49,7 @@ export function answer(g,k){
       if(e.dead)continue;
       const d=dist(at,e),b=wrap(angle(at,e)-a);
       if(Math.abs(Math.sin(b)*d)>.843+e.r||d*Math.cos(b)<-e.r||d>8.92+e.r||!clearSight(g.room,at,e,.02))continue;
-      if(hit(e,1.497)&&!e.boss&&!e.elite&&!e.stationary){
+      if(hit(e,1.497)&&!e.boss&&!e.champion&&!e.elite&&!e.stationary){
         e.cast=null;e.charge=null;e.stun=Math.max(e.stun,.849);
       }
     }

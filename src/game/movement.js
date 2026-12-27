@@ -2,6 +2,8 @@
 import {TAU,angle,clamp,dist,shift,wrap} from '../math.js';
 import {clearSight,free,safePoint,constrain} from './rooms.js';
 import {brain} from './ai.js';
+import {pairedAttack} from './court.js';
+import {masksTick,echoMask,trace,feather} from './masks.js';
 import {intercept,windDown,answer} from './answer.js';
 import {encounterTick} from './encounters.js';
 import {colorOf,gain,heal,chill,nearest,damage,hurt,castElement,pulseFields} from './combat.js';
@@ -57,6 +59,7 @@ function strikePlayer(g,k) {
     if(gear==='pike')bolt(g,k.a,1.03,{wave:true,magic:h.element});
   }
   if(h.answer)answer(g,k);
+  if(h.duels.length)echoMask(g,k);
   if(gear==='staff')staffCast(g,k);
   else if(gear==='crossbow'){
     if(k.linked){
@@ -101,7 +104,7 @@ function processMove(g,dt,i) {
     if(h.echo<=0)g.peal(h,.51);
   }
   if(i.roll&&h.dash<=0&&h.charges>=1){
-    playHarmony(g,'roll');
+    playHarmony(g,'roll');trace(g,moving?moveDir:aim);
     h.departure=h.invul<=0&&!g.clear?{x:h.x,z:h.z,r:h.r}:null;
     h.snared=0;h.dash=.189;h.dashAngle=moving?moveDir:aim;h.dashed=[];
     h.charges--;h.attack=null;h.attackCd=0;
@@ -129,7 +132,7 @@ function processMove(g,dt,i) {
   if(i.spell&&h.element&&h.spellCd<=0){
     h.spellCd=s.spellTime;h.facing=aim;h.chant=.512;
     const at=safePoint(g.room,shift(h,aim,Math.min(7.38,desired?dist(h,desired):3.6)),.23);
-    castElement(g,at);supernova(g,at);
+    castElement(g,at);supernova(g,at);feather(g);
     if(s.traits.wick&&!g.clear)g.fields.push({id:g.id++,kind:'dew',x:h.x,z:h.z,r:2.84,duration:2.971,left:2.971,period:1.12,tick:.12,rank:2});
   }
   if(i.tech&&h.techCd<=0&&(!h.attack||!h.attack.tech)){
@@ -258,6 +261,8 @@ export function action(g,dt,input){
   petTick(g,dt);pulseStars(g,dt);
   processMove(g,dt,input);
   if(g.clear)return;
+  if(g.duel)pairedAttack(g,dt);
+  if(h.duels.length)masksTick(g,dt);
   pull(g,dt);spinWheel(g,dt);pulseFields(g,dt);
   if(h.hp<=0)return;
   if(h.perks.orbit)touchOrbits(g);
@@ -280,6 +285,7 @@ export function action(g,dt,input){
   if(h.hp<=0)return;
   separate(g);
   g.foes=g.foes.filter(e=>!e.dead);
+  if(g.duel)return;
   if(g.trial?.status==='active')rescueTick(g,dt);
   else encounterTick(g,dt);
 }

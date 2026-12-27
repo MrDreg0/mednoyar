@@ -2,6 +2,9 @@ import {angle,shift,TAU,clamp,dist} from '../math.js';
 import {prepareRiver,riverTick} from './river.js';
 import {safePoint} from './rooms.js';
 export const enemies={
+  boar:{name:'Кремень · Вепрь',hp:520,hit:18,speed:3.55,r:.522,reach:7.84,xp:0,scale:1.271},
+  owl:{name:'Льница · Сова',hp:475,hit:17,speed:3.51,r:.473,reach:8.12,xp:0,scale:1.26,ranged:true},
+  kite:{name:'Чигирь · Коршун',hp:480,hit:17,speed:3.39,r:.458,reach:8.823,xp:0,scale:1.179,ranged:true},
   brute:{name:'Рогач',hp:144,hit:18,speed:2.29,r:.48,reach:2.52,xp:21,scale:1.13},
   husk:{name:'Безгласный',hp:43,hit:10,speed:2.42,r:.339,reach:1.69,xp:8,scale:.88},
   bow:{name:'Дозорный',hp:37,hit:10,speed:2.12,r:.321,reach:9.7,xp:10,scale:.883,ranged:true},

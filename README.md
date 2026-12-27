@@ -2,13 +2,33 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.8/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.8](https://github.com/MrDreg0/mednoyar/releases/download/v1.8/Mednoyar-1.8-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.9/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.9](https://github.com/MrDreg0/mednoyar/releases/download/v1.9/Mednoyar-1.9-source.zip)
 
 ![The belfry at night in the running game, with the interface hidden](docs/screenshots/21-night.png)
 
 A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear, pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## The Answering Bell · 1.8
+## The Court of Masks · 1.9
+
+Ring the first bell, choose an element, then open **Палата масок** with **O** on the route map. The master steps onto the bridge you just cleared. You can call one opponent in each of the three city districts, including the stretch before its guardian. A win teaches a technique for this run. Pursue a single mask to rank III or mix schools.
+
+![The three masters in the Court of Masks, rendered with their combat models](docs/screenshots/28-court.png)
+
+| Mask | First victory | Second victory | Third victory |
+| --- | --- | --- | --- |
+| **Вепрь · Boar** | A weapon technique brands the ground near the target. It erupts after 0.72 s, setting foes alight. | The brand draws ordinary enemies inward. | A second, wider eruption follows. |
+| **Сова · Owl** | A dodge leaves an icy print for 4 s. Step or dodge back into it for a shield worth 12% of max life. | The return freezes nearby enemies. | Regain a dodge charge on return, once every 5 s. |
+| **Коршун · Kite** | Casting Q gives three feathers. Standard attacks spend one at a time to strike with lightning. | Two more links per feather. | Five feathers and 0.45 s off Q per feather spent. |
+
+You have 42 seconds, full health and one temporary potion. At half life the master takes a guarded stance. A precise dodge breaks it early, readies your weapon technique and shortens your elemental cooldown by three seconds. You can also avoid the blows until the guard drops. A defeat spends the district’s invitation. Your health, potions, resonance and mana return to their previous values. The map, rescue, smith, ground loot and remaining lives are preserved.
+
+| Breaking the Boar’s stance | The Kite’s crossing lanes |
+| --- | --- |
+| ![A well-timed dodge opens a counterattack under the belfry](docs/screenshots/29-break.png) | ![A guarded marksman prepares several cuts in sequence](docs/screenshots/30-kite.png) |
+
+Look for a miniature of each mask on the hero’s sash in **I → Осмотреть героя**. The Chronicle keeps the highest rank reached in each school. Techniques are earned afresh in each campaign.
+
+## [The Answering Bell · 1.8](https://github.com/MrDreg0/mednoyar/releases/tag/v1.8)
 
 Wait for the horned guard to bring his hammer down. Press **Space** just before impact. A golden seal appears where you stood. Make a normal attack with **J** or the left mouse button within **2.8 seconds**. The seal answers from the other side of the fight with the weapon you’re holding now. You can switch weapons with **V** first, or combine the reply with a linked strike.
 
@@ -179,6 +199,7 @@ The main route covers the belfry and three districts in 13 encounters. The optio
 | Pick up loot, use a shrine, bell or gate | F nearby |
 | Walk to an item or gate after battle | Click it or its label |
 | Open routes and optional rescues after battle | G |
+| Court of Masks on a city route map | O |
 | Finish at the bridge or descend to the water after the third bell | 1 or 2 |
 | Switch companions between battles | Y |
 | Visit the enamel workshop between battles | N |
@@ -196,7 +217,7 @@ Progress is stored locally in your browser. Use **Esc → Сохранить и 
 
 **Moving between computers or folders.** From 1.1 on, open **Летопись → Сохранить в файл** on the title screen or export from the pause menu. In the destination game select **Летопись → Загрузить файл** and confirm. The new file combines discoveries with the current Chronicle. If both contain active runs, export the current one first to keep a separate copy.
 
-**Migrating into 1.8.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
+**Migrating into 1.9.** A journey saved at the old final gate can still take either path. A completed run stays complete. You can import a Chronicle without replacing a live journey. When local saving is unavailable, export a file before closing the tab. Each browser profile keeps its own saves.
 
 ## Build from source
 
@@ -215,7 +236,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.8-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.9-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

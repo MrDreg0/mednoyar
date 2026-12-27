@@ -1,5 +1,6 @@
 import {angle,shift,dist,TAU} from '../math.js';
 import {safePoint} from './rooms.js';
+import {newMarks} from './masks.js';
 import {spawn} from './encounters.js';
 import {damage,nearest} from './combat.js';
 
@@ -69,7 +70,7 @@ export function dropKey(g,e){
 }
 function finish(g,success){
   const h=g.hero,t=g.trial;
-  t.keys=[];g.foes=[];g.clear=true;g.clearAt=g.time;
+  Object.assign(h,newMarks());t.keys=[];g.foes=[];g.clear=true;g.clearAt=g.time;
   g.projectiles=[];g.marks=[];g.fields=[];h.stars=[];h.snared=0;h.departure=null;h.answer=null;
   t.status=success?'free':'failed';
   if(success){

@@ -8,12 +8,17 @@ npm run release
 npm run check:release
 npm test
 npm run test:balance
+npm run test:schools -- --extended
 npm run test:samples
 ```
 
 The release check compares the web archive with the contents of `dist/`, verifies license texts and checks the five local tracks, eight font subsets and game code in the offline file. To verify downloaded assets on macOS, place the files in the same folder as `SHA256SUMS.txt` and run `shasum -a 256 -c SHA256SUMS.txt` before rebuilding. The packager fixes ZIP entry timestamps and permissions on temporary copies. With the same source tree, installed dependencies and ZIP tool, a clean build should reproduce the downloaded HTML and both ZIP files. Run `npm run package` after `npm run release`, then compare the new checksum file with the original. Different toolchains may produce different compression.
 
 The Node tests cover world generation, reachability, combat, equipment, saving, resurrection and complete runs. The balance script exercises a range of starting conditions and difficulty settings. It separately reports summons, star damage events and supernovas for each element. The default suite simulates 90 journeys to the third bell and 45 attempts at the fourth district. Two river profiles differ only in whether they use rolls after the third gate. The other three bring companions and stamps, with one taking every smith's trial and two entering Fracture V and X. The driver reacts every simulation tick, so the results do not estimate human completion rates.
+
+### Schools
+
+`npm run test:schools` plays 20 complete runs. Every starting class can specialize in each of the three masks or take one rank in each. Add `-- --extended` for 60 seeded runs. It imports snapshots during training and after using the techniques. The same driver checks every round of the three masters, their highest ranks and the mixed build on the river. The driver can time its dodges every tick.
 
 ## Browser checks
 
@@ -22,6 +27,8 @@ On macOS the test runner defaults to the bundled Playwright WebKit engine in a d
 ```sh
 npx playwright install webkit
 export CURRENT=webkit
+npm run test:court -- --standalone
+npm run test:journey -- --proof --mage --court --rescue --inscribe --compact
 npm run test:answer
 npm run test:night
 npm run test:gallery
@@ -49,6 +56,7 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 
 | Script | Coverage |
 | --- | --- |
+| `test:court` | Import a cleared belfry through the Chronicle. Check the route map and Court on four viewports, fight each master and activate all three techniques in the next encounter. Export and reimport a guarded duel in progress. |
 | `test:answer` | Dodge the opening hammer by timing a real Space press with each of the five classes. Reload one pending seal, use all four weapon replies and cast each elemental skill in a fight. Add `-- --spells` for the three elemental scenes alone. |
 | `test:night` | Sample the final image at the belfry, gate, garden, forge, river, flood and dawn. Check the two weather and brightness options, menu bounds at three sizes and settings after reload. Add `-- --compare /path/to/1.6/Mednoyar.html` to compare the opening against 1.6. |
 | `test:gallery` | Inspect locked and unlocked rosters, fight and reload with every class, rotate each hero, check retained equipment and examine a late river save |
@@ -98,6 +106,6 @@ For the web build, run `npm start` and execute `npm run test:smoke -- --web` or 
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The smoke, layout, transfer, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Timing, drops and the final build vary between runs.
+The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The smoke, layout, transfer, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Add `--court` to fight a different master at the start of each district. Set `SCHOOLS=kite,kite,kite` for a specialist run. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

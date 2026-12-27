@@ -1,4 +1,5 @@
 import {angle,dist,TAU,shift,wrap,clamp} from '../math.js';
+import {duelingCall} from './court.js';
 import {intercept} from './answer.js';
 import {shelter} from './river.js';
 import {enemies,spawn,wave} from './encounters.js';
@@ -112,6 +113,7 @@ function startBossAction(g,e,d) {
   }
 }
 function startAction(g,e,d) {
+  if(e.champion)return duelingCall(g,e,d,prophecy);
   if(e.boss)return startBossAction(g,e,d);
   if(e.type==='boatman'){
     if(d>2.655)prophecy(e,'lane',e,1.152,{width:.685,r:8.2,style:'steel',hook:true,hit:e.hit*.784,recovery:1.476});
@@ -239,12 +241,12 @@ export function brain(g,e,dt){
   const h=g.hero;
   const d=dist(e,h);
   e.speed=0;
-  if(e.born>0||e.stun>0||e.freeze>0&&!e.boss||e.dead)return;
+  if(e.champion&&g.duel?.guard||e.born>0||e.stun>0||e.freeze>0&&!e.boss&&!e.champion||e.dead)return;
   if(e.dormant){
     if(e.hp===e.maxHp&&d>7.763&&g.roomTime<14)return;
     e.dormant=false;
   }
-  const pace=e.chill>0?e.boss?.888:.73:1;
+  const pace=e.chill>0?e.boss||e.champion?.888:.73:1;
   dt*=pace;
   if(e.charge){advanceCharge(g,e,dt);return;}
   if(e.boss){

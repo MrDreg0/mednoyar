@@ -1,4 +1,6 @@
 import {stamps} from './enamel.js';
+import {masks,maskKeys,rank} from './masks.js';
+import {districtAt,invitation} from './court.js';
 import {familiars} from './flock.js';
 import {Run,VERSION,capacity,blessings} from './run.js';
 import {elements,perks,slots,stats,uniques,vows,weapons} from './catalog.js';
@@ -28,6 +30,9 @@ export function cleanBook(p){
   b.bestReturn=b.returns&&Number.isFinite(p?.bestReturn)&&p.bestReturn>0?p.bestReturn:0;
   if(Array.isArray(p?.found))b.found=[...new Set(p.found.filter(k=>typeof k==='string'&&has(uniques,k)))];
   if(b.wins&&b.found.includes(p?.memory))b.memory=p.memory;
+  for(const key of maskKeys)if(natural(p?.masks?.[key],3)&&p.masks[key]>0){
+    b.masks??={};b.masks[key]=p.masks[key];
+  }
   return b;
 }
 
@@ -38,6 +43,7 @@ export function mergeBooks(a,b){
   p.bestReturn=a.bestReturn&&b.bestReturn?Math.min(a.bestReturn,b.bestReturn):a.bestReturn||b.bestReturn||0;
   p.found=Array.from(new Set([...a.found,...b.found]));
   p.memory=b.memory||a.memory||null;
+  p.masks=Object.fromEntries(maskKeys.map(id=>[id,Math.max(a.masks?.[id]||0,b.masks?.[id]||0)]));
   return cleanBook(p);
 }
 
@@ -46,6 +52,10 @@ export function mergeBooks(a,b){
 export function recordProgress(p,g){
   const h=g.hero;
   p.maxKills=Math.max(p.maxKills,h.kills);
+  for(const id of maskKeys){
+    const level=rank(h,id);
+    if(level){p.masks??={};p.masks[id]=Math.max(p.masks[id]||0,level);}
+  }
   p.voices=Math.max(p.voices,Math.min(3,h.bosses));
   p.found=Array.from(new Set([...p.found,...g.discoveries]));
   if(g.baseTime!=null&&!g.recorded){
@@ -134,6 +144,30 @@ function validPlan(r,stage){
     requireValue((stage===finalStage)===(r.goal==='boss'));
   }else requireValue(!['lights','ferry','brine'].includes(r.goal)&&!r.rewards.includes('river')&&(!stage||r.layout<=5));
 }
+function validateCourt(g,h){
+  requireValue(Array.isArray(h.duels)&&h.duels.length<=3&&natural(h.rites));
+  let last=-1;
+  for(const d of h.duels){
+    requireValue(record(d)&&has(masks,d.id)&&typeof d.won==='boolean'&&typeof d.countered==='boolean'&&natural(d.stage,Math.min(g.stage,11))&&districtAt(d.stage)>last);
+    last=districtAt(d.stage);
+  }
+  requireValue(natural(h.plumes,rank(h,'kite')===3?5:rank(h,'kite')?3:0)&&Number.isFinite(h.mirrorCd)&&h.mirrorCd>=0&&h.mirrorCd<=5);
+  requireValue(!h.brand||rank(h,'boar')&&point(h.brand)&&typeof h.brand.pulse==='boolean'&&Number.isFinite(h.brand.left)&&h.brand.left>0&&h.brand.left<=.72);
+  requireValue(!h.glass||rank(h,'owl')&&point(h.glass)&&typeof h.glass.armed==='boolean'&&Number.isFinite(h.glass.left)&&h.glass.left>0&&h.glass.left<=4);
+  requireValue(g.modal!=='court'||invitation(g));
+  requireValue(g.modal!=='verdict'||g.clear&&h.duels.at(-1)?.stage===g.stage);
+  const t=g.duel;
+  if(!t)return;
+  requireValue(record(t)&&has(masks,t.id)&&t.chapter===districtAt(g.stage)&&g.stage<12&&t.chapter>last&&t.level===rank(h,t.id));
+  requireValue(g.foes.length===1&&g.foes[0].id===t.unit&&g.foes[0].type===t.id&&g.foes[0].champion===true&&!g.foes[0].dead);
+  requireValue(!g.clear&&g.trial?.status!=='active'&&!!h.element&&g.routes.length>0&&record(g.shop));
+  requireValue(natural(t.beat,40)&&Number.isSafeInteger(t.state)&&finite(t.remaining,t.elapsed,t.pulse)&&t.remaining>0&&t.elapsed>=0&&Math.abs(t.remaining+t.elapsed-42)<1e-6);
+  requireValue(natural(t.round,2)&&natural(t.read,h.evades)&&typeof t.countered==='boolean');
+  requireValue(Number.isFinite(t.guard)&&t.guard>=0&&t.guard<=3.925&&(t.round===1)===(t.guard>0));
+  requireValue(!t.guard||g.foes[0].hp===Math.ceil(g.foes[0].maxHp*.5));
+  const s=t.saved;
+  requireValue(record(s)&&finite(s.hp,s.resonance,s.mana)&&s.hp>0&&s.mana>=0&&s.mana<=148&&s.resonance>=0&&s.resonance<=100&&natural(s.potions,4));
+}
 function validCall(mark){
   return point(mark)&&finite(mark.left,mark.wait,mark.r)&&mark.wait>0&&mark.r>0
     &&['circle','ring','cone','lane'].includes(mark.kind)
@@ -211,7 +245,7 @@ export function unpack(raw){
   }
   requireValue(Array.isArray(h.bag)&&h.bag.length<=capacity&&h.equip?.weapon?.slot==='weapon');
   requireValue(Object.entries(h.perks).every(([id,rank])=>has(perks,id)&&natural(rank,perks[id].limit)));
-  requireValue(['','loot','bag','map','shrine','revive','element','talent','rescue','engrave','crossing'].includes(g.modal));
+  requireValue(['','loot','bag','map','shrine','revive','element','talent','rescue','engrave','crossing',...(parsed.journey.version>=10?['court','verdict']:[])].includes(g.modal));
   for(const key of ['foes','drops','routes','marks','fields','projectiles','orbs','choices','discoveries','history'])requireValue(Array.isArray(g[key]));
   requireValue(g.marks.every(m=>!m?.surge&&!m?.skiff));
   requireValue(g.foes.every(e=>e&&(!(e.cast?.skiff||e.cast?.surge)||e.type==='pilot'&&g.stage===finalStage&&e.cast.kind==='ring')
@@ -219,6 +253,8 @@ export function unpack(raw){
   requireValue(g.fields.every(f=>f&&(f.kind!=='wakeFire'||f.side===0||f.side===1)));
   requireValue(g.routes.length<=2&&g.history.length<=finalStage+1&&g.history.every(r=>record(r)&&natural(r.stage,finalStage)));
   for(const offer of g.routes)validPlan(offer,g.stage+1);
+  if(parsed.journey.version>=10)validateCourt(g,h);
+  requireValue(g.foes.every(e=>e&&(has(masks,e.type)?parsed.journey.version>=10&&g.duel?.unit===e.id&&e.champion===true:!e.champion)));
   requireValue(g.foes.length<=240&&g.foes.every(e=>point(e)&&has(enemies,e.type)&&natural(e.id)&&finite(e.hp,e.maxHp,e.facing,e.scale,e.r,e.born)&&(!e.cast||validCall(e.cast))));
   requireValue(g.drops.every(d=>point(d)&&d.item)&&g.choices.every(id=>has(perks,id)));
   requireValue(g.orbs.every(point)&&g.marks.every(validCall)&&g.discoveries.every(id=>has(uniques,id)));

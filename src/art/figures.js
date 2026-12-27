@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {maskKeys} from '../game/masks.js';
+import {masksOfOffice,animalMask,courtTrain,maskArm} from './masquerade.js';
 import {dance} from './dance.js';
 import {livery,headdress,coatOfOffice,mantle as oathMantle,sleeve,insignia,officePose} from './orders.js';
 import {Batch, IRON,BRASS,CLOTH,WOOD,SKIN,GLOW,COAL,LEAF,BONE, v,tone,tint} from './mesh.js';
@@ -302,7 +304,22 @@ export function figure(type,material,style={}) {
     m.ball(0,.283,.271,.05,.068,.041,style.charm,GLOW,7,4);
     m.ball(0,.43,-.308,.036,.061,.033,style.charm,GLOW,6,4);
   });
-  const ref={root,torso,body,arms,legs,elbows,wrists,knees,feet,head,cape,weapon,type,gear,vow};
+  // These are miniature castings of the defeated masters' actual helmets.
+  // Clasp them to the sash, leaving the oath's face and weapon unobscured.
+  const pins=[];
+  if(style.pins)for(const [i,id] of maskKeys.entries()){
+    const n=Number(style.pins[i]);
+    if(!n)continue;
+    const p=masksOfOffice[id];
+    const pin=part(torso,material,'clasp-'+id,m=>animalMask(m,p,id));
+    pin.scale.setScalar(.319+.061*n);pins.push(pin);
+  }
+  for(const [i,pin] of pins.entries()){
+    const side=i===0?1:i===1?-1:0;
+    pin.position.set(side*.223,side?.137:-.055,side?.221:.289);
+    pin.rotation.set(-.15,side*.497,side*.112);
+  }
+  const ref={root,torso,body,arms,legs,elbows,wrists,knees,feet,head,cape,weapon,type,gear,vow,pins};
   insignia(ref,add,palette);
   return ref;
 }
@@ -590,8 +607,8 @@ function hammer(m,p,boss){
 function foeHumanoid(type,material){
   const root=new T.Group(),body=new T.Group(),torso=new T.Group();
   root.add(body);body.add(torso);
-  const p=maritime[type]||kits[type],queen=type==='matron',smith=type==='founder';
-  const robe=type==='mourner'||queen||type==='witch'||type==='censer',heavy=type==='pilot'||smith||type==='keeper';
+  const mask=masksOfOffice[type],p=mask||maritime[type]||kits[type],queen=type==='matron',smith=type==='founder';
+  const robe=type==='owl'||type==='mourner'||queen||type==='witch'||type==='censer',heavy=type==='boar'||type==='pilot'||smith||type==='keeper';
   const add=(parent,id,fn,...at)=>part(parent,material,type+id,fn,...at);
   torso.position.y=robe?1.08:.884;
   add(torso,'coat',m=>{
@@ -606,6 +623,7 @@ function foeHumanoid(type,material){
     }
     if(robe)mantle(m,p,queen);
     else soldier(m,p);
+    if(mask)courtTrain(m,p,type);
     if(heavy){
       for(let j=0;j<3;j++){
         m.box(0,.177+j*.107,.246,.496-j*.037,.085,.102,p.metal,IRON,.012);
@@ -624,7 +642,8 @@ function foeHumanoid(type,material){
     }
   });
   const head=add(torso,'skull',m=>{
-    if(type!=='pilot'){
+    if(mask)animalMask(m,p,type);
+    else if(type!=='pilot'){
       if(heavy)foundryHelm(m,p,smith);
       else wraithHead(m,p,queen,type!=='husk'&&type!=='boatman');
     }
@@ -637,7 +656,8 @@ function foeHumanoid(type,material){
     arms.push(add(torso,'arm'+s,m=>{gauntlet(m,p,s,false);gauntlet(m,p,s,true);},s*(heavy?.411:.322),.386,0));
   }
   const weapon=add(arms[0],'item',m=>{
-    if(maritime[type])riverWeapon(m,p,type);
+    if(mask)maskArm(m,p,type,crossbow);
+    else if(maritime[type])riverWeapon(m,p,type);
     else if(heavy)hammer(m,p,smith);
     else if(robe)hangingStaff(m,p,queen);
     else if(type==='trapper')snarePole(m);
@@ -654,7 +674,7 @@ function poseCohort(r,f,t){
   body.position.y=robe?.102*Math.cos(t*2.17):.073*Math.abs(gait)-hit*.071;
   torso.rotation.set(.071+.16*speed+.21*hit-.179*windup-.241*injury+breath,-.221+gait*.134-.452*windup+.693*hit,.051*gait);
   head.rotation.set(-.148*speed+.036+breath,-.65*torso.rotation.y,injury*.22);
-  const ranged=type==='bow'||type==='trapper';
+  const ranged=type==='kite'||type==='bow'||type==='trapper';
   for(let i=0;i<2;i++){
     const s=i===0?-1:1;
     if(!robe)legs[i].rotation.set(-.078+s*(.164+.591*gait),.208*s,.087*s+.174*hit*s);
@@ -681,6 +701,7 @@ function poseCohort(r,f,t){
     arms[0].rotation.z-=.416*windup;
     arms[0].rotation.y+=.831*hit;
     weapon.rotation.set(heavy?.232:.079,-.263,.049);
+    if(type==='boar')weapon.rotation.set(.31-.24*windup+1.401*hit,.36+.474*hit,-.218-.531*windup);
   }
 }
 

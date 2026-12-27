@@ -96,7 +96,7 @@ export function updateFamiliars(stage,g,t,dt){
     rig.root.position.set(p.x,y,p.z);
     return rig;
   };
-  const rescue=g.trial;
+  const rescue=!g.duel&&g.trial;
   if(rescue&&['active','ready'].includes(rescue.status)){
     const r=use('cage','cage',rescue,0);
     r.root.rotation.y=.36;

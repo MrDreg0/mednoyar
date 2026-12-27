@@ -20,12 +20,12 @@ export function shield(g,n,seconds=6,cap=.475){
   h.shieldTime=Math.max(h.shieldTime,seconds);
 }
 function force(g,e,a,magnitude) {
-  if(e.stationary||e.boss||e.elite||e.charge)return;
+  if(e.stationary||e.boss||e.champion||e.elite||e.charge)return;
   e.knockX+=Math.sin(a)*magnitude;
   e.knockZ+=Math.cos(a)*magnitude;
 }
 function stun(e,d,major=false){
-  if(e.cast?.skiff||e.stationary||e.boss&&!major||e.elite&&!major&&e.ward>0)return;
+  if(e.cast?.skiff||e.stationary||e.champion||e.boss&&!major||e.elite&&!major&&e.ward>0)return;
   e.stun=Math.max(e.stun,e.boss?d*.41:d);
   if(e.cast)e.cool=.516;
   e.cast=null;e.charge=null;
@@ -39,7 +39,7 @@ export function chill(g,e,layers=1){
   if(e.dead||e.freeze>0||e.stationary)return;
   e.chill+=layers;e.iceTime=2.86;
   if(e.chill>=4){
-    e.freeze=e.boss?.79:e.elite?1.13:1.91;
+    e.freeze=e.boss||e.champion?.79:e.elite?1.13:1.91;
     if(!e.boss)stun(e,.12);
     g.fx('burst',e,.475,{color:0x79efff,size:1.5});
     g.emit('ice');
@@ -92,7 +92,7 @@ function shatter(g,e){
   }
 }
 export function damage(g,e,mult,opts={}) {
-  if(!e||e.dead||e.born>.286)return 0;
+  if(!e||e.dead||e.born>.286||e.champion&&g.duel?.guard)return 0;
   const h=g.hero,s=g.stats,traits=s.traits,p=h.perks;
   const {magic,passive=false,crit=false,third=false,tech=false,push=0,origin=h}=opts;
   const marked=e.chill>0, frozen=e.freeze>0, burning=e.fire>0;
@@ -129,7 +129,11 @@ export function damage(g,e,mult,opts={}) {
     }
     gain(g,tech?1.815:3.27);
   }
-  const amount=Math.round(Math.max(1,raw*g.random.range(.937,1.063)));
+  let amount=Math.round(Math.max(1,raw*g.random.range(.937,1.063)));
+  if(e.champion&&g.duel?.round===0){
+    amount=Math.min(amount,e.hp-Math.ceil(e.maxHp*.5));
+    if(amount<=0)return 0;
+  }
   e.hp-=amount;e.flash=.136;
   h.hitCount++;
   if(!passive){

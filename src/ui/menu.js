@@ -1,3 +1,5 @@
+import {districtAt,invitation} from '../game/court.js';
+import {masks,maskKeys,rank} from '../game/masks.js';
 import {forgeSlots,harmonies,markedItem,previewPair,stamps,stampList} from '../game/enamel.js';
 import {familiars,birdNames} from '../game/flock.js';
 import {icon,sigil} from './icons.js';
@@ -153,7 +155,7 @@ function bag(a){
       </div>
       <div class="hero-stats"><h4>Показатели</h4>${displayStats(g)}
       ${h.memory&&uniques[h.memory]?'<h4>Память</h4><div class="trait" title="'+uniques[h.memory].text+'">'+icon(uniques[h.memory].icon,18)+' <span>'+uniques[h.memory].name+'</span></div>':''}
-      <h4>${h.element?elements[h.element].name:'Таланты'}</h4><div class="traits">${Object.keys(h.perks).map(k=>trait(perks[k],h)).join('')||'<p class="note">Первый талант откроется на втором уровне.</p>'}</div></div>
+      ${learned(h)}<h4>${h.element?elements[h.element].name:'Таланты'}</h4><div class="traits">${Object.keys(h.perks).map(k=>trait(perks[k],h)).join('')||'<p class="note">Первый талант откроется на втором уровне.</p>'}</div></div>
     </div>
     ${actionRow(g.clear?smithLink(h):'',h.companion?btn('pet',familiars[h.companion].name+' · '+h.friends[h.companion]+(g.clear&&h.rescues>1?' • Сменить':''),familiars[h.companion].icon,'minor',!g.clear||Object.keys(h.friends).length<2):'',btn('back','Вернуться '+keycap('I'),'arrow','quiet'))}`,'equipment');
 }
@@ -187,6 +189,38 @@ function crossing(){
     <p class="muted">Оба решения засчитают победу. Даже если вы падёте в посаде, город спасён.</p>
     ${actionRow(btn('back','Вернуться за добычей','arrow','quiet'))}`,'crossing-panel');
 }
+function learned(h){
+  return maskKeys.filter(id=>rank(h,id)).map(id=>{
+    const m=masks[id],n=rank(h,id);
+    return '<div class="lesson" style="--accent:'+m.hex+'"><b>'+icon(m.icon,17)+m.name+' '+roman[n-1]+'</b>'+m.skills.slice(0,n).join(' ')+'</div>';
+  }).join('');
+}
+function court(g){
+  const h=g.hero;
+  const cards=maskKeys.map((id,i)=>{
+    const m=masks[id],n=rank(h,id);
+    const path=m.skills.map((skill,j)=>'<span class="rank '+(j<n?'known':j===n?'offered':'')+'"><b>'+roman[j]+'</b>'+skill+'</span>').join('');
+    return `<button class="choice" data-act="duel:${id}" style="--accent:${m.hex}">
+      ${numbered(i)}<span class="vow-seat" data-portrait="${id}" aria-hidden="true"></span>
+      <h3>${m.name}</h3><span class="master">${m.master}</span>
+      <span class="rites">${path}</span><small>Вызвать на бой · ${roman[n]}</small>
+    </button>`;
+  }).join('');
+  return framed(title(districts[districtAt(g.stage)].name+' · Поединок на 42 секунды','Палата масок',
+    'Один вызов в каждом районе. За победу выучите приём до конца похода. В следующем районе можно усилить его или освоить другой.')+
+    '<div class="choices mask-cards">'+cards+'</div>'+
+    '<p class="muted">В начале боя у вас полное здоровье и один глоток. После вернутся прежние запасы. Поражение не отнимет жизнь.</p>'+
+    actionRow(btn('back','К карте пути','route','quiet')),'court-panel');
+}
+function verdict(g){
+  const h=g.hero,d=h.duels.at(-1),m=masks[d.id],n=rank(h,d.id);
+  const future=d.stage<8?'Новый вызов откроется в следующем районе.':'Это был последний поединок похода.';
+  return framed(art(m.icon,m.hex)+title(m.master,d.won?'Маска «'+m.name+'» · '+roman[n-1]:'Мастер устоял',
+    d.won?m.skills[n-1]:m.tactic)+
+    (d.countered?'<p class="master">Стойка мастера разбита точным рывком</p>':'')+
+    '<p class="muted">Запасы восстановлены. '+future+'</p>'+
+    actionRow(btn('back','К карте пути '+keycap('Enter'),'route','primary')),'narrow verdict');
+}
 function routeMap(g) {
   const h=g.hero,boss=g.room.goal==='boss',act=g.routes[0].act;
   const map=g.routes.map((r,i)=>{
@@ -206,7 +240,10 @@ function routeMap(g) {
   return framed(title(district.name+' · Глава '+roman[act],act===3?(boss?'В затонувший посад':g.routes.length===1?'Последний причал':'Куда править?'):boss?'Возвращён '+(g.room.act?'второй':'первый')+' голос':g.routes.length===1?'Врата смотрителя':'Куда дальше?',subtitle)+`
     <div class="progress-map">${Array.from({length:stageCount(g.routes[0].stage)},(_,i)=>'<i class="'+(i<=g.stage?'done ':'')+(i&&i%4===0?'watcher ':'')+'" title="'+(i+1)+'"></i>').join('')}</div>
     ${g.trial?.status==='ready'?'<div class="rescue-offer">'+btn('rescue','Вылазка • Освободить спутника','rook','minor')+'<span>Необязательно · '+g.trial.duration+' с</span></div>':''}
-    ${act!==3&&g.routes.length===2?'<div class="pledge">'+btn('pledge',g.pledged?'Проба огнём включена':'Проба огнём',g.pledged?'check':'forge',g.pledged?'minor burning':'minor')+'<span>Два мастера на любом пути · 1 эмаль и реликвия или именная вещь</span></div>':''}
+    ${invitation(g)||act!==3&&g.routes.length===2?`<div class="pledge">
+      ${invitation(g)?btn('court','Палата масок '+keycap('O'),'helm','minor audition'):''}
+      ${act!==3&&g.routes.length===2?btn('pledge',g.pledged?'Проба огнём включена':'Проба огнём',g.pledged?'check':'forge',g.pledged?'minor burning':'minor')+'<span>Ещё два мастера · 1 эмаль и реликвия или именная вещь</span>':'<span>Последний вызов в этом районе · по желанию</span>'}
+    </div>`:''}
     <div class="choices routes">${map}</div>
     <div class="map-tools">${gold(h.gold)} ${smithLink(h)} ${btn('bag','Снаряжение '+keycap('I'),'bag','minor')}${shop(g)}</div>
     <div class="muted">${g.drops.length?'На земле осталось вещей — '+g.drops.length+'. В пути они дадут '+gold(g.salvageLeft)+'. ':''}Esc — вернуться на площадку</div>`, 'route-panel');
@@ -258,6 +295,7 @@ function guide(a) {
        ${g.hero.vow==='mage'?'<h4>Звездочёт</h4><p>Удары восстанавливают 6 маны. Нажмите T или L, чтобы за 32 маны оставить у ног звезду на 10 с. Она бьёт ближайшего врага. Отойдите на два шага и поставьте вторую. Светящиеся нити режут проходящих сквозь них врагов.</p><p>Когда горят три звезды, Q погасит их и вызовет сверхновую. Искра оставит огонь, Иней вернёт ману и даст щит, Гроза ударит цепными молниями и быстрее перезарядится.</p>':''}
        <p><b>Встречный звон.</b> Нажмите Пробел перед самым попаданием. На месте рывка останется на 2,8 с золотая печать. Следующий обычный удар вызовет оттуда ответ. Меч бьёт вокруг и за попадание даёт щит, копьё оглушает ряд обычных врагов, самострел выпускает три сквозных болта, посох взрывает цель и возвращает Звездочёту 16 маны. Можно успеть сменить оружие.</p>
        <p><b>Связка.</b> Положите второе оружие в запас через 4 при находке или через сумку. После приёма или третьего удара нажмите V в течение 2,8 с. Если сменили тип оружия, следующая атака в течение 3 с усилится.</p>
+       <h4>Палата масок</h4><p>После выбора стихии на карте пути нажмите O. В каждом из первых трёх районов можно вызвать одного мастера. Победите за 42 с, чтобы освоить его приём. Повторная победа повышает ранг. На половине здоровья мастер ставит защиту на четыре секунды. Точный рывок ломает её, восстанавливает приём и сокращает ожидание Q на 3 с. Увидеть свои приёмы можно в снаряжении. После поединка здоровье, глотки, мана и звон вернутся к прежним значениям.</p>
        <h4>Спутники</h4><p>В каждом из первых трёх районов на карте пути и на площадке появится клетка. Выберите, кого спасать. Подберите два золотых ключа и успейте назад до конца отсчёта. Рывок рвёт сеть ловчего. Повторный выбор того же спутника повышает его ранг. Между боями Y меняет спутника.</p>
        <h4>Мастерская</h4><p>N открывает клейма после боя. Клеймо на доспехе и на оружии в руках дают особый эффект. Смена оружия меняет и пару. Проба огнём на карте добавит двух мастеров и награду за победу.</p>
        <h4>Затонувший посад</h4><p>После третьего голоса вас ждёт выбор. Внизу держитесь у маяков, пока они не зажгутся. Лодка плывёт, пока вы в круге её света. От водоворотов уходите рывком. Следите за бирюзовыми стрелками на краю экрана.</p>
@@ -285,7 +323,8 @@ function portrait(g){
   return framed(title('Уровень '+h.level+(h.element?'  ·  '+elements[h.element].name:''),oath.name)+
     `<div class="turntable"><div class="vow-seat" data-portrait="${h.vow}" aria-hidden="true"></div>
     <div><h4>В походе</h4>${Object.entries(slots).map(([k,s])=>row(s.name,h.equip[k])).join('')}${row('Запас',h.reserve)}
-    <p class="muted">${weapons[g.weapon].note}</p></div></div>`+
+    <p class="muted">${weapons[g.weapon].note}</p>
+    ${h.duels.some(d=>d.won)?'<div class="mask-record">'+maskKeys.filter(k=>rank(h,k)).map(k=>'<span style="color:'+masks[k].hex+'">'+icon(masks[k].icon,16)+masks[k].name+' '+roman[rank(h,k)-1]+'</span>').join('')+'</div>':''}</div></div>`+
     actionRow(btn('turn:left','←','', 'minor'),btn('back','К снаряжению','bag','primary'),btn('turn:right','→','','minor')),'portrait-panel');
 }
 function character(a){
@@ -310,6 +349,7 @@ function chronicle(a){
   return framed(title('Летопись','Память города')+`
     <div class="summary"><div><strong>${p.wins}</strong>Побед</div><div><strong>${p.voices} / 3</strong>Голосов</div><div><strong>${p.maxKills}</strong>Рекорд убийств</div><div><strong>${p.best?countTime(p.best):'—'}</strong>Лучшее время</div></div>
     ${p.returns?'<p class="river-record">Спасений посада · '+p.returns+' &nbsp; Лучший поход · '+countTime(p.bestReturn)+' &nbsp; Лодок · '+p.boats+' / 2</p>':''}
+    ${maskKeys.some(k=>p.masks?.[k])?'<div class="mask-record">Высшие ранги '+maskKeys.map(id=>'<span style="color:'+masks[id].hex+'">'+icon(masks[id].icon,16)+masks[id].name+' '+(roman[p.masks[id]-1]||'—')+'</span>').join('')+'</div>':''}
     <h4>Именные вещи · ${p.found.length} из ${total}</h4>
     <div class="legend">${Object.values(uniques).map(u=>{
       const seen=p.found.includes(u.id);
@@ -330,6 +370,7 @@ function end(g,winner) {
     <div class="summary"><div><strong>${countTime(g.time)}</strong>В бою</div><div><strong>${h.kills}</strong>Побеждено</div><div><strong>${h.level}</strong>Уровень</div><div><strong>${h.bosses} / ${river?4:3}</strong>${river?'Смотрителей':'Голосов'}</div></div>
     ${h.vow==='mage'||h.linked||h.evades?'<p class="muted">'+[h.vow==='mage'?'Звёзды '+h.starCount+' · Сверхновые '+h.novaCount:'',h.linked?'Связки '+h.linked:'',h.evades?'Ответы '+h.answers+' из '+h.evades:''].filter(Boolean).join(' &nbsp; · &nbsp; ')+'</p>':''}
     ${h.companion?'<p class="muted">Спутник • '+familiars[h.companion].name+' · ранг '+h.friends[h.companion]+' · Спасено '+h.rescues+'</p>':''}
+    ${h.duels.length?'<p class="muted">Поединки · '+h.duels.filter(d=>d.won).length+' / '+h.duels.length+' &nbsp; Срабатывания масок · '+h.rites+'</p>':''}
     ${h.inscriptions||h.ordeals?'<p class="muted">Клейма · '+h.inscriptions+' &nbsp; Срабатывания пар · '+h.chords+' &nbsp; Пробы огнём · '+h.ordeals+'</p>':''}
     <div class="finish-loadout">${Object.values(h.equip).filter(Boolean).map(it=>'<span style="color:'+rarity[it.tier].color+'">'+icon(equipIcon(it),20)+it.name+(it.boost?' +'+it.boost:'')+'</span>').join('')}</div>
     <p class="muted">${vows[h.vow].name} · ${elements[h.element]?.name||'Без стихии'} · ${g.assist?'Щадящий режим':g.danger?'Излом '+g.danger:'Обычный поход'} · Зерно ${g.seed>>>0}</p>
@@ -349,6 +390,8 @@ export function modalFor(a) {
     case 'engrave':return smith(a);
     case 'rescue':return rescue(g);
     case 'crossing':return crossing();
+    case 'court':return court(g);
+    case 'verdict':return verdict(g);
     case 'map':return routeMap(g);
     case 'element':case 'talent':return powers(g);
     case 'win':case 'lost':return end(g,mode==='win');

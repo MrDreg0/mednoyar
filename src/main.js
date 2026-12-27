@@ -1,3 +1,5 @@
+import {challenge,enterCourt} from './game/court.js';
+import {maskKeys} from './game/masks.js';
 import {Stage} from './art/stage.js';
 import {Run,VERSION} from './game/run.js';
 import {keys,readState,writeProgress,readPreferences,emptyBook,mergeBooks,recordProgress,pack,unpack} from './game/storage.js';
@@ -177,7 +179,7 @@ class App {
     const page=el('landing'),box=el('modal');
     page.hidden=!!g.started||this.photo;
     this.stage.previewVow=this.resume?.hero.vow||this.vow;
-    document.body.classList.toggle('gallery',modal==='character'||modal==='portrait');
+    document.body.classList.toggle('gallery',modal==='character'||modal==='portrait'||modal==='court');
     this.lastPaint=0;
     if(!g.started)page.innerHTML=landing(this);
     page.inert=!!modal;
@@ -219,6 +221,8 @@ class App {
       g.modal=this.forgeParent||'';
     }else if(g.modal==='bag'){
       g.modal=this.bagParent||'';this.overlay=this.bagOverlay||'';
+    }else if(g.modal==='court'||g.modal==='verdict'){
+      g.modal='map';
     }else if(g.modal==='rescue'){
       g.modal=g.trial?.back||'';
     }else if(['loot','shrine','element','map','crossing'].includes(g.modal)){
@@ -259,12 +263,14 @@ class App {
       return;
     }
     const digit=/^(Digit|Numpad)[1-4]$/.test(code)?Number(code.at(-1))-1:null;
-    if(mode==='engrave'&&digit!==null)this.handle('stamp:'+stampList[digit]);
+    if(mode==='map'&&code==='KeyO')this.handle('court');
+    else if(mode==='verdict'&&code==='Enter')this.back();
+    else if(mode==='engrave'&&digit!==null)this.handle('stamp:'+stampList[digit]);
     else if(code==='KeyN'){
       if(mode==='engrave')this.back();else this.openForge();
     }else if(digit!==null&&(digit<3||mode==='loot')){
       const g=this.run;
-      const action={crossing:['ending','descend'][digit],rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
+      const action={court:'duel:'+maskKeys[digit],crossing:['ending','descend'][digit],rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
       if(action)this.handle(action);
     }else if(code==='KeyI'||code==='KeyB'){
       if(mode==='bag')this.back();else if(mode==='map'||mode==='pause')this.openBag();
@@ -300,6 +306,8 @@ class App {
         if(g.modal==='bag'){this.bearing=.17;this.panel('portrait');}
         return;
       case 'turn':if(this.overlay==='portrait')this.bearing+=(arg==='left'?-1:1)*Math.PI/4;return;
+      case 'court':enterCourt(g);break;
+      case 'duel':challenge(g,arg);break;
       case 'vow':if(vows[arg]?.unlock<=this.profile.voices)this.vow=arg;break;
       case 'memory':
         if(this.profile.wins>0&&uniques[arg]&&this.profile.found.includes(arg)){
@@ -393,7 +401,7 @@ class App {
     const idle=!busy;
     if(!idle||!this.lastPaint||now-this.lastPaint>(this.overlay||g.modal&&g.modal!=='win'?76:33)){
       this.lastPaint=now;
-      if(this.overlay==='character'||this.overlay==='portrait')this.stage.portraits(g,this.tick,this.bearing);
+      if(this.overlay==='character'||this.overlay==='portrait'||!this.overlay&&g.modal==='court')this.stage.portraits(g,this.tick,this.bearing);
       else this.stage.play(g,this.tick,dt);
       this.frameCounter=(this.frameCounter||0)+1;
       this.ui.draw(g,this.tick);

@@ -519,3 +519,45 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 }
 @media(max-width:900px){.characters .vow-seat{height:178px}.turntable{gap:11px}.portrait-panel{padding-inline:16px}}
 @media(max-width:540px){.turntable{grid-template-columns:1fr}.turntable .vow-seat{height:303px}.characters .choice small{font-size:10px;letter-spacing:.7px}}
+
+/* The three training houses */
+.pledge .audition{background:linear-gradient(#4f2f54,#27182e);color:#f4caff;border-color:#bb87b8;white-space:nowrap}
+.pledge:has(.audition)>span{max-width:325px;text-wrap:balance}
+.pledge .button{white-space:nowrap}
+.court-panel{width:min(1076px,96vw);padding:clamp(16px,3vh,32px) clamp(16px,2.1vw,28px)}
+.court-panel .lead{margin-top:5px;text-wrap:balance;max-width:755px}
+.mask-cards{gap:clamp(6px,1vw,16px);margin-top:14px}
+.mask-cards .choice,.mask-cards .choice:not(:disabled):hover{background:linear-gradient(transparent 44%,#17151eb3 64%,#19151b);padding:4px 4px 16px;overflow:hidden;transform:none}
+.mask-cards .choice:not(:disabled):hover{box-shadow:inset 0 0 0 3px #140e10,inset 0 0 0 4px var(--accent),0 0 27px color-mix(in srgb,var(--accent) 14%,transparent)}
+.mask-cards .vow-seat{height:clamp(166px,min(32vh,22vw),316px)}
+.mask-cards .choice h3{font-size:clamp(25px,2.4vw,32px);margin:7px 0 0}
+.master{font-size:15px;color:var(--accent);line-height:1.2}
+.rites{padding:6px 12px 11px;margin:6px auto auto;display:grid;gap:6px;text-align:left;line-height:1.16;font-size:16px}
+.rank{display:grid;grid-template-columns:19px 1fr;gap:6px;color:#b8ac9c}
+.rank b{color:#c2a379;font:700 16px/1.11 var(--display);justify-self:center}
+.rank.known,.rank.known b{color:#9bcfa3}
+.rank.offered{color:#ffefdb}
+.rank.offered b,.mask-cards .choice small{color:var(--accent)}
+.mask-cards .choice small{font-size:12px;padding:5px 0 1px;letter-spacing:1.42px}
+.court-panel footer{margin-top:12px}
+.lesson{font-size:15px;color:#d8c6ad;margin-top:8px;line-height:1.17}
+.lesson b{color:var(--accent);display:inline-flex;align-items:center;gap:5px;margin-right:7px}
+#schools,#schools span,.mask-record,.mask-record span{display:flex;align-items:center;gap:4px}
+#schools{font-size:14px;font-weight:700;gap:10px;margin:2px 0 0 12px;text-shadow:0 1px 3px #090d10}
+.mask-record{justify-content:center;gap:16px;margin:12px auto 0;flex-wrap:wrap;color:var(--muted)}
+.duelist #bossTrack i{display:none}
+.duelist #bossTrack i:first-of-type{display:block;left:50%}
+@media(max-height:770px){
+  .mask-cards{margin-top:10px}
+  .court-panel h1{font-size:34px}
+  .court-panel .lead,.court-panel .muted{font-size:15px}
+  .mask-cards .vow-seat{height:clamp(132px,28vh,204px)}
+  .mask-cards .choice h3{font-size:23px;margin:3px 0 0}
+  .mask-cards .choice small{font-size:11px}
+  .mask-cards .choice,.mask-cards .choice:not(:disabled):hover{padding-bottom:8px}
+  .rites{font-size:15px;gap:4px;padding:5px 8px 7px}
+  .court-panel footer,.court-panel .muted{margin-top:8px}
+}
+@media(max-width:760px){.mask-cards{grid-template-columns:1fr}.mask-cards .vow-seat{height:224px}.rites{font-size:16px}.court-panel{max-width:498px}}
+.guarding #bossHp{background:linear-gradient(#fff1a8,#ce8124 40%,#67421c 89%,#b48450)}
+.guarding #bossTitle{color:#ffdd81}

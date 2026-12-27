@@ -1,3 +1,5 @@
+import {invitation,districtAt} from '../src/game/court.js';
+import {maskKeys} from '../src/game/masks.js';
 import {keys as saveKeys,emptyBook,pack,recordProgress} from '../src/game/storage.js';
 // The browser sends keyboard and mouse events through Playwright. The only page
 // reads are the public DOM, the real save and optional read-only diagnostics.
@@ -21,7 +23,10 @@ const played=new Set();
 const rescue=process.argv.includes('--rescue');
 const mage=process.argv.includes('--mage');
 const relay=process.argv.includes('--relay');
-const answer=process.argv.includes('--answer');
+const court=process.argv.includes('--court');
+const schools=process.env.SCHOOLS?.split(',')||maskKeys;
+if(court)assert.ok(!fromGate&&schools.length===3&&schools.every(k=>maskKeys.includes(k)));
+const answer=process.argv.includes('--answer')||court;
 const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
@@ -135,7 +140,18 @@ await session(async({page:p,shot,silentEngine})=>{
         await snap('friends');await key(String(g.room.act+1));await p.waitForTimeout(104);
         assert.equal((await read()).run.trial.status,'active');
       }
+      else if(g.modal==='court'){
+        const index=districtAt(g.stage);
+        await p.waitForTimeout(261);await snap('court'+index,true);
+        await click('duel:'+schools[index]);
+      }
+      else if(g.modal==='verdict'){
+        const {id,won,countered}=h.duels.at(-1);
+        await log(id,'duel',won?'won':'lost','guard break',countered);
+        await snap('verdict'+stage,true);await key('Enter');
+      }
       else if(g.modal==='map'){
+        if(court&&invitation(g)){await key('o');continue;}
         if(rescue&&g.trial?.status==='ready'){
           await snap('offer');await click('rescue');continue;
         }
@@ -258,6 +274,7 @@ await session(async({page:p,shot,silentEngine})=>{
       if(!target){await held();await key('g');continue;}
       if(dist(h,target)<1.739){await held();await key('f');await p.waitForTimeout(43);continue;}
     }else{
+      if(g.duel?.guard>3.12&&g.duel.guard<3.59)await snap('guard'+stage,true);
       if(inscribe&&g.room.ordeal){
         if(g.marks.some(m=>m.kind==='lane'))await snap('crucible'+g.room.act);
         if(g.roomTime>3.118&&g.foes.some(e=>e.crucible))await snap('master');
@@ -320,7 +337,7 @@ await session(async({page:p,shot,silentEngine})=>{
       if(mage&&enemy&&!target&&h.mana>16&&h.stars.length&&h.stars.length<3&&h.stars.some(s=>dist(s,h)<2.32)){
         target=shift(h,angle(h,enemy)+(h.stars.length===1?1.134:-.821),3.28);
       }
-      if(g.room.goal==='chime'&&g.chime<1&&dist(g.room.centre,h)>g.room.radius-.82)target=g.room.centre;
+      if(!g.duel&&g.room.goal==='chime'&&g.chime<1&&dist(g.room.centre,h)>g.room.radius-.82)target=g.room.centre;
       const port=riverTarget(g);
       if(port){
         target=dist(h,port)>(port.surge?1.61:port.progress!=null?2.018:1.138)?port:null;
@@ -373,6 +390,12 @@ await session(async({page:p,shot,silentEngine})=>{
   const finalHero=(await read()).run.hero;
   await log('Perfect dodges',finalHero.evades,'answers',finalHero.answers);
   assert.ok(finalHero.answers<=finalHero.evades);
+  if(court){
+    await log('Three districts',JSON.stringify(finalHero.duels),finalHero.rites,'uses of mask techniques');
+    assert.deepEqual(finalHero.duels.map(d=>d.id),schools);
+    assert.ok(finalHero.duels.every(d=>d.won)&&finalHero.rites>0);
+    assert.ok(finalHero.duels.some(d=>d.countered));
+  }
   if(answer)assert.ok(finalHero.answers>0,'Expected an answering strike');
   if(inscribe){
     const {hero}= (await read()).run;

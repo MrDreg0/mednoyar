@@ -6,6 +6,7 @@ import {beginRescue,askRescue} from '../src/game/flock.js';
 import {Run} from '../src/game/run.js';
 import {Flow,clearSight} from '../src/game/rooms.js';
 import {dist,shift,angle,unit} from '../src/math.js';
+import {districtAt,invitation,enterCourt,challenge} from '../src/game/court.js';
 import {nearest} from '../src/game/combat.js';
 import {touches} from '../src/game/ai.js';
 import {derive,perks} from '../src/game/catalog.js';
@@ -15,8 +16,8 @@ export const scoreItem=(item,gear)=>{
   for(const [k,v] of item.rolls)n+=v*({damage:3.16,armor:1,maxHp:.48,speed:.5,crit:2,critPower:.3,haste:1.57,magic:.55}[k]||.3);
   return n+Number(item.gear===gear)*23;
 };
-export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,pets=[],forge=null,hardPath=false,river='',riverDodge=true,onStep}={}){
-  const vow={sword:'pilgrim',pike:'lance',crossbow:'scout',staff:'mage'}[gear];
+export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,duels=[],heroClass=null,pets=[],forge=null,hardPath=false,river='',riverDodge=true,onStep}={}){
+  const vow=heroClass||{sword:'pilgrim',pike:'lance',crossbow:'scout',staff:'mage'}[gear];
   const g=new Run({seed,vow,assist,danger});
   const h=g.hero,summary=[];
   let flow,stage=-1,lastTarget=-1,tactic=0;
@@ -41,7 +42,12 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
         g.chooseTalent(best);
       }else if(g.modal==='rescue'){
         beginRescue(g,pets[g.room.act]);
+      }else if(g.modal==='verdict'){
+        g.modal='map';
+      }else if(g.modal==='court'){
+        if(!challenge(g,duels[districtAt(g.stage)]))throw Error('No duelist');
       }else if(g.modal==='map'){
+        if(duels[districtAt(g.stage)]&&invitation(g)){enterCourt(g);continue;}
         if(g.trial?.status==='ready'&&pets[g.room.act]){askRescue(g);continue;}
         for(const old of h.bag.slice())g.bagAction(old.id,'smelt');
         if(h.hp<g.stats.maxHp*.72)g.buy('rest');
@@ -96,7 +102,7 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
       if(skill>0&&h.vow==='mage'&&enemy&&!target&&h.mana>=24&&h.stars.length&&h.stars.length<3&&h.stars.some(s=>dist(s,h)<2.15)){
         target=shift(h,angle(h,enemy)+(h.stars.length===1?.981:-.683),2.73);
       }
-      if(g.room.goal==='chime'&&g.chime<1&&dist(h,center)>g.room.radius-.617)target=center;
+      if(!g.duel&&g.room.goal==='chime'&&g.chime<1&&dist(h,center)>g.room.radius-.617)target=center;
       const port=riverTarget(g);
       if(port)target=dist(h,port)>(port.surge?1.91:port.progress!=null?2.145:1.37)?port:null;
       if(g.trial?.status==='active'){

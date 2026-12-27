@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {TAU,shift,clamp,mix,angle,dist,rng} from '../math.js';
 import {rarity,elements} from '../game/catalog.js';
+import {masks} from '../game/masks.js';
 import {magicColors} from '../game/ai.js';
 import {ferryReach,lampReach} from '../game/river.js';
 import {orbit} from '../game/movement.js';
@@ -81,7 +82,24 @@ export class Signals {
   }
   warn(m,T,fl) {
     const {matte:A,glow:B}=this;
-    const charge=clamp(1-m.left/m.wait),p=charge**1.47;
+    // Preview the next movement of a guard stance with fine broken lines.
+    // Filling all five overlapping lanes at once hides the first safe step.
+    if(m.guard&&m.left>1.536){
+      const hint=0xff9871;
+      if(m.kind==='lane'){
+        for(let i=0;i<m.r;i+=.89)for(const sign of [-1,1]){
+          B.line(linePoint(m,m.a,i,m.width*sign,.071),linePoint(m,m.a,i+.417,m.width*sign,.071),.037,hint,.645);
+        }
+      }else{
+        for(let i=0;i<24;i++){
+          const angle=i*TAU/24;
+          B.band(m,m.r-.038,m.r,hint,.52,.583,angle,angle+.144);
+          if(m.inner)B.band(m,m.inner,m.inner+.04,hint,.41,.532,angle,angle+.144);
+        }
+      }
+      return;
+    }
+    const charge=clamp(1-m.left/(m.guard?Math.min(m.wait,1.536):m.wait)),p=charge**1.47;
     const col=m.friendly?magicColors[m.style]||0xffdb7d:0xff4d43;
     const line=m.friendly?0xffd88d:0xff6152;
     const {r,kind,a=0,width:w=0,inner=0}=m;
@@ -374,6 +392,26 @@ export class Signals {
       if(e.dead)continue;
       if(e.cast)this.warn(e.cast,T,fl);
       const r=e.r;
+      if(e.champion){
+        const c=masks[e.type].color;
+        for(let j=0;j<3;j++){
+          const a=T*.876+j*TAU/3;
+          B.band(e,r+.236,r+.366,c,.752,0,a,a+1.924);
+          const p=point(e,a,r+.25,.172+.12*Math.cos(T*4.31+j));
+          fl.spark.add(...p,.082,.174,c,.995);
+        }
+        if(g.duel?.guard){
+          const k=g.duel.guard/3.925;
+          B.band(e,1.088,1.184,0xffc363,.953,.817,0,TAU*k);
+          for(let i=0;i<12;i++){
+            const a=i*TAU/12+T*.77,u=point(e,a,1.032,.234),v=point(e,a,1.093,1.924+.29*Math.cos(T*3.83+i*1.57));
+            B.line(u,v,.073,0xffc363,.407,.019);
+            fl.spark.add(...v,.101,.203,0xffdd81,.842);
+          }
+          fl.shine.add(e.x,.065,e.z,3.174,3.174,0xffce6c,.429);
+        }
+        fl.halo.add(e.x,1.86,e.z,2.71,2.71,c,.316);
+      }
       if(e.elite||e.boss){
         const col=e.boss?0xff5137:e.elite==='spark'?0xc382ff:e.elite==='anvil'?0xff5015:0xff932c;
         for(let i=0;i<4;i++){
@@ -415,7 +453,7 @@ export class Signals {
         for(const q of g.foes)if(!q.stationary&&dist(e,q)<3.2)B.line(xyz(e,1.17),xyz(q,.99),.045,0xcd68ec,.98,.41);
       }
     }
-    const trial=g.trial;
+    const trial=!g.duel&&g.trial;
     if(trial&&['ready','active'].includes(trial.status)){
       const ready=trial.status==='ready'||trial.found===2;
       const c=ready?0x70f4ce:0xffbf64;
@@ -535,6 +573,37 @@ export class Signals {
       fl.spark.add(p.x,.998,p.z,r*.207,r*.207,0xffd385,1);
       fl.shine.add(p.x,.068,p.z,r,r,c,.482);
     }
+    if(h.brand){
+      const q=h.brand,c=masks.boar.color,r=q.pulse?3.513:2.761;
+      const f=1-q.left/(q.pulse?.506:.72);
+      B.band(q,r-.694,r,c,0,.413);
+      B.band(q,r*(1-f)-.037,r*(1-f)+.037,0xffd375,.763,.331);
+      for(let j=0;j<8;j++){
+        const a=j*TAU/8-.869*f;
+        B.line(point(q,a,r*.64),point(q,a+.211,r*.87),.049,c,.81);
+        const pos=point(q,a,.98+.2*f,.148+1.193*f);
+        fl.spark.add(...pos,.115,.33,0xff9d27,.78);
+      }
+    }
+    if(h.glass){
+      const q=h.glass,c=masks.owl.color,k=clamp(q.left*2);
+      B.band(q,.93,1.14,c,.201,.84*k,.413,.413+TAU*q.left/4);
+      for(let j=0;j<6;j++){
+        const a=j*TAU/6-.375*T,p=point(q,a,.786);
+        B.line(p,point(q,a,.38),.046,c,.91*k);
+        for(const s of [-1,1])B.line(point(q,a,.633),point(q,a+s*.277,.694),.032,0xd9ffff,.73*k);
+      }
+      fl.shine.add(q.x,.109,q.z,2.473,2.473,c,.681*k);
+      if(q.armed)fl.spark.add(q.x,.317+.091*Math.cos(T*5),q.z,.318,.577,c,.942*k);
+    }
+    for(let i=0;i<h.plumes;i++){
+      const angle=T*2.695+i*TAU/h.plumes,c=masks.kite.color;
+      const tip=point(h,angle,.87,1.574+.21*Math.cos(2*angle));
+      const end=point(h,angle-.457,.824,tip[1]+.287);
+      B.line(tip,end,.113,c,.976,.016);
+      fl.spark.add(...tip,.134,.271,0xffddf9,.815,angle);
+      fl.halo.add(...end,.612,.612,c,.649);
+    }
     if(h.answer){
       const q=h.answer,k=clamp(q.left*3),a=T*.753;
       B.band(q,.752,.812,0xffc463,.91*k,.824*k,0,TAU*q.left/2.8);
@@ -549,8 +618,8 @@ export class Signals {
     }
     this.edge(g,rig,fl);
     for(const f of g.effects)this.effect(f,fl,T);
-    for(const d of g.drops)this.drop(d,g.time,fl);
-    for(const o of g.orbs){
+    if(!g.duel)for(const d of g.drops)this.drop(d,g.time,fl);
+    if(!g.duel)for(const o of g.orbs){
       const c=o.kind==='coin'?0xffbf49:0xff2333;
       const y=.17+Math.abs(Math.sin(T*6.35+o.id))*.105;
       fl.halo.add(o.x,y,o.z,.58,.58,c,.916);
@@ -570,10 +639,10 @@ export class Signals {
         B.quad(point(h,a,.732,.09),point(h,a+.71,.732,.09),point(h,a+.72,.704,1.056),point(h,a,.704,1.056),0x8cdeff,.22,.232,0,0);
       }
     }
-    if(room.goal==='chime'&&!g.clear){
+    if(!g.duel&&room.goal==='chime'&&!g.clear){
       B.band(room.centre,room.radius-.217,room.radius-.063,shade,.801,.726,0,TAU*g.chime,.079,88);
     }
-    if(room.shrine&&!g.blessing&&!g.clear){
+    if(!g.duel&&room.shrine&&!g.blessing&&!g.clear){
       fl.halo.add(room.shrine.x,1.786,room.shrine.z,1.971,1.948,0xf92346,.711);
     }
     if(g.clear&&g.stage){

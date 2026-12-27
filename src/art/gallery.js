@@ -2,12 +2,14 @@ import * as T from 'three';
 import {Batch,BRASS,IRON,COAL,STONE} from './mesh.js';
 import {brass,darkGold,lead,black,gold} from './palette.js';
 import {figure,pose} from './figures.js';
+import {maskKeys} from '../game/masks.js';
 import {vows} from '../game/catalog.js';
 import {TAU} from '../math.js';
 
 // Render the actual articulated combat meshes on a common turntable. One
 // small oversampled target serves all five recesses in the existing context.
 const hues={
+  boar:[1,.31,.091],owl:[.3,.777,1],kite:[.823,.38,1],
   pilgrim:[1,.365,.14],mage:[.271,.626,1],lance:[.195,.872,.791],
   scout:[.68,.87,.302],monk:[1,.68,.187]
 };
@@ -186,20 +188,30 @@ export class Gallery {
         const x=Math.round(rect.x*width),y=Math.round((innerHeight-rect.bottom)*height);
         const w=Math.ceil(rect.width*width),h=Math.ceil(rect.height*height);
         const ratio=w/h;
-        const key=equipped?.key||vow,index=Object.keys(vows).indexOf(vow);
+        const masked=maskKeys.includes(vow),key=equipped?.key||vow,index=(masked?maskKeys:Object.keys(vows)).indexOf(vow);
         const active=cell.closest('.picked,button:hover')||equipped;
         if(!this.figures.has(key)){
           if(equipped&&this.previousKey)this.figures.delete(this.previousKey);
           if(equipped)this.previousKey=key;
-          this.figures.set(key,figure('hero',this.material,equipped||{vow,gear:vows[vow].gear}));
+          this.figures.set(key,masked?figure(vow,this.material):figure('hero',this.material,equipped||{vow,gear:vows[vow].gear}));
         }
         const r=this.figures.get(key),t=time+index*1.345;
         r.lift=(r.lift||0)+((active?1:0)-(r.lift||0))*.26;
         const turn=equipped?this.angle:portraitAngle(vow,t,r.lift);
-        present(r,t,turn,r.lift,!!equipped);
+        if(masked){
+          pose(r,{x:0,z:0,facing:turn-.094,windup:r.lift*.186},t);
+          r.head.rotation.y+=Math.sin(t*.941)*.092;
+          if(vow==='boar'){
+            r.weapon.rotation.z=.165;
+            r.weapon.rotation.x=-.106;
+            r.arms[0].rotation.z=-.193;
+          }
+          if(vow==='owl')r.weapon.rotation.z=.127;
+          if(vow==='kite')r.torso.rotation.y+=.176;
+        }else present(r,t,turn,r.lift,!!equipped);
         U.ground.value=this.plinth.position.y=r.root.position.y;
         this.scene.add(r.root);
-        const span=portraitSpan(r,ratio,!!equipped);
+        const span=masked?Math.max(2.94,2.92/ratio):portraitSpan(r,ratio,!!equipped);
         camera.left=-span*ratio*.5;camera.right=-camera.left;
         camera.top=span*.5;camera.bottom=-camera.top;camera.updateProjectionMatrix();
         U.clock.value=t;U.ratio.value=ratio;U.focus.value=r.lift;U.dye.value.fromArray(hues[vow]);

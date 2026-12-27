@@ -7,6 +7,7 @@ import {Signals} from './signals.js';
 import {spin,attackBeat} from './dance.js';
 import {clamp,mix,dist,angle,DX,DZ,RX,RZ,UP,TILT} from '../math.js';
 import {elements,vows} from '../game/catalog.js';
+import {rank,maskKeys} from '../game/masks.js';
 import {Gallery} from './gallery.js';
 
 export function heroStyle(f,vow=f.vow){
@@ -15,8 +16,9 @@ export function heroStyle(f,vow=f.vow){
   const coat=chest?chest.tier+1:0,greaves=boots?boots.tier+1:0;
   const tune=weapon.boost||weapon.tier>=2?color:0;
   const gear=f.vow===vow?weapon.gear:vows[vow].gear;
-  const key=[vow,gear,coat,greaves,tune,charm?color:0].join('-');
-  return {key,vow,gear,coat,greaves,tune,charm:charm?color:0};
+  const pins=f.duels?.length?maskKeys.map(id=>rank(f,id)).join(''):'';
+  const key=[vow,gear,coat,greaves,tune,charm?color:0,pins].join('-');
+  return {key,vow,gear,coat,greaves,tune,charm:charm?color:0,pins};
 }
 
 export class Stage extends View{
@@ -31,7 +33,7 @@ export class Stage extends View{
   }
   portraits(g,time,angle){
     this.gallery??=new Gallery(this.u.stone);
-    this.gallery.render(this.renderer,time,g.started?heroStyle(g.hero):null,angle);
+    this.gallery.render(this.renderer,time,g.started&&g.modal!=='court'?heroStyle(g.hero):null,angle);
   }
   releaseGpu(){
     this.gallery?.dispose();this.gallery=null;
@@ -192,7 +194,7 @@ export class Stage extends View{
     }
     const h=g.hero;
     const lights=[{x:h.x-.65,y:2.168,z:h.z+.86,r:4.437,color:0xffc486,intensity:1.114}];
-    const boss=g.boss||(!g.started&&g.foes[0]);
+    const boss=g.boss||((g.duel||!g.started)&&g.foes[0]);
     if(boss)lights.push({x:boss.x-1.738,y:2.96,z:boss.z-.496,r:5.252,color:g.room.act===3?0xacdcff:g.room.act===1?0xa6fffb:0xffbd86,intensity:1.754});
     if(g.clear&&g.stage)lights.push({...g.room.exit,y:1.651,r:4.61,color:this.stage.theme.rune,intensity:2.394});
     else if(g.room.shrine&&!g.blessing)lights.push({...g.room.shrine,y:1.281,r:3.394,color:0xff3b29,intensity:1.315});

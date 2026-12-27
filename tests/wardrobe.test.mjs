@@ -70,3 +70,30 @@ test('five starting poses and a full rotation of every weapon fit inside the vie
   }
   mat.dispose();
 });
+
+test('master masks and earned clasps use the same three animal castings across all oaths',()=>{
+  const mat=new T.MeshBasicMaterial(),seen=new Set();
+  for(const id of ['boar','owl','kite']){
+    const rig=figure(id,mat);
+    seen.add(rig.head.geometry);
+    assert.ok(rig.head.geometry.index.count>1000);
+    rig.root.traverse(m=>{
+      if(m.isMesh)for(const attr of Object.values(m.geometry.attributes))assert.ok(attr.array.every(Number.isFinite));
+    });
+  }
+  assert.equal(seen.size,3);
+  for(const vow of Object.keys(vows)){
+    const h=new Run({seed:31,vow}).hero;
+    const base=heroStyle(h);
+    h.duels=[{id:'boar',won:false}];
+    assert.equal(figure('hero',mat,heroStyle(h)).pins.length,0);
+    h.duels=['kite','owl','boar'].map(id=>({id,won:true}));
+    const style=heroStyle(h);
+    assert.notEqual(style.key,base.key);assert.equal(style.pins,'111');
+    const rig=figure('hero',mat,style);
+    assert.equal(rig.pins.length,3);
+    assert.deepEqual(rig.pins.map(p=>p.geometry.index.count),[...seen].map(g=>g.index.count));
+    assert.equal(rig.gear,vows[vow].gear);
+  }
+  mat.dispose();
+});
