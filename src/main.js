@@ -2,6 +2,7 @@ import {Stage} from './art/stage.js';
 import {Run,VERSION} from './game/run.js';
 import {keys,readState,readPreferences,emptyBook,mergeBooks,pack,unpack} from './game/storage.js';
 import {elements,vows,uniques} from './game/catalog.js';
+import {askRescue,beginRescue,birdNames,cyclePet} from './game/flock.js';
 import {Input} from './ui/input.js';
 import {Hud,el} from './ui/hud.js';
 import {landing,modalFor} from './ui/menu.js';
@@ -202,6 +203,8 @@ class App {
       this.overlay=this.stack.pop()||'';
     }else if(g.modal==='bag'){
       g.modal=this.bagParent||'';this.overlay=this.bagOverlay||'';
+    }else if(g.modal==='rescue'){
+      g.modal=g.trial?.back||'';
     }else if(['loot','shrine','element','map'].includes(g.modal)){
       g.modal='';g.inspect=null;
     }else if(!g.modal){
@@ -236,7 +239,7 @@ class App {
     const digit=/^(Digit|Numpad)[1-4]$/.test(code)?Number(code.at(-1))-1:null;
     if(digit!==null&&(digit<3||mode==='loot')){
       const g=this.run;
-      const action={element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
+      const action={rescue:'free:'+birdNames[digit],element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt','reserve'][digit]}[mode];
       if(action)this.handle(action);
     }else if(code==='KeyI'||code==='KeyB'){
       if(mode==='bag')this.back();else if(mode==='map'||mode==='pause')this.openBag();
@@ -299,6 +302,9 @@ class App {
       }
       case 'take':g.take(arg);break;
       case 'element':g.attune(arg);break;
+      case 'rescue':askRescue(g);break;
+      case 'free':beginRescue(g,arg);break;
+      case 'pet':cyclePet(g);break;
       case 'route':g.travel(Number(arg));break;
       case 'talent':g.chooseTalent(arg);break;
       case 'reroll':g.rerollChoices();break;

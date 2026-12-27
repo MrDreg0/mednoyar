@@ -7,6 +7,8 @@ import {colorOf,gain,heal,chill,nearest,damage,hurt,castElement,pulseFields} fro
 
 import {cometBurst,pulseStars,staffCast,supernova,summon,pull} from './stars.js';
 
+import {petTechnique,petTick,rescueTick,cyclePet} from './flock.js';
+
 function bolt(g,a,power,opts={}){
   const h=g.hero;
   g.shoot(shift(h,a,.32),a,opts.wave?10.79:15.73,power,opts.wave?colorOf(g):0xffdea1,{
@@ -64,6 +66,7 @@ function move(g,dx,dz) {
 }
 function processMove(g,dt,i) {
   if(i.switch)g.switchArms();
+  if(i.companion)cyclePet(g);
   const h=g.hero,s=g.stats;
   const mx=i.mx||0,mz=i.mz||0,moving=Math.hypot(mx,mz)>.02;
   const moveDir=moving?Math.atan2(mx,mz):h.facing;
@@ -88,7 +91,7 @@ function processMove(g,dt,i) {
     if(h.echo<=0)g.peal(h,.51);
   }
   if(i.roll&&h.dash<=0&&h.charges>=1){
-    h.dash=.189;h.dashAngle=moving?moveDir:aim;h.dashed=[];
+    h.snared=0;h.dash=.189;h.dashAngle=moving?moveDir:aim;h.dashed=[];
     h.charges--;h.attack=null;h.attackCd=0;
     h.invul=Math.max(h.invul,.282);
     if(h.perks.hymn)gain(g,5*h.perks.hymn);
@@ -117,6 +120,7 @@ function processMove(g,dt,i) {
     castElement(g,at);supernova(g,at);
   }
   if(i.tech&&h.techCd<=0&&(!h.attack||!h.attack.tech)){
+    petTechnique(g);
     h.facing=aim;h.techCd=s.techTime;
     h.attack={tech:true,length:gear==='sword'?.617:gear==='pike'?.374:.318,a:aim,elapsed:0,
       hits:gear==='sword'?[.041,.236,.425]:gear==='crossbow'?[.027,.164]:[.056,.253],side:1};
@@ -150,7 +154,7 @@ function processMove(g,dt,i) {
     if(k.elapsed>=k.length)h.attack=null;
   }else if(moving)h.facing=moveDir;
   else if(i.aim)h.facing=aim;
-  const speed=s.move*(g.blessing==='rush'?1.167:1)*(k&&!k.tech?.773:1);
+  const speed=s.move*(h.snared>0?.51:1)*(g.blessing==='rush'?1.167:1)*(k&&!k.tech?.773:1);
   if(moving){
     move(g,mx*speed*dt,mz*speed*dt);
     h.step+=speed*dt*2.471;
@@ -224,7 +228,7 @@ function separate(g){
   for(const e of agents)constrain(g.room,e);
 }
 const timers=['switchCd','reserveCd','comboReady','linkWindow','attackCd','techCd','spellCd','comboTime','potionCd','invul','pain','shieldTime','mercy','impactCooldown','arcCd','foot'];
-const eTimers=['born','stun','ward','frenzy','hitAnim','flash','freeze','iceTime','burn','orbCd'];
+const eTimers=['cut','born','stun','ward','frenzy','hitAnim','flash','freeze','iceTime','burn','orbCd'];
 function countdown(x,keys,dt){
   for(const k of keys)x[k]=Math.max(0,(x[k]||0)-dt);
 }
@@ -236,7 +240,7 @@ export function action(g,dt,input){
     h.dashCd=Math.max(0,h.dashCd-dt);
     if(h.dashCd<=0){h.charges++;h.dashCd=s.dashTime;}
   }else h.dashCd=s.dashTime;
-  pulseStars(g,dt);
+  petTick(g,dt);pulseStars(g,dt);
   processMove(g,dt,input);
   if(g.clear)return;
   pull(g,dt);pulseFields(g,dt);
@@ -261,5 +265,6 @@ export function action(g,dt,input){
   if(h.hp<=0)return;
   separate(g);
   g.foes=g.foes.filter(e=>!e.dead);
-  encounterTick(g,dt);
+  if(g.trial?.status==='active')rescueTick(g,dt);
+  else encounterTick(g,dt);
 }

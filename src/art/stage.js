@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {View} from './view.js';
 import {figure,pose} from './figures.js';
+import {updateFamiliars} from './companions.js';
 import {Signals} from './signals.js';
 import {clamp,mix,dist,angle,TAU,DX,DZ,RX,RZ,UP,TILT} from '../math.js';
 import {elements} from '../game/catalog.js';
@@ -96,6 +97,7 @@ export class Stage extends View{
   updateActors(g,T,dt){
     for(const r of this.puppets.values())r.visited=false;
     this.actor(g,g.hero,T,dt);
+    updateFamiliars(this,g,T,dt);
     for(const e of g.foes)if(!e.dead)this.actor(g,e,T,dt);
     for(const [id,r] of this.puppets){
       if(r.visited)continue;

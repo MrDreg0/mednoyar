@@ -30,6 +30,7 @@ npm run test:edges -- --standalone
 npm run test:transfer -- --standalone --fresh
 npm run test:journey -- --proof --relay
 npm run test:journey -- --proof --mage
+npm run test:journey -- --proof --rescue
 ```
 
 | Script | Coverage |
@@ -50,6 +51,6 @@ For the web build, run `npm start` and execute `npm run test:smoke -- --web` or 
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. Timing, drops and the final build vary between runs.
+The browser runs with `--mute-audio`. Offline file tests use a context without network access. The smoke, layout and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

@@ -1,5 +1,6 @@
 // Headless balance harness. The driver sends the same actions as a player.
 // No damage, inventory, RNG or clock overrides.
+import {beginRescue,askRescue} from '../src/game/flock.js';
 import {Run} from '../src/game/run.js';
 import {Flow,clearSight} from '../src/game/rooms.js';
 import {dist,shift,angle,unit} from '../src/math.js';
@@ -12,7 +13,7 @@ export const scoreItem=(item,gear)=>{
   for(const [k,v] of item.rolls)n+=v*({damage:3.16,armor:1,maxHp:.48,speed:.5,crit:2,critPower:.3,haste:1.57,magic:.55}[k]||.3);
   return n+Number(item.gear===gear)*23;
 };
-export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,onStep}={}){
+export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,danger=0,skill=1,max=1500,verbose=false,pets=[],onStep}={}){
   const vow={sword:'pilgrim',pike:'lance',crossbow:'scout',staff:'mage'}[gear];
   const g=new Run({seed,vow,assist,danger});
   const h=g.hero,summary=[];
@@ -35,7 +36,10 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
       else if(g.modal==='talent'){
         const best=g.choices.find(k=>perks[k].element===element)||g.choices.find(k=>['blade','fury','tempo','orbit','blood'].includes(k))||g.choices.at(-1);
         g.chooseTalent(best);
+      }else if(g.modal==='rescue'){
+        beginRescue(g,pets[g.room.act]);
       }else if(g.modal==='map'){
+        if(g.trial?.status==='ready'&&pets[g.room.act]){askRescue(g);continue;}
         for(const old of h.bag.slice())g.bagAction(old.id,'smelt');
         if(h.hp<g.stats.maxHp*.72)g.buy('rest');
         if(h.potions===0)g.buy('potion');
@@ -57,7 +61,8 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
         summary.push(row);
         if(verbose)console.log(row.join('  '));
       }
-      i.interact=!!g.nearby();
+      const near=g.nearby();
+      i.interact=!!near&&near.kind!=='rescue';
       target=g.drops.slice().sort((a,b)=>dist(a,h)-dist(b,h))[0]||(g.stage?g.room.exit:g.room.bell);
     }else{
       const enemy=nearest(g,h,30,null,true)||nearest(g,h);
@@ -81,6 +86,10 @@ export function drive({seed=1,gear='sword',element='ember',path=0,assist=false,d
         target=shift(h,angle(h,enemy)+(h.stars.length===1?.981:-.683),2.73);
       }
       if(g.room.goal==='chime'&&g.chime<1&&dist(h,center)>g.room.radius-.617)target=center;
+      if(g.trial?.status==='active'){
+        if(g.trial.found===2)target=g.trial;
+        else if(g.trial.keys.length)target=g.trial.keys.slice().sort((a,b)=>dist(h,a)-dist(h,b))[0];
+      }
       if(skill>0&&h.charges>0&&h.invul<=0){
         const impending=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.166&&touches(h,t));
         if(impending){

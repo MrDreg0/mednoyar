@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {Batch, IRON,BRASS,CLOTH,WOOD,SKIN,GLOW,COAL,LEAF,BONE, v,tone,tint} from './mesh.js';
 import {brass,gold,copper,darkGold,black,lead,iron,ironDark,silver,bone,white,bark,blood,crimson,leather} from './palette.js';
+import {familiarModel,snarePole} from './companions.js';
 import {crest} from './carving.js';
 import {TAU,clamp,mix} from '../math.js';
 const steel=0x97939b,ebony=0x221924,mail=0x474452,coal=0x170f13;
@@ -223,6 +224,7 @@ function cloak(m,cloth,trim,length=1.25) {
   m.sway=0;
 }
 export function figure(type,material,style={}) {
+  if(['rook','moth','newt','keyShape','cage'].includes(type))return familiarModel(type,material,part);
   if(type==='brute'||type==='stag')return brute(type,material,style);
   if(type==='hound'||type==='spore'||type==='anchor')return wild(type,material);
   if(type!=='hero')return foeHumanoid(type,material);
@@ -493,6 +495,7 @@ const kits={
   bow:{metal:0x594a46,edge:0xa77243,cloth:0x475342,skin:0xbda17e,eye:0xff932f},
   witch:{metal:0x577c78,edge:0xc8a578,cloth:0x15555a,skin:0x678b86,eye:0x61fff1},
   censer:{metal:0x674036,edge:0xe88836,cloth:0x7e3224,skin:0xb6856a,eye:0xff6d14},
+  trapper:{metal:0x42594c,edge:0xcd982e,cloth:0x243e33,skin:0x9f7844,eye:0xffb321},
   keeper:{metal:0x53474c,edge:0xb6763f,cloth:0x59242c,skin:0x977969,eye:0xff7b2c},
   matron:{metal:0x39767d,edge:0xe3cda7,cloth:0x117381,skin:0x68909b,eye:0x72fff6},
   founder:{metal:0x674038,edge:0xda8946,cloth:0x4a171b,skin:0x824334,eye:0xff5f16}
@@ -592,6 +595,15 @@ function foeHumanoid(type,material){
   const add=(parent,id,fn,...at)=>part(parent,material,type+id,fn,...at);
   torso.position.y=robe?1.08:.884;
   add(torso,'coat',m=>{
+    if(type==='trapper'){
+      m.hoop(0,.307,-.336,.346,.043,brass,BRASS,14,5,true);
+      for(const sign of [-1,1]){
+        m.line([0,.09,-.347],[.237*sign,.428,-.331],.012,leather,WOOD,5);
+        m.line([.213*sign,.106,-.365],[0,.494,-.355],.012,leather,WOOD,5);
+        m.line([0,.533,-.345],[sign*.27,.991,-.432],.031,p.edge,BRASS,6,.012);
+        m.ball(sign*.27,.991,-.432,.041,.057,.043,p.eye,GLOW,6,4);
+      }
+    }
     if(robe)mantle(m,p,queen);
     else soldier(m,p);
     if(heavy){
@@ -620,6 +632,7 @@ function foeHumanoid(type,material){
   const weapon=add(arms[0],'item',m=>{
     if(heavy)hammer(m,p,smith);
     else if(robe)hangingStaff(m,p,queen);
+    else if(type==='trapper')snarePole(m);
     else if(type==='bow')crossbow(m,p.metal,p.edge);
     else sword(m,0x9b867d,p.edge,.936);
   },-.126,-.462,.341);
@@ -633,7 +646,7 @@ function poseCohort(r,f,t){
   body.position.y=robe?.102*Math.cos(t*2.17):.073*Math.abs(gait)-hit*.071;
   torso.rotation.set(.071+.16*speed+.21*hit-.179*windup-.241*injury+breath,-.221+gait*.134-.452*windup+.693*hit,.051*gait);
   head.rotation.set(-.148*speed+.036+breath,-.65*torso.rotation.y,injury*.22);
-  const ranged=type==='bow';
+  const ranged=type==='bow'||type==='trapper';
   for(let i=0;i<2;i++){
     const s=i===0?-1:1;
     if(!robe)legs[i].rotation.set(-.078+s*(.164+.591*gait),.208*s,.087*s+.174*hit*s);

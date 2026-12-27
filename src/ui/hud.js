@@ -1,3 +1,4 @@
+import {familiars} from '../game/flock.js';
 import {icon,sigil} from './icons.js';
 import {elements,districts,rarity,weapons,equipIcon,linkAction} from '../game/catalog.js';
 import {maxMana,STAR_COST,STAR_COOLDOWN} from '../game/stars.js';
@@ -19,6 +20,8 @@ function skill(key,mark,glyph,name,help,color='#f8d494'){
     <kbd>${mark}</kbd></button>`;
 }
 function task(g) {
+  if(g.trial?.status==='active')return g.trial.found>=2?'Вернитесь к клетке':g.trial.keys.length?'Подберите золотые ключи':'Одолейте ловчих с ключами';
+  if(g.trial?.status==='ready')return 'У клетки F • на карту G';
   if(g.clear){
     if(g.stage===0)return 'К колоколу • F рядом или G сразу';
     return g.stage===12?'Поднимите город • F у ворот':'У ворот нажмите F • в путь сразу G';
@@ -43,7 +46,7 @@ export class Hud {
   }
   create(g) {
     const h=g.hero,w=g.stats.weapon,b=elements[h.element];
-    this.cache=[g.stage,h.vow,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
+    this.cache=[g.stage,h.companion,h.vow,h.element,g.weapon,h.reserve?.id,this.app.settings.audio].join('|');
     el('hud').innerHTML=`
       <div id="status">
         <div class="flows">
@@ -56,6 +59,7 @@ export class Hud {
         <div class="resources"><span>${icon('coin',15)} <b id="coins"></b></span>
           <span id="resValue"></span><span id="bubble"></span></div>
         ${h.vow==='mage'?'<div id="constellation" title="Поставьте звёзды клавишей T или L"><i></i><i></i><i></i><span id="starTip"></span></div>':''}
+        ${h.companion?'<div id="bond" title="'+familiars[h.companion].text+'" style="color:'+familiars[h.companion].hex+'">'+icon(familiars[h.companion].icon,21)+' <span id="bondLabel"></span></div>':''}
       </div>
       <div id="journal">
         <div class="chapter">${districts[g.room.act].name} <span>◆</span> ${g.stage+1} / 13</div>
@@ -99,7 +103,7 @@ export class Hud {
     const visible=g.started&&!a.photo;
     el('hud').hidden=!visible;
     if(!visible)return;
-    if(this.cache!==[g.stage,h.vow,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
+    if(this.cache!==[g.stage,h.companion,h.vow,h.element,g.weapon,h.reserve?.id,a.settings.audio].join('|'))this.create(g);
     bar('hpBar',h.hp/s.maxHp);bar('shieldBar',(h.hp+h.shield)/s.maxHp);bar('xpBar',h.xp/needed(h.level));
     bar('resBar',h.resonance/100);label('levelNumber',h.level);
     label('hp',Math.ceil(h.hp)+' / '+s.maxHp);
@@ -109,6 +113,8 @@ export class Hud {
     label('objective',task(g));
     const goal=g.room.goal;
     label('mission',g.clear?'':goal==='seal'?'Якоря  '+g.counts.anchors+' / 3':goal==='chime'?'Сила круга  '+Math.floor(100*g.chime)+'%':goal==='hunt'?'Отряд  '+(g.wave+1)+' / 3':goal==='chase'?'Вожаки  '+g.counts.elites+' / 2':'');
+    if(g.trial?.status==='active')label('mission','Ключи '+g.trial.found+' / 2  ·  '+Math.ceil(g.trial.left)+' с');
+    if(h.companion)label('bondLabel',familiars[h.companion].name+' · '+h.friends[h.companion]+(g.clear&&Object.keys(h.friends).length>1?'   Y • Сменить':''));
     const boss=g.boss;
     el('boss').hidden=!boss;
     if(boss){
@@ -170,6 +176,18 @@ export class Hud {
   drawLabels(g,T,near) {
     const v=this.app.stage,ctx=this.ctx;
     const project=(p,y)=>v.project(p.x,p.z,y);
+    const t=g.trial;
+    if(t&&['active','ready'].includes(t.status)){
+      const cage=project(t,2.67);
+      if(t.status==='ready'||t.found===2){
+        this.edge(t,0x77ffd6,true);
+        if(!near||near.kind!=='rescue')this.tag(cage.x,cage.y,t.status==='ready'?'Клетка · Вылазка':'Сюда с ключами','#8affdf',15);
+      }
+      for(const k of t.keys){
+        const key=project(k,1.692);
+        this.tag(key.x,key.y,'Ключ','#ffe477',15);this.edge(k,0xffdf74,true);
+      }
+    }
     const projected=this.dropBoxes=[];
     for(const enemy of g.foes){
       if(enemy.dead||enemy.boss||enemy.born>.365)continue;

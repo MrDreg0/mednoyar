@@ -61,3 +61,27 @@ test('all three districts and their bells, arcades and hazards use valid geometr
     for(const q of scene.lamps)assert.ok(Number.isFinite(q.x+q.y+q.z+q.size));
   }
 });
+
+import {updateFamiliars} from '../src/art/companions.js';
+test('the cage, keys and every traveling companion have finite poses',()=>{
+  const mat=new T.MeshBasicMaterial();
+  const stage={puppets:new Map(),make(id,type){
+    const r=figure(type,mat);this.puppets.set(id,r);return r;
+  }};
+  for(const type of ['rook','moth','newt']){
+    const hero={friends:{[type]:3},pet:{type,x:1,z:2,blink:.27,facing:.7}};
+    const trial={status:'active',x:4,z:3,keys:[{id:1,x:2,z:5},{id:2,x:3,z:4}]};
+    for(const t of [0,.2,.5]){
+      updateFamiliars(stage,{hero,trial},t,1/60);
+      assert.equal(stage.puppets.size,4);
+      for(const {root} of stage.puppets.values()){
+        root.updateMatrixWorld(true);
+        root.traverse(m=>{
+          if(m.isMesh)check(m.geometry,type);
+          assert.ok(m.matrixWorld.elements.every(Number.isFinite));
+        });
+      }
+    }
+  }
+  mat.dispose();
+});

@@ -7,6 +7,7 @@ export const enemies={
   hound:{name:'Гончая',hp:36,hit:9,speed:3.46,r:.319,reach:4.89,xp:8,scale:.816},
   witch:{name:'Водяница',hp:61,hit:13,speed:1.874,r:.375,reach:8.6,xp:13,scale:1.006,ranged:true},
   spore:{name:'Корневик',hp:38,hit:14,speed:2.744,r:.336,reach:2.32,xp:9,scale:.79},
+  trapper:{name:'Ловчий',hp:183,hit:16,speed:2.714,r:.395,reach:8.76,xp:11,scale:1.112,ranged:true},
   keeper:{name:'Клепальщик',hp:103,hit:19,speed:1.946,r:.469,reach:2.425,xp:16,scale:1.092},
   censer:{name:'Певчий углей',hp:67,hit:14,speed:1.8,r:.387,reach:9.28,xp:15,scale:1.043,ranged:true},
   anchor:{name:'Якорь тишины',hp:155,hit:12,speed:0,r:.63,reach:7,xp:17,scale:1,stationary:true},

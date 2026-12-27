@@ -1,3 +1,4 @@
+import {familiars,birdNames} from '../game/flock.js';
 import {icon,sigil} from './icons.js';
 import {el,tool,keycap,countTime} from './hud.js';
 import {vows,slots,statText,derive,itemStats,rarity,weapons,linkAction,uniques,smithCost,salvageValue,elements,perks,districts,equipIcon,stats} from '../game/catalog.js';
@@ -114,7 +115,22 @@ function bag(a){
       ${h.memory&&uniques[h.memory]?'<h4>Память</h4><div class="trait" title="'+uniques[h.memory].text+'">'+icon(uniques[h.memory].icon,18)+' <span>'+uniques[h.memory].name+'</span></div>':''}
       <h4>${h.element?elements[h.element].name:'Таланты'}</h4><div class="traits">${Object.keys(h.perks).map(k=>trait(perks[k],h)).join('')||'<p class="note">Первый талант откроется на втором уровне.</p>'}</div></div>
     </div>
-    ${actionRow(btn('back','Вернуться '+keycap('I'),'arrow','quiet'))}`,'equipment');
+    ${actionRow(h.companion?btn('pet',familiars[h.companion].name+' · '+h.friends[h.companion]+(g.clear&&h.rescues>1?' • Сменить':''),familiars[h.companion].icon,'minor',!g.clear||Object.keys(h.friends).length<2):'',btn('back','Вернуться '+keycap('I'),'arrow','quiet'))}`,'equipment');
+}
+function rescue(g){
+  const h=g.hero,t=g.trial;
+  const hazard=['За ловчими идут гончие.','Клетка гонит волны воды.','Вокруг клетки вспыхивают угли.'][g.room.act];
+  const intro='За '+t.duration+' с одолейте двух ловчих, подберите оба ключа и вернитесь к клетке. '+hazard;
+  const cards=birdNames.map((k,i)=>{
+    const p=familiars[k],rank=(h.friends[k]||0)+1;
+    return `<button class="choice" style="--accent:${p.hex}" data-act="free:${k}">
+      ${numbered(i)}${art(p.icon,p.hex)}<h3>${p.name}</h3>
+      <small>${p.gift} · Ранг ${rank}</small><p>${p.text}</p>
+    </button>`;
+  }).join('');
+  return framed(title('Вылазка • По желанию','Кого освободить?',intro)+
+    '<div class="choices">'+cards+'</div><p class="muted">Выберите спутника, чтобы начать бой. Если время выйдет, путь останется открыт. Между боями спутников можно менять клавишей Y.</p>'+
+    actionRow(btn('back','Вернуться','arrow','quiet')),'rescue-panel');
 }
 function routeMap(g) {
   const h=g.hero,boss=g.room.goal==='boss',act=g.routes[0].act;
@@ -133,6 +149,7 @@ function routeMap(g) {
     g.routes.length===1?'За этими воротами вас ждёт '+enemies[district.boss].name+'.':'Оба пути ведут к смотрителю. Светлая метка показывает, где вы появитесь.';
   return framed(title(district.name+' · Глава '+roman[act],boss?'Возвращён '+(g.room.act?'второй':'первый')+' голос':g.routes.length===1?'Врата смотрителя':'Куда дальше?',subtitle)+`
     <div class="progress-map">${Array.from({length:13},(_,i)=>'<i class="'+(i<=g.stage?'done ':'')+(i&&i%4===0?'watcher ':'')+'" title="'+(i+1)+'"></i>').join('')}</div>
+    ${g.trial?.status==='ready'?'<div class="rescue-offer">'+btn('rescue','Вылазка • Освободить спутника','rook','minor')+'<span>Необязательно · '+g.trial.duration+' с</span></div>':''}
     <div class="choices routes">${map}</div>
     <div class="map-tools">${gold(h.gold)} ${btn('bag','Снаряжение '+keycap('I'),'bag','minor')}${shop(g)}</div>
     <div class="muted">${g.drops.length?'На земле осталось вещей — '+g.drops.length+'. В пути они дадут '+gold(g.salvageLeft)+'. ':''}Esc — вернуться на площадку</div>`, 'route-panel');
@@ -182,6 +199,7 @@ function guide(a) {
        ${el?'<p><b>'+el.skill+'.</b> '+el.action+' '+el.passive+'</p>':''}
        ${g.hero.vow==='mage'?'<h4>Звездочёт</h4><p>Удары восстанавливают 6 маны. Нажмите T или L, чтобы за 32 маны оставить у ног звезду на 10 с. Она бьёт ближайшего врага. Отойдите на два шага и поставьте вторую. Светящиеся нити режут проходящих сквозь них врагов.</p><p>Когда горят три звезды, Q погасит их и вызовет сверхновую. Искра оставит огонь, Иней вернёт ману и даст щит, Гроза ударит цепными молниями и быстрее перезарядится.</p>':''}
        <p><b>Связка.</b> Положите второе оружие в запас через 4 при находке или через сумку. После приёма или третьего удара нажмите V в течение 2,8 с. Если сменили тип оружия, следующая атака в течение 3 с усилится.</p>
+       <h4>Спутники</h4><p>Раз в каждом районе на карте пути и на площадке появится клетка. Выберите, кого спасать. Подберите два золотых ключа и успейте назад до конца отсчёта. Рывок рвёт сеть ловчего. Повторный выбор того же спутника повышает его ранг. Между боями Y меняет спутника.</p>
        <h4>Звон и добыча</h4><p>Бейте врагов, чтобы наполнить золотую шкалу. Большой звон прерывает атаки и отражает снаряды. Настоящий колокол можно ударить оружием или клавишей F.</p>
        <p>После боя щёлкните по добыче, чтобы подойти и осмотреть её. В снаряжении откроется кузня. При переходе оставленные на земле вещи превратятся в медь.</p>
        <p>Колесо мыши меняет масштаб. Состояние похода сохраняется в этом браузере, если доступно локальное хранилище.</p>
@@ -232,6 +250,7 @@ function end(g,winner) {
   return framed((winner?'<div class="dawn-mark">'+sigil+'</div>':'')+title(winner?'Три голоса • Эпилог':'Летопись прервана',winner?'Над Меднояром рассвет':'Звон угас',winner?districts[2].ending:'Последняя площадка — '+g.room.title+'. Город запомнит возвращённые голоса.')+`
     <div class="summary"><div><strong>${countTime(g.time)}</strong>В бою</div><div><strong>${h.kills}</strong>Побеждено</div><div><strong>${h.level}</strong>Уровень</div><div><strong>${h.bosses} / 3</strong>Голосов</div></div>
     ${h.vow==='mage'?'<p class="muted">Поставлено звёзд · '+h.starCount+' &nbsp; Сверхновых · '+h.novaCount+'</p>':h.linked?'<p class="muted">Связок оружия · '+h.linked+'</p>':''}
+    ${h.companion?'<p class="muted">Спутник • '+familiars[h.companion].name+' · ранг '+h.friends[h.companion]+' · Спасено '+h.rescues+'</p>':''}
     <div class="finish-loadout">${Object.values(h.equip).filter(Boolean).map(it=>'<span style="color:'+rarity[it.tier].color+'">'+icon(equipIcon(it),20)+it.name+(it.boost?' +'+it.boost:'')+'</span>').join('')}</div>
     <p class="muted">${vows[h.vow].name} · ${elements[h.element]?.name||'Без стихии'} · ${g.assist?'Щадящий режим':g.danger?'Излом '+g.danger:'Обычный поход'} · Зерно ${g.seed>>>0}</p>
      ${winner?'<p class="lead">'+(g.freshDanger?'Открыта следующая ступень Излома. ':'')+'В Летописи можно выбрать дар именной вещи для нового похода.</p><p class="muted">H · посмотреть на пробуждение города</p>':''}
@@ -246,6 +265,7 @@ export function modalFor(a) {
     case 'chronicle':return chronicle(a);
     case 'loot':return loot(g);
     case 'bag':return bag(a);
+    case 'rescue':return rescue(g);
     case 'map':return routeMap(g);
     case 'element':case 'talent':return powers(g);
     case 'win':case 'lost':return end(g,mode==='win');

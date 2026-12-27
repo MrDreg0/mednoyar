@@ -2,13 +2,29 @@
 
 **Меднояр · Последний звонарь** is a single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. An **Astra-based** game for desktop browsers, built with Three.js and WebGL 2. The game’s interface and story are in Russian.
 
-[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.2/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.2](https://github.com/MrDreg0/mednoyar/releases/download/v1.2/Mednoyar-1.2-source.zip)
+[**Download the offline game**](https://github.com/MrDreg0/mednoyar/releases/download/v1.3/Mednoyar.html) · [Releases](https://github.com/MrDreg0/mednoyar/releases) · [Source 1.3](https://github.com/MrDreg0/mednoyar/releases/download/v1.3/Mednoyar-1.3-source.zip)
 
 ![The opening belfry in the running game, with the interface hidden](docs/screenshots/01-belfry.png)
 
-A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
+A city sleeps beneath a maze of hanging bridges. Recover the voices of three bells before the Blind Founder turns the last one into an anchor. Take a sword into a crowd, pierce a line of guards with a spear, pick them off from the parapet with a crossbow or cast a net of stars across the bridge.
 
-## The Star Vault · 1.2
+## Set Them Free · 1.3
+
+In the first room of each district, a cage appears after the fight. Open the route map with **G** and select **Вылазка** or press **F** at the cage. Choose a companion and race two net-wielding trappers. Dodge to shake off their nets, collect both keys and return to the cage before the timer runs out. If you run out of time, the way forward stays open.
+
+| Companion | How to fight together |
+| --- | --- |
+| Rook · Грач | Follow its dive and concentrate your direct attacks on the marked enemy. |
+| Moon moth · Лунница | Draw enemies back to the pool of dew. Stay in it for three pulses to recover health and gain a shield. |
+| Salamander · Саламандра | Use a weapon technique to ignite explosive coals under several enemies. |
+
+Rescue the same species again to strengthen its ability up to rank three, or build up a flock and switch with **Y** between fights. Companions stay with you for the current run.
+
+| A cage in the gallery | Healing in the Hanging Gardens |
+| --- | --- |
+| ![The trappers cast their nets while the hero fires at a key bearer](docs/screenshots/12-cage.png) | ![The moth’s healing circle during a fight at the seal](docs/screenshots/13-moth.png) |
+
+## [The Star Vault · 1.2](https://github.com/MrDreg0/mednoyar/releases/tag/v1.2)
 
 The **Stargazer** (Звездочёт) is available on a fresh save. Click **Выбор героя**, choose the second card and enter the belfry. Your starting staff fires comets. Every third one bursts, and the weapon technique pulls a crowd into a vortex.
 
@@ -73,7 +89,8 @@ Fight through the belfry and three districts, each with its own three-phase guar
 | Drink a potion | R |
 | Pick up loot, use a shrine, bell or gate | F nearby |
 | Walk to an item or gate after battle | Click it or its label |
-| Continue after battle | G |
+| Open routes and optional rescues after battle | G |
+| Switch companions between battles | Y |
 | Equipment and smith | I or B |
 | Local map while combat continues | Hold Tab |
 | Choose an option | Click or press 1, 2 or 3 |
@@ -105,7 +122,7 @@ npm test
 | --- | --- |
 | `release/Mednoyar.html` | Portable, single-file game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-1.2-web.zip` | Ready-to-host archive with the entry point at the root |
+| `release/Mednoyar-1.3-web.zip` | Ready-to-host archive with the entry point at the root |
 | `npm run package` | Source archive, quick start and checksums after a release build |
 
 ## Credits and licenses

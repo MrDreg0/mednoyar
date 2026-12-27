@@ -11,13 +11,14 @@ import {perks,smithCost,derive} from '../src/game/catalog.js';
 import {writeFile,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
+const rescue=process.argv.includes('--rescue');
 const mage=process.argv.includes('--mage');
 const relay=process.argv.includes('--relay');
 const proof=process.argv.includes('--proof');
 const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
 if(proof){
   process.env.SEED=process.env.SEED||'848131773';
-  process.env.CASE=process.env.CASE||(mage?'mage':relay?'relay':'final');
+  process.env.CASE=process.env.CASE||(rescue?'rescue':mage?'mage':relay?'relay':'final');
   process.env.W=process.env.W||'1440';process.env.H=process.env.H||'900';
 }
 if(web){
@@ -30,7 +31,7 @@ if(web){
 }
 if(single)process.env.BUILD='release/Mednoyar.html';
 const name=process.env.CASE||(single?'offline':'journey');
-const gear=process.env.GEAR||(mage?'staff':single?'crossbow':'sword'),element=process.env.ELEMENT||(mage?'frost':single?'storm':'frost');
+const gear=process.env.GEAR||(mage?'staff':single?'crossbow':'sword'),element=process.env.ELEMENT||(mage?'frost':rescue?'ember':single?'storm':'frost');
 const route=process.env.PATHS||(single?'001010100110':'110010100110');
 const logFile='output/playwright/'+name+'.log';
 const shots=process.env.SHOTS!=='off';
@@ -48,7 +49,7 @@ await session(async({page:p,shot})=>{
   const seen=new Set();
   const snap=async (id,force=false)=>{
     if((!shots&&!force)||seen.has(id))return;
-    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
+    if(process.argv.includes('--compact')&&!force&&!/^(character|opening|offer|friends|key-bearers|carry|rescued[159]|flight|healing|coals|reserve|switch|linked|threads|triangle1|nova0|rift0|04-phase1|08-phase2|12-phase2|chronicle|unlocks)$/.test(id))return;
     seen.add(id);await shot(id);
   };
   let down=new Set();
@@ -66,7 +67,7 @@ await session(async({page:p,shot})=>{
   }else await p.locator('#play').click();
   let stage=-1,flow,lastLog=0,lastFrames=0,combatDuration=0,combatFrames=0;
   let lastClock=0,lastTick=-1,modal='',win=false,stuck=0,cleared=-1;
-  let linked=0,lastSwap=-20,novas=0;
+  let linked=0,lastSwap=-20,novas=0,cycled=false;
   let withAudio=false,mainTheme=new Set(),visited=[],phases=new Set();
   for(let loop=0;loop<36000;loop++){
     const view=await read(),g=view.run,h=g.hero,s=derive(h);
@@ -101,7 +102,14 @@ await session(async({page:p,shot})=>{
       }else if(g.modal==='element'){await snap('attune');await click('element:'+element);}
       else if(g.modal==='revive'){await snap('revive');await key('Enter');}
       else if(g.modal==='shrine')await key('Escape');
+      else if(g.modal==='rescue'){
+        await snap('friends');await key(String(g.room.act+1));await p.waitForTimeout(104);
+        assert.equal((await read()).run.trial.status,'active');
+      }
       else if(g.modal==='map'){
+        if(rescue&&g.trial?.status==='ready'){
+          await snap('offer');await click('rescue');continue;
+        }
         if([0,4,8].includes(stage))await snap('route'+stage);
         await key('i');
         for(const old of h.bag){
@@ -153,6 +161,15 @@ await session(async({page:p,shot})=>{
     if(g.roomTime>185)throw Error('stuck in '+g.room.title+' at '+h.x+' '+h.z+' · '+JSON.stringify([g.foes.map(e=>[e.type,e.x,e.z,e.hp]),g.chime,g.drops.length]));
     let target=null,roll=false,attack=false,taps=[];
     if(g.clear){
+      if(rescue&&g.trial?.status==='free'){
+        await snap('rescued'+stage);
+        if(stage===5&&!cycled){
+          await held();await key('y');await p.waitForTimeout(149);
+          assert.equal((await read()).run.hero.companion,'rook');
+          await key('y');await p.waitForTimeout(149);
+          assert.equal((await read()).run.hero.companion,'moth');cycled=true;
+        }
+      }
       // The route key also converts leftover gear to copper after a fight.
       // Avoid circling a distant drop after a long scheduling delay.
       if(g.drops.length&&g.roomTime>132){await held();await key('g');continue;}
@@ -198,6 +215,18 @@ await session(async({page:p,shot})=>{
         target=shift(h,angle(h,enemy)+(h.stars.length===1?1.134:-.821),3.28);
       }
       if(g.room.goal==='chime'&&g.chime<1&&dist(g.room.centre,h)>g.room.radius-.82)target=g.room.centre;
+      if(rescue&&g.trial?.status==='active'){
+        const t=g.trial;
+        if(t.found>=2)target=t;
+        else if(t.keys.length)target=t.keys.slice().sort((a,b)=>dist(a,h)-dist(b,h))[0];
+        if(t.keys.length)await snap('carry');
+        if(t.duration-t.left>1.49&&g.foes.some(e=>e.hasKey))await snap('key-bearers');
+      }
+      if(rescue&&h.pet){
+        if(h.pet.type==='rook'&&g.foes.some(e=>e.cut>1))await snap('flight');
+        if(h.pet.type==='moth'&&g.fields.some(f=>f.kind==='dew'))await snap('healing');
+        if(h.pet.type==='newt'&&g.marks.some(m=>m.friendly==='coal'))await snap('coals');
+      }
       if(h.charges>0&&h.invul<=0){
         const danger=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.225&&touches(h,t));
         if(danger){
@@ -231,6 +260,12 @@ await session(async({page:p,shot})=>{
   await held();
   const stats=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKeys().book);
   await log('summary',JSON.stringify({visited,stats,combatFrames,combatDuration,fps:Math.round(1000*combatFrames/Math.max(combatDuration,1)),phases:[...phases],music:[...mainTheme]}));
+  if(rescue){
+    const {hero,bestiary}=(await read()).run;
+    await log('Companions',JSON.stringify(hero.friends),'trappers',bestiary.trapper);
+    assert.equal(hero.rescues,3);assert.ok(cycled);
+    assert.deepEqual(hero.friends,{rook:1,moth:1,newt:1});
+  }
   if(mage){
     const wizard=(await read()).run.hero;
     await log('Mage stars',wizard.starCount,'hits',wizard.starHits,'novas',wizard.novaCount);

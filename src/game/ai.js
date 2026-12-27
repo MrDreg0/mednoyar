@@ -79,6 +79,11 @@ function startAction(g,e,d) {
   if(e.type==='brute'){
     if(e.cycle++%3===1&&d>2.52)prophecy(e,'lane',e,.882,{r:Math.min(7.678,d+1.266),width:.729,charge:true,hit:e.hit*.97,recovery:1.315});
     else prophecy(e,'cone',e,.806,{arc:1.216,r:2.817,recovery:1.18});
+  }else if(e.type==='trapper'){
+    const action=e.cycle++%3;
+    if(action===0)prophecy(e,'circle',g.hero,1.174,{r:1.84,style:'steel',net:true,recovery:1.436});
+    else if(action===1)prophecy(e,'cone',e,.861,{r:9.41,arc:.58,shot:'fan',count:5,velocity:6.17,recovery:1.653});
+    else prophecy(e,'lane',e,.982,{r:Math.min(8.8,d+1.526),width:.632,charge:true,recovery:1.426});
   }else if(e.type==='husk'){
     prophecy(e,'cone',e,.548,{arc:.931,r:1.847,recovery:1.32});
   }else if(e.type==='bow'){
@@ -115,7 +120,9 @@ export function strike(g,t,e) {
     g.emit('dash');
   }else {
     if(e&&t.warp){e.x=t.x;e.z=t.z;}
-    if(touches(g.hero,t))g.hurt(t.hit,t,e);
+    if(touches(g.hero,t)&&g.hurt(t.hit,t,e)&&t.net){
+      g.hero.snared=2.37;g.tell('Сеть • рывок разорвёт её');
+    }
     g.fx('blast',t,.342,{size:t.r,shape:t.kind,arc:t.arc,inner:t.inner,a:t.a,width:t.width,color:col});
     if(t.kind==='circle'||t.kind==='ring'){
       g.fx('sparks',t,.536,{size:t.r,color:col,count:16});

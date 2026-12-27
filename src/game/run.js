@@ -7,7 +7,9 @@ import {heal,hurt,peal} from './combat.js';
 
 import {wizardDefaults} from './stars.js';
 
-export const VERSION=3;
+import {flockDefaults,resetPet,dropKey,offerRescue,askRescue} from './flock.js';
+
+export const VERSION=4;
 export function reserveDefaults(){
   return {reserve:null,reserveCd:0,switchCd:0,linkWindow:0,comboReady:0,swapCount:0,linked:0};
 }
@@ -23,7 +25,7 @@ function createHero(vow) {
   return {
     x:0,z:0,r:.336,facing:0,step:0,speed:0,vow,level:1,xp:0,maxBonus:0,
     equip:{weapon:initialWeapon(vows[vow].gear),chest:null,charm:null,boots:null},
-    ...reserveDefaults(),...wizardDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
+    ...reserveDefaults(),...wizardDefaults(),...flockDefaults(),perks:{},bag:[],gold:0,kills:0,elites:0,bosses:0,hitCount:0,lightningHits:0,
     potions:vow==='pilgrim'?4:2,resonance:vow==='monk'?100:26,
     charges:2,dash:0,attack:null,element:null,shield:0,invul:0,shieldTime:0,
     techCd:0,spellCd:0,attackCd:0,potionCd:0,comboTime:0,combo:0,dashCd:0,
@@ -82,6 +84,7 @@ export class Run {
     this.room=makeRoom(route);this.stage=this.room.stage;
     this.flow=new Flow(this.room);
     this.history.push({...this.room,features:undefined,blocks:undefined,gates:undefined});
+    this.trial=null;
     this.roomTime=0;this.clear=false;this.fullChime=false;
     this.shop=null;this.blessing=null;this.bellTime=0;this.inspect=null;
     this.projectiles=[];this.foes=[];this.fields=[];this.marks=[];this.drops=[];this.routes=[];
@@ -92,7 +95,7 @@ export class Run {
     if(h.vow==='mage')h.mana=Math.max(h.mana,72);
     if(this.stage>0)h.hp=Math.min(this.stats.maxHp,h.hp+this.stats.maxHp*(this.assist?.31:.119));
     beginEncounter(this);
-    h.facing=angle(h,this.foes[0]);
+    h.facing=angle(h,this.foes[0]);resetPet(this);
     this.modal='';
     this.emit('room',this.stage);
     if(this.started)this.saveSoon();
@@ -111,6 +114,7 @@ export class Run {
   }
   killed(e){
     const h=this.hero;
+    dropKey(this,e);
     h.kills++;
     this.counts.kills++;
     if(e.elite){h.elites++;this.counts.elites++;}
@@ -167,9 +171,9 @@ export class Run {
       {tier:this.stage>=4?2:1,...(staffOffer?{gear:'staff',slot:'weapon'}:{})})};
     // Route offers depend on the world and prior choices, not combat RNG.
     this.routes=nextRoutes(rng(this.seed^Math.imul(this.stage+1,0x45d9f3b)),this.stage,this.history);
-    this.clearAt=this.time;
+    this.clearAt=this.time;offerRescue(this);
     this.emit('cleared');
-    this.tell(this.stage===12?'Последний путь открыт':this.stage===0?'Ударьте в колокол • F':'Путь открыт • F у ворот');
+    this.tell(this.trial?'Отворите клетку • F рядом или G на карте':this.stage===12?'Последний путь открыт':this.stage===0?'Ударьте в колокол • F':'Путь открыт • F у ворот');
     this.saveSoon();
   }
   levelUp(){
@@ -219,6 +223,7 @@ export class Run {
     if(closest)return {kind:'loot',target:closest,label:closest.item.name};
     if(this.clear&&this.stage===0&&dist(h,this.room.bell)<4.87)return {kind:'exit',target:this.room.bell,label:'Ударить в колокол'};
     if(this.clear&&this.stage&&dist(h,this.room.exit)<2.71)return {kind:'exit',target:this.room.exit,label:this.stage===12?'Поднять город':'Перейти дальше'};
+    if(this.clear&&this.trial?.status==='ready'&&dist(h,this.trial)<2.517)return {kind:'rescue',target:this.trial,label:'Клетка • Вылазка'};
     if(!this.clear&&!this.blessing&&this.room.shrine&&dist(h,this.room.shrine)<2.38)return {kind:'shrine',target:this.room.shrine,label:'Кровная клятва'};
     if(!this.clear&&this.room.bell&&dist(h,this.room.bell)<3.41&&this.bellTime<=0)return {kind:'bell',target:this.room.bell,label:'Оглушить врагов'};
     return null;
@@ -230,6 +235,7 @@ export class Run {
     if(!a)return;
     if(a.kind==='bell')this.peal(a.target,.582,5.66);
     if(a.kind==='exit')this.gateway();
+    if(a.kind==='rescue')askRescue(this);
     if(a.kind==='shrine')this.modal='shrine';
     if(a.kind==='loot'){this.modal='loot';this.inspect=a.target.id;this.emit('bag');}
   }
@@ -406,7 +412,7 @@ export class Run {
     const {version,state,data}=JSON.parse(raw);
     if(!Number.isInteger(version)||version<1||version>VERSION||!data.started||!data.room||data.stage<0||data.stage>12||!Number.isFinite(data.hero?.hp)||!data.hero.equip?.weapon)throw new Error('Некорректная запись похода');
     const g=Object.assign(Object.create(Run.prototype),data);
-    g.hero={...wizardDefaults(),...reserveDefaults(),...g.hero};
+    g.hero={...flockDefaults(),...wizardDefaults(),...reserveDefaults(),...g.hero};
     if(version<2){
       // Earlier builds let actors and drops slip behind the back wall.
       // Keep combat data and reposition only the out-of-bounds objects.

@@ -107,6 +107,7 @@ export function damage(g,e,mult,opts={}) {
   if(e.stationary&&g.foes.some(b=>!b.stationary&&!b.dead&&dist(b,e)<3.2))raw*=.48;
   if(g.blessing==='wolf')raw*=1.27;
   if(!passive){
+    if(e.cut>0)raw*=1+e.cutBonus;
     if(burning&&p.flare)raw*=1+.25*p.flare;
     if(marked&&traits.winter)raw*=1.4;
     if(h.vow==='scout'&&dist(h,e)<2.511)raw*=1.2;
@@ -231,6 +232,12 @@ export function pulseFields(g,dt) {
         ignite(q);
         damage(g,q,.284,{magic:'ember',passive:true});
       }
+    }else if(f.kind==='dew'){
+      if(dist(f,g.hero)<=f.r){
+        heal(g,g.stats.maxHp*(.012+.008*f.rank));
+        shield(g,g.stats.maxHp*(.019+.009*f.rank),3.29,.217);
+        g.hero.snared=0;
+      }
     }else if(f.kind==='rift'){
       for(const e of g.foes)if(dist(f,e)<=f.r+e.r){
         damage(g,e,.335,{arcane:true,magic:g.hero.element,passive:true});
@@ -246,7 +253,12 @@ export function pulseFields(g,dt) {
     if(m.owner&&!g.foes.some(e=>e.id===m.owner&&!e.dead)){g.marks.splice(i,1);continue;}
     if(m.left>0)continue;
     g.marks.splice(i,1);
-    if(m.friendly){
+    if(m.friendly==='coal'){
+      g.fx('burst',m,.416,{size:m.r,count:16,color:0xff7125});
+      for(const e of g.foes)if(!e.dead&&dist(e,m)<m.r+e.r){
+        ignite(e,2);damage(g,e,1.12+.25*m.rank,{magic:'ember',passive:true});
+      }
+    }else if(m.friendly){
       const fire=m.friendly==='ember';
       for(const e of g.foes)if(dist(e,m)<m.r+e.r)damage(g,e,fire?1.324:1.81,{magic:fire?'ember':g.hero.element,push:fire?1.975:3.89});
       if(fire)field(g,'fire',m,2.41,m.r*.81,.664);

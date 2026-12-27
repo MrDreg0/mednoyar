@@ -317,6 +317,36 @@ export class Signals {
         for(const q of g.foes)if(!q.stationary&&dist(e,q)<3.2)B.line(xyz(e,1.17),xyz(q,.99),.045,0xcd68ec,.98,.41);
       }
     }
+    const trial=g.trial;
+    if(trial&&['ready','active'].includes(trial.status)){
+      const ready=trial.status==='ready'||trial.found===2;
+      const c=ready?0x70f4ce:0xffbf64;
+      fl.halo.add(trial.x,1,trial.z,2.91,2.91,c,.74);
+      B.band(trial,1.065,1.12,c,.832);
+      for(let i=0;i<4;i++)B.band(trial,1.19,1.23,c,.65,.76,T+i*1.571,T+.92+i*1.571);
+      for(const s of trial.keys){
+        B.band(s,.612,.659,0xffd246,.969);
+        B.line(xyz(s),xyz(s,1.947),.06,0xfab848,.76,.12);
+        fl.halo.add(s.x,.909,s.z,1.848,1.848,0xffd142,.754);
+      }
+    }
+    if(h.snared>0){
+      for(let j=0;j<3;j++)B.band(h,.52,.563,0xf49d45,.976,.96,T+j*2.095,T+j*2.095+1.831,.186);
+    }
+    for(const e of g.foes){
+      if(e.hasKey&&!e.dead)B.band(e,e.r+.069,e.r+.124,0xffcb46,.942);
+      if(e.cut>0&&!e.dead){
+        const y=e.scale*1.691;
+        B.line(point(e,1,.186,y),xyz(e,y+.39),.041,0xffdf76,.996);
+        B.line(point(e,1+Math.PI,.186,y),xyz(e,y+.39),.041,0xffdf76,.996);
+      }
+    }
+    if(h.pet){
+      const p=h.pet,c={rook:0xffdb86,moth:0x58f7e2,newt:0xff7925}[p.type];
+      fl.shine.add(p.x,.07,p.z,1.12,1.12,c,.41);
+      if(p.type==='moth')fl.halo.add(p.x,1.32,p.z,1.441,1.441,c,.531);
+      if(p.type==='newt')fl.flame.add(p.x,.348,p.z,.263,.469,c,.78);
+    }
     for(const m of g.marks)this.warn(m,T,fl);
     if(h.stars?.length){
       const stars=h.stars,color=elements[h.element]?.color||0x6ff1e9;
@@ -343,7 +373,15 @@ export class Signals {
       }
     }
     for(const f of g.fields){
-      if(f.kind==='rift'){
+      if(f.kind==='dew'){
+        const c=0x57f8cf;
+        B.band(f,f.r-.062,f.r,c,.731);
+        B.band(f,0,f.r,c,.09,.232);
+        for(let i=0;i<14;i++){
+          const q=shift(f,i*2.4+T*.41,f.r*Math.sqrt(i/14)),v=(T+i*.22)%1;
+          fl.spark.add(q.x,.12+v,q.z,.089,.196,c,.93*(1-v));
+        }
+      }else if(f.kind==='rift'){
         const t=f.left/f.duration,c=elements[h.element]?.color||0x6aeae5;
         fl.shine.add(f.x,.065,f.z,3.262,3.262,c,.64);
         B.band(f,f.r-.06,f.r,c,.51);
