@@ -1,0 +1,205 @@
+// Chromium sends keyboard and mouse events through Playwright. The only page
+// reads are the public DOM, the real save and optional read-only diagnostics.
+import {session} from './session.mjs';
+import {Flow,clearSight} from '../src/game/rooms.js';
+import {dist,angle,shift,RX,RZ,DX,DZ} from '../src/math.js';
+import {nearest} from '../src/game/combat.js';
+import {touches} from '../src/game/ai.js';
+import {scoreItem} from '../tests/driver.mjs';
+import {perks,smithCost,derive} from '../src/game/catalog.js';
+import {writeFile,appendFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+
+const proof=process.argv.includes('--proof');
+const single=proof||process.argv.includes('--standalone'),web=process.argv.includes('--web');
+if(proof){
+  process.env.SEED=process.env.SEED||'848131773';
+  process.env.CASE=process.env.CASE||'final';
+  process.env.W=process.env.W||'1440';process.env.H=process.env.H||'900';
+}
+if(web){
+  process.env.URL=process.env.URL||'http://127.0.0.1:4178/';
+  process.env.CASE=process.env.CASE||'web';
+  process.env.ELEMENT=process.env.ELEMENT||'ember';
+  process.env.GEAR=process.env.GEAR||'pike';
+  process.env.PATHS=process.env.PATHS||'110001101110';
+  process.env.DPR=process.env.DPR||'2';
+}
+if(single)process.env.BUILD='release/Mednoyar.html';
+const name=process.env.CASE||(single?'offline':'journey');
+const gear=process.env.GEAR||(single?'crossbow':'sword'),element=process.env.ELEMENT||(single?'storm':'frost');
+const route=process.env.PATHS||(single?'001010100110':'110010100110');
+const logFile='output/playwright/'+name+'.log';
+const shots=process.env.SHOTS!=='off';
+const begun=Date.now();
+async function log(...items){
+  const line=[Math.round((Date.now()-begun)*.001)+'s',...items].join(' ');
+  console.log(line);await appendFile(logFile,line+'\n');
+}
+
+await session(async({page:p,shot})=>{
+  await writeFile(logFile,'');
+  const key=k=>p.keyboard.press(k);
+  const read=()=>p.evaluate(()=>window.inspectMednoyar());
+  const click=async a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:11000});
+  const seen=new Set();
+  const snap=async (id,force=false)=>{
+    if((!shots&&!force)||seen.has(id))return;
+    seen.add(id);await shot(id);
+  };
+  let down=new Set();
+  async function held(...keys){
+    for(const k of down)if(!keys.includes(k))await p.keyboard.up(k);
+    for(const k of keys)if(!down.has(k))await p.keyboard.down(k);
+    down=new Set(keys);
+  }
+  if(process.env.SEED){
+    await click('character');
+    await p.locator('#worldNumber').fill(process.env.SEED);
+    await click('play');
+  }else await p.locator('#play').click();
+  let stage=-1,flow,lastLog=0,lastFrames=0,combatDuration=0,combatFrames=0;
+  let lastClock=0,lastTick=-1,modal='',win=false,stuck=0,cleared=-1;
+  let withAudio=false,mainTheme=new Set(),visited=[],phases=new Set();
+  for(let loop=0;loop<36000;loop++){
+    const view=await read(),g=view.run,h=g.hero,s=derive(h);
+    const active=g.stage===stage&&!g.modal&&!modal;
+    const now=Date.now();
+    if(active&&lastClock&&lastTick<g.time&&now-lastClock<400){
+      combatDuration+=now-lastClock;combatFrames+=view.frames-lastFrames;
+    }
+    lastClock=now;lastFrames=view.frames;lastTick=g.time;modal=g.modal;
+    if(view.player>.12&&view.audio==='running'){withAudio=true;mainTheme.add(view.activeMusic);}
+    if(stage!==g.stage){
+      stage=g.stage;flow=new Flow(g.room);
+      await held();
+      visited.push([stage,g.room.title,g.room.goal,g.room.curse]);
+      await log(stage,'•',g.room.title,g.room.goal,g.room.curse,'·',h.equip.weapon.gear,'·',h.element,'·',h.level,'· seed',g.seed);
+    }
+    if(g.modal){
+      await held();stuck++;
+      if(stuck>40)throw Error('Stuck at '+g.modal);
+      if(g.modal==='loot'){
+        const it=g.drops.find(d=>d.id===g.inspect).item;
+        if(it.tier>=2||stage===0)await snap(it.tier===3?'unique':'loot');
+        const equip=scoreItem(it,gear)>scoreItem(h.equip[it.slot],gear);
+        await key(equip?'1':'3');
+      }else if(g.modal==='talent'){
+        const best=g.choices.find(k=>perks[k].element===element)||g.choices.find(k=>['blade','fury','tempo','orbit','blood'].includes(k))||g.choices.at(-1);
+        await snap('talents');await key(String(1+g.choices.indexOf(best)));
+      }else if(g.modal==='element'){await snap('attune');await click('element:'+element);}
+      else if(g.modal==='revive'){await snap('revive');await key('Enter');}
+      else if(g.modal==='shrine')await key('Escape');
+      else if(g.modal==='map'){
+        if([0,4,8].includes(stage))await snap('route'+stage);
+        await key('i');
+        for(const old of h.bag){
+          await click('select:'+old.id);await click('item:smelt');
+        }
+        if(h.hp<s.maxHp*.76&&h.gold>=12)await click('buy:rest');
+        if(h.potions===0&&h.gold>=22)await click('buy:potion');
+        for(const it of [h.equip.weapon,h.equip.chest]){
+          if(!it||it.boost>=3||smithCost(it)>(await read()).run.hero.gold)continue;
+          await click('select:'+it.id);await click('item:upgrade');
+        }
+        if(stage===4||stage===10)await snap('forge'+stage);
+        if(stage===8&&(await read()).run.hero.gold>=24){
+          await click('buy:refresh');await snap('market');
+          assert.equal((await read()).run.shop.visits,1);
+        }
+        await key('i');
+        await key(g.routes[1]&&route[stage]==='1'?'2':'1');
+      }else if(g.modal==='win'||g.modal==='lost'){
+        win=g.modal==='win';
+        if(win)await p.waitForTimeout(5200);
+        await snap(g.modal,true);
+        if(win&&shots){
+          await key('h');await p.waitForTimeout(350);await snap('dawn');await key('h');
+        }
+        await log(g.modal,'·',h.level,'level',h.kills,'kills',g.time.toFixed(2),'seconds',JSON.stringify(h.perks));
+        break;
+      }else throw Error('Modal '+g.modal);
+      continue;
+    }
+    stuck=0;
+    const id=String(stage).padStart(2,'0');
+    if(g.clear&&cleared!==stage){
+      await log('clear',stage,'at',g.roomTime.toFixed(1),'health',Math.round(h.hp)+'/'+s.maxHp,h.kills,'kills',g.drops.length,'drops');
+      cleared=stage;
+      if([4,8,12].includes(stage))await snap('treasure'+stage);
+    }
+    if(now-lastLog>10000){
+      await log('stage',g.stage,'·',Math.round(g.roomTime),'sec',Math.round(h.hp),'hp',g.foes.length,'foes',view.draws,'calls',view.triangles,'triangles',Math.round(1000*combatFrames/Math.max(combatDuration,1)),'fps',view.activeMusic,Math.round(view.player),view.audio);
+      lastLog=now;
+    }
+    if(g.roomTime>105)throw Error('stuck in '+g.room.title+' at '+h.x+' '+h.z+' · '+JSON.stringify([g.foes.map(e=>[e.type,e.x,e.z,e.hp]),g.chime,g.drops.length]));
+    let target=null,roll=false,attack=false,taps=[];
+    if(g.clear){
+      target=g.drops.sort((a,b)=>dist(a,h)-dist(b,h))[0];
+      if(!target){await held();await key('g');continue;}
+      if(dist(h,target)<1.739){await held();await key('f');await p.waitForTimeout(43);continue;}
+    }else{
+      const enemy=nearest(g,h,30,null,true)||nearest(g,h);
+      const d=enemy?dist(h,enemy):99,w=s.weapon;
+      const boss=g.foes.find(e=>e.boss);
+      if(boss)phases.add(boss.type+':'+boss.phase);
+      target=enemy;
+      attack=d<w.reach+.85;
+      if(h.techCd<=0&&d<(h.equip.weapon.gear==='crossbow'?7:w.reach+.3))taps.push('k');
+      if(h.element&&h.spellCd<=0&&d<(element==='frost'?5.3:7.24))taps.push('q');
+      if(h.resonance>=99.99&&d<5.98)taps.push('e');
+      if(h.potions>0&&h.potionCd<=0&&h.hp<s.maxHp*.61)taps.push('r');
+      if(g.room.bell&&dist(g.room.bell,h)<3.41&&g.bellTime<=0&&d<4&&!g.drops.some(i=>dist(i,h)<1.9))taps.push('f');
+      if(d<w.reach*.6&&clearSight(g.room,h,enemy,.28))target=null;
+      if(g.room.goal==='chime'&&g.chime<1&&dist(g.room.centre,h)>g.room.radius-.82)target=g.room.centre;
+      if(h.charges>0&&h.invul<=0){
+        const danger=[...g.marks,...g.foes.map(e=>e.cast)].find(t=>t&&!t.friendly&&t.left<.225&&touches(h,t));
+        if(danger){
+          const dir=angle(danger,h)+(danger.kind==='lane'?1.576:0);
+          target=shift(h,dir,3.42);roll=true;taps.push('Space');
+        }
+      }
+      if(proof){
+        if(stage===0&&h.attack&&d<2.75)await snap(id+'-swing');
+        if([1,4,5,7,8,9,10,12].includes(stage)&&g.fields.some(f=>f.kind==='storm')&&g.foes.length>=3)await snap(id+'-storm');
+        if([4,8,12].includes(stage)&&boss&&boss.phase===2&&g.marks.length>=3)await snap(id+'-danger');
+        if([5,9,11].includes(stage)&&g.roomTime>6.31&&g.foes.length>=5)await snap(id+'-waves');
+      }
+      if(g.roomTime>.43&&[4,5,8,9,12].includes(stage))await snap(id+'-entrance');
+      if(boss&&boss.cast&&boss.cast.left<.66)await snap(id+'-phase'+boss.phase);
+      if(stage===5&&g.roomTime>4&&g.marks.length>0)await snap(id+'-omens');
+      if(g.roomTime>3.05&&g.foes.length>2&&stage!==0)await snap(id+'-battle');
+    }
+    const keys=[];
+    if(target){
+      const a=roll?angle(h,target):flow.towards(h,target),dx=Math.sin(a),dz=Math.cos(a);
+      const x=dx*RX+dz*RZ,y=dx*DX+dz*DZ;
+      if(Math.abs(x)>.38268)keys.push(x>0?'d':'a');
+      if(Math.abs(y)>.38268)keys.push(y>0?'s':'w');
+    }
+    if(attack)keys.push('j');
+    await held(...keys);
+    for(const k of taps)await key(k);
+    await p.waitForTimeout(47);
+  }
+  await held();
+  const stats=await p.evaluate(()=>JSON.parse(localStorage.getItem('mednoyar.chronicle.1')));
+  await log('summary',JSON.stringify({visited,stats,combatFrames,combatDuration,fps:Math.round(1000*combatFrames/Math.max(combatDuration,1)),phases:[...phases],music:[...mainTheme]}));
+  assert.equal(win,true);assert.equal(stats.voices,3);assert.equal(stats.wins,1);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('mednoyar.journey.1')),null);
+  await click('home');await click('chronicle');await snap('chronicle');
+  const gift=stats.found[0];
+  if(gift)await click('memory:'+gift);
+  await key('Escape');
+  await click('character');await click('vow:monk');await click('danger:more');
+  await snap('unlocks');
+  await click('play');await p.waitForTimeout(350);
+  const next=(await read()).run;
+  assert.equal(next.hero.vow,'monk');assert.equal(next.danger,1);
+  if(gift)assert.equal(next.hero.memory,gift);
+  await p.keyboard.press('Escape');
+  assert.equal(phases.size,9);
+  assert.equal(mainTheme.size,4);
+  assert.equal(withAudio,true);
+  await log('Passed final boss and post-game unlocks. Audio clock playing',withAudio);
+},{name,limit:1400,width:+process.env.W||1366,height:+process.env.H||830,watch:true});

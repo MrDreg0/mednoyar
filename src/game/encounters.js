@@ -1,0 +1,126 @@
+import {angle,shift,TAU,clamp,dist} from '../math.js';
+import {safePoint} from './rooms.js';
+export const enemies={
+  brute:{name:'Рогач',hp:144,hit:18,speed:2.29,r:.48,reach:2.52,xp:21,scale:1.13},
+  husk:{name:'Безгласный',hp:43,hit:10,speed:2.42,r:.339,reach:1.69,xp:8,scale:.88},
+  bow:{name:'Дозорный',hp:37,hit:10,speed:2.12,r:.321,reach:9.7,xp:10,scale:.883,ranged:true},
+  hound:{name:'Гончая',hp:36,hit:9,speed:3.46,r:.319,reach:4.89,xp:8,scale:.816},
+  witch:{name:'Водяница',hp:61,hit:13,speed:1.874,r:.375,reach:8.6,xp:13,scale:1.006,ranged:true},
+  spore:{name:'Корневик',hp:38,hit:14,speed:2.744,r:.336,reach:2.32,xp:9,scale:.79},
+  keeper:{name:'Клепальщик',hp:103,hit:19,speed:1.946,r:.469,reach:2.425,xp:16,scale:1.092},
+  censer:{name:'Певчий углей',hp:67,hit:14,speed:1.8,r:.387,reach:9.28,xp:15,scale:1.043,ranged:true},
+  anchor:{name:'Якорь тишины',hp:155,hit:12,speed:0,r:.63,reach:7,xp:17,scale:1,stationary:true},
+  stag:{name:'Оленяр, хранитель цепей',hp:1780,hit:21,speed:2.694,r:.79,reach:3.364,xp:97,scale:1.59,boss:true},
+  matron:{name:'Ткачиха половодья',hp:2040,hit:21,speed:2.317,r:.77,reach:7.26,xp:115,scale:1.47,boss:true,ranged:true},
+  founder:{name:'Слепой литейщик',hp:3080,hit:24,speed:2.505,r:.826,reach:3.36,xp:147,scale:1.641,boss:true}
+};
+export const eliteNames={burst:'Взрывной',ward:'В броне',leech:'Алчущий'};
+export function spawn(g,type,where,flags={}){
+  const a=enemies[type],level=Math.max(0,g.stage-1);
+  const r=a.r*(flags.elite?1.24:1);
+  const p=safePoint(g.room,where,r+.057);
+  const normal=g.stage===0?1:1.4+.079*level;
+  const bossFactor=[2.77,3.33,3.91][g.room.act];
+  const hpScale=(1+.161*level+.0065*level**2)*(a.boss?bossFactor:normal)*(a.stationary?1.36:1);
+  const health=Math.round(a.hp*hpScale*(flags.elite?3.16:1)*(g.room.curse==='scales'?1.28:1)*(1+.23*g.danger)*(g.assist?.88:1));
+  const speed=a.speed*(g.room.curse==='haste'?1.24:1)*(1+.013*level);
+  const e={
+    id:g.id++,type,...p,elite:flags.elite||null,
+    boss:!!a.boss,stationary:!!a.stationary,ranged:!!a.ranged,r,hp:health,maxHp:health,move:speed,
+    reach:a.reach,hit:a.hit*(1+.075*level)*(1+.139*g.danger)*(flags.elite?1.24:1)*(g.assist?.64:1),
+    xp:Math.round(a.xp*(flags.elite?2:1)*(g.room.goal==='chime'?.66:1)),facing:angle(p,g.hero),scale:a.scale*(flags.elite?1.226:1),
+    step:g.random()*TAU,speed:0,cool:g.random.range(.36,1.16),born:flags.ready?0:.6,
+    knockX:0,knockZ:0,flash:0,freeze:0,chill:0,iceTime:0,fire:0,burn:0,tick:0,
+    stun:0,cast:null,charge:null,phase:0,cycle:0,frenzy:0,hitAnim:0,focus:0,
+    nextSpecial:g.random.range(.32,1.6),eliteTimer:2.92,dormant:!!flags.dormant
+  };
+  g.foes.push(e);
+  if(e.born>0)g.fx('spawn',e,.66,{size:r*2+.32,color:e.boss?0xff9a42:0xea6148});
+  return e;
+}
+
+const packs=[
+  ['husk','husk','husk','bow','hound','brute'],
+  ['husk','hound','spore','witch','bow','spore','brute'],
+  ['hound','keeper','husk','censer','bow','keeper','witch','spore']
+];
+function spawnAround(g,center,types,elite=false,dormant=false){
+  for(let j=0;j<types.length;j++){
+    const a=j*TAU/types.length+g.random.range(-.564,.564);
+    const p=shift(center,a,g.random.range(.81,1.88));
+    spawn(g,types[j],p,{elite:elite&&j===0?g.random.pick(Object.keys(eliteNames)):null,dormant});
+  }
+}
+export function wave(g,n) {
+  const {left:L,right:R,front:F,back:B,act,goal}=g.room;
+  const pools=packs[act];
+  const points=[{x:L+3.3,z:B+3.6},{x:R-3.8,z:F-3.5},{x:R-4.1,z:B+3.5},{x:L+3.5,z:F-2.67},{x:0,z:B+2.817},{x:0,z:F-2.71}];
+  const far=points.filter(p=>dist(p,g.hero)>6.59);
+  const point=()=>far.splice(g.random.int(0,Math.max(0,far.length-1)),1)[0]||g.random.pick(points);
+  if(goal==='intro'){
+    if(n===0)spawn(g,'brute',{x:7.82,z:3.64},{ready:true});
+    else spawnAround(g,{x:5.96,z:3.6},['husk','husk','bow']);
+  }else if(goal==='boss'){
+    if(n===0) {
+      spawn(g,['stag','matron','founder'][act],{x:3.54,z:-1.192},{ready:true});
+    }else spawnAround(g,point(),[['husk','hound','husk'],['spore','spore','witch'],['husk','keeper','censer']][act]);
+  }else if(goal==='chime'){
+    const count=Math.min(8,4+act+Math.floor(n/2));
+    for(let i=0;i<2;i++)spawnAround(g,point(),Array.from({length:Math.ceil(count/2)},()=>g.random.pick(pools)));
+  }else if(goal==='seal'){
+    if(n===0){
+      for(const offset of [[.19,.24],[.793,.245],[.66,.77]]){
+        const p={x:L+(R-L)*offset[0],z:B+(F-B)*offset[1]};
+        const anchor=spawn(g,'anchor',p,{ready:true});
+        spawnAround(g,anchor,[pools[0],pools[2],pools[3]],false,true);
+      }
+    }else spawnAround(g,point(),[pools[1],pools[1],pools[4]]);
+  }else if(goal==='chase'){
+    for(let i=0;i<2;i++){
+      const group=[['brute','bow'],['witch','brute'],['keeper','censer']][act];
+      spawnAround(g,point(),[group[i],...Array.from({length:3+act},()=>g.random.pick(pools.slice(0,5)))],true,i===1);
+    }
+    if(n===0)spawnAround(g,point(),[pools[1],pools[2],pools[4]]);
+  }else{
+    const count=4+act+Number(n>0);
+    for(let i=0;i<2;i++)spawnAround(g,point(),Array.from({length:count},(_,j)=>i===0&&j===0&&n===2?'brute':g.random.pick(pools.slice(0,n===0?5:pools.length))),n===2&&i===0);
+  }
+}
+export function beginEncounter(g){
+  g.wave=0;g.waveWait=g.room.goal==='chime'?6.56:0;g.chime=0;g.dangerTimer=2.16;
+  g.counts={kills:0,anchors:0,elites:0};
+  wave(g,0);
+}
+export function encounterTick(g,dt) {
+  const {goal,curse}=g.room;
+  if(g.clear)return;
+  if(curse==='thunder'){
+    g.dangerTimer-=dt;
+    if(g.dangerTimer<=0){
+      g.dangerTimer=3.1;
+      g.mark('circle',g.hero,{r:1.63,wait:1.23,hit:15+1.9*g.stage,style:'volt'});
+    }
+  }
+  if(goal==='chime'){
+    if(dist(g.hero,g.room.centre)<g.room.radius+.12){
+      g.chime=clamp(g.chime+dt/24);
+    }
+    g.waveWait-=dt;
+    if(g.chime<1&&g.waveWait<=0&&g.foes.length<9&&g.wave<6){
+      g.waveWait=5.75;wave(g,++g.wave);
+    }
+    if(g.chime>=1&&!g.fullChime) {
+      g.fullChime=true;
+      g.peal(g.room.centre,1.6,13);
+      g.tell('Круг наполнен. Добейте стражу.');
+    }
+    if(g.chime<1)return;
+  }
+  if((goal==='hunt'&&g.wave<2||goal==='intro'&&g.wave===0)&&g.foes.length===0){
+    g.waveWait+=dt;
+    if(g.waveWait>.78){g.waveWait=0;wave(g,++g.wave);g.tell('Подкрепление');}
+    return;
+  }
+  if(g.foes.length===0)g.finishRoom();
+}
+

@@ -1,0 +1,33 @@
+{
+  "name": "mednoyar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Меднояр — изометрическая action RPG о последнем звонаре",
+  "scripts": {
+    "dev": "node scripts/build.mjs --serve",
+    "start": "node scripts/build.mjs --preview",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "release": "node scripts/build.mjs --release",
+    "check:browser": "node scripts/browser.mjs",
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:controls": "node scripts/controls.mjs",
+    "test:journey": "node scripts/journey.mjs",
+    "test:layouts": "node scripts/layouts.mjs",
+    "test:defeat": "node scripts/defeat.mjs",
+    "test:balance": "node scripts/balance.mjs",
+    "test:perf": "node scripts/perf.mjs",
+    "check:release": "node scripts/verify.mjs",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "three": "0.173.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.56.1"
+  }
+}

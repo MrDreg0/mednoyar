@@ -1,0 +1,226 @@
+import {angle,dist,TAU,shift,wrap,clamp} from '../math.js';
+import {enemies,spawn,wave} from './encounters.js';
+import {clearSight,constrain,free,safePoint} from './rooms.js';
+
+export const magicColors={red:0xff4d34,volt:0xe490ff,water:0x38dfca,ember:0xff8529,steel:0xffbd5e,frost:0x98dfff,fire:0xff7d1d,storm:0xb59bff};
+export function touches(h,t,margin=.51){
+  const d=dist(h,t),a=angle(t,h),delta=Math.abs(wrap(a-(t.a||0)));
+  const pad=h.r*margin;
+  if(t.kind==='ring')return d+pad>=t.inner&&d-pad<t.r;
+  if(t.kind==='cone')return d<t.r+pad&&(delta<t.arc+pad/Math.max(.5,d)||d<.432);
+  if(t.kind==='lane'){
+    const x=d*Math.sin(delta),y=d*Math.cos(delta);
+    return Math.abs(x)<t.width+pad&&y>-pad&&y<t.r+pad;
+  }
+  return d<t.r+pad;
+}
+function prophecy(e,kind,where,wait,options={}) {
+  e.cast={kind,x:where.x,z:where.z,r:e.reach,wait,left:wait,hit:e.hit,style:'red',a:e.facing,
+    recovery:1.18,...options};
+  e.speed=0;
+}
+function startBossAction(g,e,d) {
+  const phase=e.phase,h=g.hero;
+  const point={x:h.x,z:h.z};
+  const n=e.cycle++;
+  if(e.type==='stag'){
+    const action=['charge','bash','hoof','charge','hunt','bash'][n%6];
+    if(action==='charge'){
+      prophecy(e,'lane',e,.976-phase*.081,{width:.903,r:Math.min(12,d+2.58),charge:true,hit:e.hit*1.16,recovery:.612,style:'steel',trail:phase===2});
+    }else if(action==='bash'){
+      prophecy(e,'cone',e,.76,{arc:1.493,r:3.86,hit:e.hit*1.17,recovery:.937,after:phase>=1?'wave':null});
+    }else if(action==='hoof'){
+      prophecy(e,'circle',e,1.076,{r:4.212,hit:e.hit*1.17,style:'steel',after:'arrows',recovery:.86});
+    }else{
+      prophecy(e,'circle',point,1.154,{r:2.62,style:'red',recovery:.833,after:'pursuit'});
+    }
+  } else if(e.type==='matron'){
+    const action=['fan','bloom','tide','warp','fan','seed'][n%6];
+    if(action==='fan'){
+      prophecy(e,'cone',e,.92,{style:'water',shot:'fan',count:5+2*phase,r:9.1,arc:.91,velocity:6.01,recovery:.947});
+    }else if(action==='bloom'){
+      for(let j=-2;j<=2;j++)g.mark('circle',shift(point,e.facing+Math.PI*.5,j*2.642),{r:1.42,hit:e.hit*.83,wait:1.02+.14*Math.abs(j),style:'water',owner:e.id});
+      prophecy(e,'circle',e,1.132,{r:2.84,style:'water',after:phase>0?'arrows':null,recovery:.86});
+    }else if(action==='tide'){
+      prophecy(e,'ring',e,1.65,{r:11.73,inner:3.205,style:'water',hit:e.hit*1.23,recovery:1.07,after:'undertow'});
+      g.tell('Прилив • войдите во внутренний круг');
+    }else if(action==='warp'){
+      const q=safePoint(g.room,shift(point,e.facing,3.72),e.r);
+      prophecy(e,'circle',q,1.108,{r:2.44,warp:true,recovery:.45,style:'water'});
+    }else{
+      prophecy(e,'circle',point,1.173,{r:2.088,style:'water',after:'roots',recovery:1.137});
+    }
+  }else{
+    const action=['hammer','cross','vent','charge','wheel','hammer','rain'][n%7];
+    if(action==='hammer'){
+      prophecy(e,'circle',d<3.7?e:point,.978,{r:3.111,style:'ember',recovery:.79,hit:e.hit*1.15,after:phase>0?'ring':null});
+    }else if(action==='cross'){
+      e.facing=angle(e,h);
+      const spokes=phase===2?6:4;
+      for(let i=1;i<spokes;i++)g.mark('lane',e,{a:e.facing+TAU*i/spokes,width:.854,r:14,wait:1.244,hit:e.hit,style:'ember',owner:e.id});
+      prophecy(e,'lane',e,1.244,{width:.854,r:14,style:'ember',recovery:.79,after:'arrows'});
+    }else if(action==='charge'){
+      prophecy(e,'lane',e,.921,{width:1.128,r:Math.min(12,d+3.359),charge:true,recovery:.675,style:'ember',trail:true});
+    }else if(action==='wheel'){
+      prophecy(e,'cone',e,1.082,{arc:2.32,r:4.64,hit:e.hit*1.315,style:'steel',recovery:.78,after:'wave'});
+    }else if(action==='vent'){
+      prophecy(e,'ring',e,1.317,{inner:2.537,r:8.361,style:'ember',hit:e.hit,after:'undertow',recovery:.97});
+    }else {
+      for(let i=0;i<7+phase*2;i++){
+        const pt=safePoint(g.room,shift(point,i*2.4,1.79+.68*i));
+        g.mark('circle',pt,{r:1.687,wait:.91+.126*i,hit:e.hit*.89,style:'ember',owner:e.id});
+      }
+      prophecy(e,'circle',point,1.035,{r:1.991,style:'ember',recovery:1.156});
+    }
+  }
+}
+function startAction(g,e,d) {
+  if(e.boss)return startBossAction(g,e,d);
+  if(e.type==='brute'){
+    if(e.cycle++%3===1&&d>2.52)prophecy(e,'lane',e,.882,{r:Math.min(7.678,d+1.266),width:.729,charge:true,hit:e.hit*.97,recovery:1.315});
+    else prophecy(e,'cone',e,.806,{arc:1.216,r:2.817,recovery:1.18});
+  }else if(e.type==='husk'){
+    prophecy(e,'cone',e,.548,{arc:.931,r:1.847,recovery:1.32});
+  }else if(e.type==='bow'){
+    prophecy(e,'lane',e,.713,{r:10.5,width:.228,shot:'bolt',velocity:8.73,recovery:1.681});
+  }else if(e.type==='hound'){
+    prophecy(e,'lane',e,.649,{r:Math.min(5.13,d+1.093),width:.453,charge:true,recovery:1.18});
+  }else if(e.type==='witch'){
+    if(e.cycle++%2===0)prophecy(e,'circle',g.hero,1.218,{r:1.706,style:'water',recovery:1.766});
+    else prophecy(e,'cone',e,.826,{r:9,arc:.542,style:'water',shot:'fan',count:3,velocity:5.485,recovery:1.476});
+  }else if(e.type==='censer'){
+    const point={x:g.hero.x,z:g.hero.z};
+    for(let s of [-1,1])g.mark('circle',shift(point,e.facing+Math.PI*.5,2.461*s),{wait:1.366,hit:e.hit,r:1.192,style:'ember',owner:e.id});
+    prophecy(e,'circle',point,1.166,{r:1.324,style:'ember',recovery:1.792});
+  }else if(e.type==='keeper'){
+    if(e.cycle++%2===0)prophecy(e,'circle',e,.915,{r:2.819,style:'ember',recovery:1.263});
+    else prophecy(e,'cone',e,.824,{arc:1.46,r:3.107,style:'steel',recovery:1.679});
+  }else if(e.type==='spore'){
+    prophecy(e,'circle',e,.988,{r:2.64,style:'water',recovery:2.232,after:'spores'});
+  }else if(e.type==='anchor'){
+    prophecy(e,'circle',g.hero,1.346,{r:1.386,style:'volt',recovery:3.741});
+  }
+}
+export function strike(g,t,e) {
+  const col=magicColors[t.style]||magicColors.red;
+  if(t.shot){
+    const count=t.count||1;
+    for(let j=0;j<count;j++){
+      const angle=t.a+(count===1?0:(j/(count-1)-.5)*t.arc*2);
+      g.shoot(t,angle,t.velocity,t.hit,col,{enemy:true,shape:t.shot==='bolt'?'arrow':'orb',life:2.46,r:t.shot==='bolt'?.154:.207});
+    }
+    g.emit('shot');
+  }else if(t.charge&&e){
+    e.charge={a:t.a,speed:e.boss?16.3:12.8,hit:t.hit,left:t.r,trail:t.trail,marked:0,done:false};
+    g.emit('dash');
+  }else {
+    if(e&&t.warp){e.x=t.x;e.z=t.z;}
+    if(touches(g.hero,t))g.hurt(t.hit,t,e);
+    g.fx('blast',t,.342,{size:t.r,shape:t.kind,arc:t.arc,inner:t.inner,a:t.a,width:t.width,color:col});
+    if(t.kind==='circle'||t.kind==='ring'){
+      g.fx('sparks',t,.536,{size:t.r,color:col,count:16});
+      if(dist(g.hero,t)<t.r+4)g.shake=Math.max(g.shake,.115);
+      g.emit('smash');
+    }else g.emit('swing');
+  }
+  if(t.after==='arrows'||t.after==='spores'){
+    const n=t.after==='spores'?5:10+e.phase*2;
+    for(let i=0;i<n;i++)g.shoot(t,t.a+TAU*i/n,5.45,t.hit*.62,col,{enemy:true,life:2.7,r:.178,shape:'orb'});
+  }else if(t.after==='pursuit'){
+    g.mark('circle',g.hero,{wait:.926,r:2.275,hit:t.hit,owner:e.id});
+  }else if(t.after==='wave'){
+    g.mark('cone',e,{wait:.564,r:t.r+.76,a:t.a+Math.PI,arc:1.732,hit:t.hit*.731,style:t.style,owner:e.id});
+  }else if(t.after==='roots'){
+    for(let i=0;i<6;i++)g.mark('circle',shift(t,i*TAU/6,2.9),{r:1.319,wait:.758,hit:t.hit,style:'water',owner:e.id});
+  }else if(t.after==='undertow'){
+    g.mark('circle',t,{wait:1.244,r:t.inner+.337,hit:t.hit*.716,style:t.style,owner:e.id});
+  }else if(t.after==='ring')g.mark('ring',t,{r:t.r+3.064,inner:t.r,wait:.723,hit:t.hit*.758,style:t.style,owner:e.id});
+  if(e){
+    e.cool=t.recovery/(1+.132*e.phase+(e.elite?.146:0));
+    e.hitAnim=.283;
+    e.cast=null;
+  }
+}
+function advanceCharge(g,e,dt){
+  const c=e.charge;
+  const d=Math.min(c.left,c.speed*dt);
+  const q=shift(e,c.a,d);
+  c.left-=d;
+  if(!free(g.room,q,e.r))c.left=0;
+  else {e.x=q.x;e.z=q.z;}
+  if(!c.done&&dist(e,g.hero)<e.r+g.hero.r+.19){
+    c.done=true;
+    g.hurt(c.hit,e,e);
+  }
+  c.marked-=d;
+  if(c.marked<0){
+    c.marked+=1.163;
+    g.fx('sparks',e,.31,{color:0xff9d41,count:5,size:.66});
+    if(c.trail)g.mark('circle',e,{r:.973,wait:.728,hit:e.hit*.71,style:'ember',owner:e.id});
+  }
+  if(c.left<=0){e.charge=null;e.stun=e.boss?.485:.291;}
+}
+export function brain(g,e,dt){
+  const h=g.hero;
+  const d=dist(e,h);
+  e.speed=0;
+  if(e.born>0||e.stun>0||e.freeze>0&&!e.boss||e.dead)return;
+  if(e.dormant){
+    if(e.hp===e.maxHp&&d>7.763&&g.roomTime<14)return;
+    e.dormant=false;
+  }
+  const pace=e.chill>0?e.boss?.888:.73:1;
+  dt*=pace;
+  if(e.charge){advanceCharge(g,e,dt);return;}
+  if(e.boss){
+    if(e.phase<2&&e.hp<e.maxHp*(e.phase===0?.689:.346)){
+      e.phase++;e.frenzy=1.391;e.cast=null;e.cool=1.46;
+      wave(g,e.phase);
+      g.mark('ring',e,{r:6.109,inner:1.995,hit:e.hit*.846,wait:1.461,style:['steel','water','ember'][g.room.act],owner:e.id});
+      g.tell(e.phase===1?'Смотритель призывает свиту':'Последняя песнь • атаки ускорились');
+      g.emit('roar');g.shake=.262;
+      return;
+    }
+  }
+  if(e.elite){
+    e.eliteTimer-=dt;
+    if(e.eliteTimer<=0){
+      e.eliteTimer=e.elite==='burst'?3.866:5.19;
+      if(e.elite==='burst')g.mark('circle',h,{r:1.62,hit:e.hit,wait:1.316,owner:e.id,style:'volt'});
+      if(e.elite==='ward')e.ward=1.706;
+      if(e.elite==='leech'&&dist(e,h)<4.957){
+        g.mark('ring',e,{r:4.96,inner:1.7,hit:e.hit*.67,wait:1.12,owner:e.id,style:'water'});
+      }
+    }
+  }
+  if(e.cast){
+    e.cast.left-=dt;
+    if(e.cast.left<=0)strike(g,e.cast,e);
+    return;
+  }
+  e.cool-=dt;
+  const direct=angle(e,h);
+  const sight=clearSight(g.room,e,h,.132);
+  const reach=e.boss?Math.max(e.reach,9.8):e.type==='brute'&&e.cycle%3===1?6.131:e.reach;
+  if(e.cool<=0&&d<reach&&(sight||e.type==='anchor'||e.type==='censer')){
+    e.facing=direct;
+    startAction(g,e,d);
+    return;
+  }
+  if(e.stationary)return;
+  let direction=g.flow.towards(e,h);
+  let speed=e.move;
+  if(e.ranged&&sight&&d<e.reach-.7){
+    if(d<3.914)direction=direct+Math.PI;
+    else {direction+=Math.PI*.5*(e.id%2===0?1:-1);speed*=.37;}
+  }else if(sight&&d<Math.min(1.43,e.reach*.68))speed=0;
+  else if(sight&&!e.boss)direction+=.163*Math.sin(e.id*5+g.time*.743);
+  if(e.boss&&e.type!=='matron'&&d>2.99)speed*=1.19;
+  if(e.hitAnim>0)speed*=.28;
+  e.facing=direct;
+  e.speed=Math.min(1,speed*.44);
+  e.step+=dt*speed*3.24;
+  e.x+=Math.sin(direction)*speed*dt;e.z+=Math.cos(direction)*speed*dt;
+  constrain(g.room,e,e.r);
+}
+

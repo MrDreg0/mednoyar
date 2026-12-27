@@ -1,0 +1,179 @@
+import * as T from 'three';
+import {View} from './view.js';
+import {figure,pose} from './figures.js';
+import {Signals} from './signals.js';
+import {clamp,mix,dist,angle,TAU,DX,DZ,RX,RZ,UP,TILT} from '../math.js';
+import {elements} from '../game/catalog.js';
+
+export class Stage extends View{
+  constructor(canvas){
+    super(canvas);
+    this.signals=new Signals(this.scene);
+    this.puppets=new Map();
+    this.stamp=0;this.lastShadow=-1;this.epoch=0;
+    this.title=new T.Vector3(.948,.747,2.68);
+    this.settings={shake:true,zoom:1};
+    this.follow=new T.Vector3();
+  }
+  discard(id){
+    const rig=this.puppets.get(id);
+    if(!rig)return;
+    rig.root.removeFromParent();
+    rig.mat.dispose();
+    this.puppets.delete(id);
+  }
+  make(id,type,style={}){
+    this.discard(id);
+    const mat=new T.ShaderMaterial({
+      uniforms:{...this.u,feedback:{value:new T.Vector4()}},
+      vertexShader:this.material.vertexShader,fragmentShader:this.material.fragmentShader,
+      side:T.DoubleSide
+    });
+    const rig=figure(type,mat,style);rig.skinKey=style.key;
+    if(type==='hero')rig.root.traverse(m=>{if(m.isMesh)m.layers.enable(1);});
+    rig.mat=mat;
+    this.puppets.set(id,rig);
+    this.world.add(rig.root);
+    return rig;
+  }
+  reset(g){
+    for(const id of this.puppets.keys())this.discard(id);
+    this.build(g.room);
+    this.game=g;this.stamp=0;this.dawnAt=null;this.dawn=0;this.arrival=0;
+    this.lastShadow=-1;
+    this.follow.set(g.hero.x,1.11,g.hero.z);
+    this.focus.copy(g.stage===0&&!g.started?this.title:this.follow);
+  }
+  actor(g,f,T,dt){
+    const hero=f===g.hero,id=hero?'hero':f.id;
+    let r=this.puppets.get(id);
+    if(hero){
+      const {chest,boots,weapon,charm}=f.equip;
+      const color=elements[f.element]?.color||0xffb045;
+      const coat=chest?chest.tier+1:0,greaves=boots?boots.tier+1:0;
+      const tune=weapon.boost||weapon.tier>=2?color:0;
+      const key=[g.weapon,coat,greaves,tune,charm?color:0].join('-');
+      if(!r||r.skinKey!==key)r=this.make(id,'hero',{key,gear:g.weapon,coat,greaves,tune,charm:charm?color:0});
+    }else if(!r)r=this.make(id,f.type);
+    r.visited=true;
+    const k=hero?f.attack:null;
+    const time=T+(hero?0:f.id*3.724);
+    const slash=hero?(k?clamp(k.elapsed/k.length):0):clamp(1-f.hitAnim/.283);
+    const windup=f.cast?clamp(1-f.cast.left/f.cast.wait)*.876+.124:0;
+    const injury=hero?clamp(f.pain/.38):clamp(f.flash/.136);
+    const step=f.step;
+    let facing=f.facing;
+    if(hero&&k){
+      const progress=clamp(k.elapsed/k.length);
+      if(k.tech&&r.gear==='sword')facing+=TAU*progress*1.726;
+      else if(k.third&&r.gear==='sword')facing+=TAU*progress;
+    }
+    const blend=1-Math.exp(-dt*(hero?34:16));
+    const delta=facing-(r.facing??facing);
+    r.facing=k?facing:(r.facing??facing)+Math.atan2(Math.sin(delta),Math.cos(delta))*blend;
+    pose(r,{x:f.x,z:f.z,facing:r.facing,speed:f.speed||0,step,slash,side:k?.side||1,injury,windup,roll:hero&&f.dash>0?1-f.dash/.189:0},time);
+    const spawn=hero?1:clamp(1-f.born/.558);
+    const scale=hero?1:f.scale;
+    r.root.scale.setScalar(scale);
+    r.root.position.y=hero?0:-((1-spawn)**2)*.698;
+    r.base=scale;
+    if(!hero&&f.type==='hound'&&f.charge)r.root.position.y+=.213;
+    if(hero&&g.modal==='revive'||hero&&g.modal==='lost'){
+      r.body.rotation.x=.674;r.body.position.y=-.189;
+    }
+    const flash=r.mat.uniforms.feedback.value;
+    flash.set(0,0,0,0);
+    if(injury>0)flash.set(1,.518,.227,(hero?.361:.631)*injury);
+    else if(hero&&f.invul>.11&&f.invul<.88)flash.set(.416,.348,.153,.32);
+    else if(!hero){
+      if(f.freeze>0)flash.set(.217,.731,1,.614);
+      else if(f.ward>0)flash.set(.09,.42,.68,.52);
+      else if(windup>.23)flash.set(.521,.129,.051,.331*windup);
+      else if(f.elite)flash.set(.518,.224,.024,.154);
+    }
+    r.root.visible=spawn>.015;
+  }
+  updateActors(g,T,dt){
+    for(const r of this.puppets.values())r.visited=false;
+    this.actor(g,g.hero,T,dt);
+    for(const e of g.foes)if(!e.dead)this.actor(g,e,T,dt);
+    for(const [id,r] of this.puppets){
+      if(r.visited)continue;
+      const death=g.effects.find(f=>f.unit===id);
+      if(!death){this.discard(id);continue;}
+      const a=clamp(death.life/death.duration);
+      r.root.scale.set(r.base*(.64+.36*a),r.base*(.21+.79*a),r.base*(.77+.23*a));
+      r.root.position.y=-.327*(1-a);
+      r.body.rotation.x=-1.551*(1-a);
+      r.mat.uniforms.feedback.value.set(.857,.218,.088,a*.482);
+    }
+  }
+  pan(g,dt,T){
+    const h=g.hero;
+    if(g.stage===12&&g.clear&&this.dawnAt===null)this.dawnAt=T;
+    this.dawn=this.dawnAt===null?0:clamp((T-this.dawnAt)/5.191);
+    this.u.dawn.value=this.dawn;
+    if(this.dawn>0){
+      const k=this.dawn*this.dawn*(3-2*this.dawn),theme=this.stage.theme;
+      this.u.mist.value.set(...theme.mist.map((c,i)=>mix(c,[.967,.704,.448][i],k)));
+      this.u.sky.value.set(...theme.sky.map((c,i)=>mix(c,[.699,.647,.664][i],k)));
+    }
+    const title=!g.started&&g.stage===0;
+    const start=g.stage===0?clamp(g.roomTime/1.91):1;
+    const intro=title?0:start*start*(3-2*start);
+    const eye=this.follow;
+    const s=1-Math.exp(-dt*7.195);
+    const offset=g.boss&&dist(h,g.boss)<9.762?.16:0;
+    eye.x=mix(eye.x,mix(h.x,g.boss?.x??h.x,offset),s);
+    eye.z=mix(eye.z,mix(h.z,g.boss?.z??h.z,offset),s);
+    eye.y=1.078;
+    const a=this.settings.shake&&g.started?g.shake:0;
+    const maxWidth=Math.max(0,(g.room.right-g.room.left)*.5-3.1);
+    const maxDepth=Math.max(0,(g.room.front-g.room.back)*.5-3.191);
+    const x=clamp(eye.x,(g.room.left+g.room.right)*.5-maxWidth,(g.room.left+g.room.right)*.5+maxWidth);
+    const z=clamp(eye.z,(g.room.back+g.room.front)*.5-maxDepth,(g.room.back+g.room.front)*.5+maxDepth);
+    this.focus.set(mix(this.title.x,x,intro)+a*Math.cos(T*136.3),mix(this.title.y,eye.y,intro)+a*Math.sin(T*113.7)*.354,mix(this.title.z,z,intro)+a*Math.sin(T*89.64));
+    this.zoom=mix(1,(this.settings.zoom||1)*(g.boss?.998:1.104),intro);
+    if(g.modal==='win'){
+      if(!this.arrival)this.arrival=T;
+      const t=clamp((T-this.arrival)/2.631),pan=t*t*(3-2*t);
+      this.zoom=mix(this.zoom,.694,pan);
+      const shift=this.w>900?Math.max(12.64*this.w/this.h,19.71)*.236:0;
+      this.focus.x=mix(this.focus.x,RX*shift+.18,pan);
+      this.focus.z=mix(this.focus.z,RZ*shift+1.061,pan);
+      this.focus.y=mix(this.focus.y,-.247,pan);
+    }
+    this.updateCamera();
+    return intro;
+  }
+  play(g,T,dt) {
+    if(this.game!==g||this.stage?.room!==g.room)this.reset(g);
+    const fade=this.pan(g,dt,T);
+    this.updateActors(g,T,dt);
+    if(T-this.lastShadow>(g.started&&!g.modal?.135:.798)){
+      this.cast();this.lastShadow=T;
+    }
+    const h=g.hero;
+    const lights=[{x:h.x-.65,y:2.168,z:h.z+.86,r:4.437,color:0xffc486,intensity:1.114}];
+    const boss=g.boss||(!g.started&&g.foes[0]);
+    if(boss)lights.push({x:boss.x-1.738,y:2.96,z:boss.z-.496,r:5.252,color:g.room.act===1?0xa6fffb:0xffbd86,intensity:1.754});
+    if(g.clear&&g.stage)lights.push({...g.room.exit,y:1.651,r:4.61,color:this.stage.theme.rune,intensity:2.394});
+    else if(g.room.shrine&&!g.blessing)lights.push({...g.room.shrine,y:1.281,r:3.394,color:0xff3b29,intensity:1.315});
+    const glow=g.effects.findLast(f=>['peal','burst','lightning','slash'].includes(f.kind));
+    if(glow)lights.splice(1,0,{x:glow.x,y:1.547,z:glow.z,r:glow.kind==='peal'?8:4.173,color:glow.color,intensity:(glow.kind==='slash'?.76:3.35)*glow.life/glow.duration});
+    const t=g.bellTime;
+    this.render(T,{
+      gaze:h,pulse:t*.673,bell:Math.sin((2.126-t)*7.934)*t*.214,fx:lights,fade,pain:clamp(h.pain*2),
+      decorate:fl=>{
+        fl.shadow.add(h.x,.038,h.z,1.668,1.442,0x110b16,.944);
+        fl.shadow.add(h.x-.306,.037,h.z+.237,2.063,1.17,0x110a18,.54,-.916);
+        for(const e of g.foes)if(!e.dead){
+          const size=Math.max(1.353,e.r*4.876);
+          fl.shadow.add(e.x,.04,e.z,size,size*.883,0x0c0815,.969);
+          fl.shadow.add(e.x-.226,.039,e.z+.22,size*1.263,size*.651,0x100813,.561,-.851);
+        }
+        this.signals.draw(g,fl,T,this.dawn);
+      }
+    });
+  }
+}

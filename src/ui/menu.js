@@ -1,0 +1,257 @@
+import {icon,sigil} from './icons.js';
+import {el,tool,keycap,countTime} from './hud.js';
+import {vows,slots,statText,derive,itemStats,rarity,weapons,uniques,smithCost,salvageValue,elements,perks,districts,equipIcon,stats} from '../game/catalog.js';
+import {needed,blessings,maxPotions,capacity} from '../game/run.js';
+import {enemies} from '../game/encounters.js';
+import {goals,curses,rewards,makeRoom} from '../game/rooms.js';
+import {floorPlan} from './chart.js';
+export const btn=(action,label,mark='',style='',disabled=false)=>`<button class="button ${style}" data-act="${action}" ${disabled?'disabled':''}>${mark?icon(mark,20):''}<span>${label}</span></button>`;
+const gold=n=>`<span class="gold">${icon('coin',16)}${n}</span>`;
+const back=()=>btn('back','Назад','','quiet');
+const close=()=>tool('back','close','Закрыть','Esc');
+const numbered=(i)=>`<kbd>${i+1}</kbd>`;
+const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const actionRow=(...actions)=>`<footer>${actions.join('')}</footer>`;
+const title=(small,big,desc='')=>`<div class="kicker">${small}</div><h1>${big}</h1>${desc?'<p class="lead">'+desc+'</p>':''}`;
+const art=(name,c='#eac68b')=>`<div class="emblem" style="--accent:${c}">${icon(name,45)}</div>`;
+const framed=(content,kind='',canClose=true)=>`<section class="panel ${kind}">${canClose?close():''}${content}</section>`;
+const trait=(p,h)=>`<div class="trait" title="${p.text}">${icon(p.icon,18)} <span>${p.name}</span><b>${roman[(h.perks[p.key]||1)-1]}</b></div>`;
+const cue=(key,description)=>`<div class="hint"><strong>${key.split('|').map(keycap).join(' ')}</strong><span>${description}</span></div>`;
+
+export function landing(a){
+  const save=a.resume,profile=a.profile,selected=vows[a.vow],danger=a.danger;
+  return `<header class="wordmark">
+    <div class="fillet"><i></i>${sigil}<i></i></div>
+    <h1>Меднояр</h1><p>Последний звонарь</p>
+  </header>
+  <aside class="landing-tools">${tool('audio',a.settings.audio?'sound':'mute','Звук','M')}${tool('settings','gear','Настройки')}${tool('fullscreen','expand','На весь экран')}</aside>
+  <div class="landing-bottom">
+    <div class="landing-left">
+    ${save?btn('restart','Новый поход','restart','simple'):btn('character',selected.name+(danger?' · Излом '+danger:''),selected.icon,'simple')}
+    ${btn('chronicle','Летопись','manual','simple')}
+    </div>
+    <div class="start-area">
+      <button id="play" data-act="play"><i></i><span>${save?'Продолжить':'Вступить в бой'}</span><i></i></button>
+      <small>${save?save.room.title+' · Ур. '+save.hero.level:'Enter'}</small>
+    </div>
+    <div class="landing-right">${btn('help','Управление','manual','simple')}</div>
+  </div>`;
+}
+
+function comparison(h,item,base) {
+  if(!item||!base)return '';
+  const old=derive(h),candidate=derive(h,{...h.equip,[item.slot]:item});
+  return Object.keys(stats).map(k=>{
+    const n=candidate[k]-old[k];
+    if(!n)return '';
+    return '<span class="'+(n>0?'up':'down')+'">'+statText(k,n)+'</span>';
+  }).join('');
+}
+function itemCard(g,item,caption='',compare=false){
+  if(!item)return `<article class="item empty-item">${caption?'<small>'+caption+'</small>':''}${art('seal','#856d56')}<h3>Пустой слот</h3></article>`;
+  const h=g.hero,rank=rarity[item.tier],u=uniques[item.unique];
+  return `<article class="item" style="--accent:${rank.color}">
+    ${caption?'<small>'+caption+'</small>':''}
+    ${art(equipIcon(item),rank.color)}
+    <h3>${item.name}${item.boost?' +'+item.boost:''}</h3>
+    <div class="item-sub">${rank.label} · ${item.gear?weapons[item.gear].name:slots[item.slot].name} · Ур. ${item.level}</div>
+    <div class="stats">${itemStats(item).map(([k,v])=>'<div>'+statText(k,v)+'</div>').join('')}</div>
+    ${u?'<div class="unique">'+icon(u.icon,18)+u.text+'</div>':''}
+    ${item.gear?'<p class="note">'+weapons[item.gear].note+'</p>':''}
+    ${compare?'<div class="delta">'+comparison(h,item,h.equip[item.slot])+'</div>':''}
+  </article>`;
+}
+function loot(g) {
+  const h=g.hero,item=g.item;
+  if(!item)return framed(title('Меднояр','Вещь уже подобрана')+back());
+  const old=h.equip[item.slot],full=h.bag.length>=capacity;
+  return framed(title('Находка','Выбор снаряжения')+`
+    <div class="compare">${itemCard(g,old,'Надето')}${itemCard(g,item,'Найдено',true)}</div>
+    <div class="muted">${full?'В сумке нет места':old?'Снятая вещь отправится в сумку':'Свободное место для новой вещи'} · ${h.bag.length} / ${capacity}</div>
+    ${actionRow(btn('take:equip','Надеть '+keycap('1'),'check','primary',!!old&&full),btn('take:bag','В сумку '+keycap('2'),'bag','',full),btn('take:smelt','Переплавить '+gold(salvageValue(item))+' '+keycap('3'),'forge'))}`, 'loot');
+}
+function displayStats(g) {
+  const h=g.hero,s=g.stats;
+  const pairs=[
+    ['Здоровье',Math.ceil(h.hp)+' / '+s.maxHp],['Сила удара',s.damage],['Атак в секунду',(1/s.interval).toFixed(2)],
+    ['Броня',s.armor+' · −'+Math.round(s.block*100)+'%'],['Крит',s.crit+'% × '+(s.critPower/100).toFixed(2)],
+    ['Урон стихий','+'+s.magic+'%'],['Перезарядка','+'+s.cool+'%'],['Скорость бега','+'+s.speed+'%'],['Прирост звона','+'+s.gain+'%'],
+    ['До уровня',needed(h.level)-h.xp+' опыта']
+  ];
+  return pairs.map(([k,v])=>'<div class="stat-row"><span>'+k+'</span><b>'+v+'</b></div>').join('');
+}
+function shop(g,full=false){
+  const s=g.shop,h=g.hero;
+  if(!s||!g.clear)return '';
+  return `<div class="store">${btn('buy:potion','Глоток '+gold(10),'potion','minor',h.potions>=maxPotions||h.gold<10)}
+  ${btn('buy:rest','Отдых '+gold(12),'heart','minor',s.rest||h.hp>=g.stats.maxHp||h.gold<12)}
+  ${full&&s.offer?btn('offer',s.offer.name+' '+gold(32),equipIcon(s.offer),'minor'):''}
+  ${full?btn('buy:refresh','Новый товар '+gold(g.refreshCost),'restart','minor',h.gold<g.refreshCost):''}</div>`;
+}
+function bag(a){
+  const g=a.run,h=g.hero;
+  const equip=Object.values(h.equip).filter(Boolean),offer=g.shop?.offer;
+  const viewOffer=a.focusItem==='offer'&&offer;
+  const selected=viewOffer?offer:[...equip,...h.bag].find(it=>String(it.id)===String(a.focusItem))||h.equip.weapon;
+  a.focusItem=viewOffer?'offer':selected.id;
+  const equipped=equip.includes(selected),tier=rarity[selected.tier];
+  const slotButton=(item,slot)=>`<button data-act="select:${item?.id}" class="item-slot ${item===selected?'selected':''}" ${item?'':'disabled'} style="--accent:${item?rarity[item.tier].color:'#8d785a'}" title="${item?.name||slot.name}" aria-label="${item?.name||slot.name}">
+   ${icon(item?equipIcon(item):slot?.icon||'seal',26)}
+   ${item?.boost?'<small>+'+item.boost+'</small>':''}${slot?'<span>'+slot.name+'</span>':''}</button>`;
+  return framed(`<div class="panel-head"><h1>Снаряжение</h1><span>${vows[h.vow].name} · Ур. ${h.level} &nbsp; ${gold(h.gold)}</span></div>
+    <div class="inventory">
+      <div class="things"><h4>Надето</h4><div class="wear">${Object.entries(slots).map(([k,slot])=>slotButton(h.equip[k],slot)).join('')}</div>
+      <h4>Сумка <span>${h.bag.length} / ${capacity}</span></h4><div class="pack">${Array.from({length:capacity},(_,j)=>h.bag[j]?slotButton(h.bag[j]):'<i></i>').join('')}</div>
+      <h4>Кузня</h4>${g.forge?shop(g,true):'<p class="note">После боя здесь можно закалить вещь, купить глоток или отдохнуть.</p>'}</div>
+      <div class="inspect">${itemCard(g,selected,viewOffer?'У кузнеца':equipped?'Надето':'В сумке',!equipped)}
+        <div class="item-actions">
+          ${viewOffer?btn('buy:gear','Купить за '+gold(32),'coin','primary',h.bag.length>=capacity||h.gold<32):!equipped?btn('item:equip','Надеть','check','primary')+btn('item:smelt','Переплавить '+gold(salvageValue(selected)),'forge'):''}
+          ${!viewOffer&&g.forge?btn('item:upgrade',selected.boost>=3?'Максимальная закалка':'Закалить '+gold(smithCost(selected)),'forge','',selected.boost>=3||h.gold<smithCost(selected)):''}
+        </div>
+      </div>
+      <div class="hero-stats"><h4>Показатели</h4>${displayStats(g)}
+      ${h.memory&&uniques[h.memory]?'<h4>Память</h4><div class="trait" title="'+uniques[h.memory].text+'">'+icon(uniques[h.memory].icon,18)+' <span>'+uniques[h.memory].name+'</span></div>':''}
+      <h4>${h.element?elements[h.element].name:'Таланты'}</h4><div class="traits">${Object.keys(h.perks).map(k=>trait(perks[k],h)).join('')||'<p class="note">Первый талант откроется на втором уровне.</p>'}</div></div>
+    </div>
+    ${actionRow(btn('back','Вернуться '+keycap('I'),'arrow','quiet'))}`,'equipment');
+}
+function routeMap(g) {
+  const h=g.hero,boss=g.room.goal==='boss',act=g.routes[0].act;
+  const map=g.routes.map((r,i)=>{
+    const curse=curses[r.curse],risk=r.curse!=='none';
+    return `<button data-act="route:${i}" class="choice path ${risk?'risk':''}">
+      ${numbered(i)}${floorPlan(makeRoom(r),i)}
+      <span class="route-glyph">${icon(r.goal==='boss'?'crown':r.goal==='chime'?'bell':r.goal==='seal'?'seal':r.goal==='hunt'?'cross':'sword',22)}</span>
+      <small>${goals[r.goal].label} · ${r.stage+1}/13</small>
+      <h3>${r.title}</h3><p>${goals[r.goal].text}</p>
+      ${risk?'<div class="oath">'+curse.label+' · '+curse.text+'</div>':''}
+      <div class="prizes">${r.rewards.map(k=>'<span>'+icon(rewards[k].icon,17)+rewards[k].text+'</span>').join('')}</div></button>`;
+  }).join('');
+  const district=districts[act];
+  const subtitle=boss?districts[g.room.act].ending+' '+district.opening:g.stage===0?district.opening:
+    g.routes.length===1?'За этими воротами вас ждёт '+enemies[district.boss].name+'.':'Оба пути ведут к смотрителю. Светлая метка показывает, где вы появитесь.';
+  return framed(title(district.name+' · Глава '+roman[act],boss?'Возвращён '+(g.room.act?'второй':'первый')+' голос':g.routes.length===1?'Врата смотрителя':'Куда дальше?',subtitle)+`
+    <div class="progress-map">${Array.from({length:13},(_,i)=>'<i class="'+(i<=g.stage?'done ':'')+(i&&i%4===0?'watcher ':'')+'" title="'+(i+1)+'"></i>').join('')}</div>
+    <div class="choices routes">${map}</div>
+    <div class="map-tools">${gold(h.gold)} ${btn('bag','Снаряжение '+keycap('I'),'bag','minor')}${shop(g)}</div>
+    <div class="muted">${g.drops.length?'На земле осталось вещей — '+g.drops.length+'. В пути они дадут '+gold(g.salvageLeft)+'. ':''}Esc — вернуться на площадку</div>`, 'route-panel');
+}
+function powers(g){
+  const h=g.hero,elem=g.modal==='element';
+  const head=elem?title('Голос бронзы','Выберите стихию','Её сила изменит удары и откроет новый навык на Q до конца похода.'):title('Уровень '+h.level,'Вплетите талант','Выберите один дар. Одинаковые таланты усиливают друг друга.');
+  const choices=(elem?Object.keys(elements):g.choices).map((key,i)=>{
+    const p=elem?elements[key]:perks[key];
+    const rank=h.perks[key]||0;
+    const accent=p.hex||elements[p.element]?.hex||'#eac58b';
+    return `<button class="choice" style="--accent:${accent}" data-act="${elem?'element':'talent'}:${key}">
+      ${numbered(i)}${art(p.icon,accent)}
+      <h3>${p.name}</h3>
+      ${elem?'<p>'+p.passive+'</p><div class="prizes"><b>Q · '+p.skill+'</b><p>'+p.action+'</p></div>':'<small>Ранг '+(rank+1)+' из '+p.limit+'</small><p>'+p.text+'</p>'}
+      </button>`;
+  }).join('');
+  return framed(head+'<div class="choices">'+choices+'</div>'+(!elem?actionRow(btn('reroll','Сменить дары · '+g.reroll,'restart','quiet',!g.reroll)):''),
+    'attune',elem);
+}
+
+function guide(a) {
+  const g=a.run,w=weapons[g.weapon],el=elements[g.hero.element];
+  return framed(title('Памятка звонаря','Управление')+`
+   <div class="guide-body">
+     <div>
+       ${cue('WASD|↑↓←→','Движение по экрану')}
+       ${cue('ЛКМ|J','Удерживать для серии атак')}
+       ${cue('ПКМ|K','Особый приём оружия')}
+       ${cue('Пробел','Рывок с неуязвимостью, 2 заряда')}
+       ${cue('Q','Навык выбранной стихии')}
+       ${cue('E','Большой звон при полном заряде')}
+       ${cue('R','Глоток живой крови')}
+       ${cue('F','Взять предмет или действовать рядом')}
+       ${cue('I|Tab','Снаряжение или план площадки')}
+       ${cue('G','После боя сразу открыть карту пути')}
+       ${cue('Esc|M|H','Пауза, звук, фоторежим')}
+     </div>
+     <div class="guide-page">
+       <h3>Три голоса</h3><p>Пройдите три района и победите их смотрителей. Выбирайте путь у ворот. Розовые алтари дают силу на одну площадку за часть здоровья.</p>
+       <h4>Бой</h4><p>Мышь задаёт направление. Для автоматического прицеливания удерживайте J. Красная разметка предупреждает об ударе. Выйдите из неё или пройдите сквозь удар рывком.</p>
+       <p><b>${w.name} • ${w.skill}.</b> ${w.note}</p>
+       ${el?'<p><b>'+el.skill+'.</b> '+el.action+' '+el.passive+'</p>':''}
+       <h4>Звон и добыча</h4><p>Бейте врагов, чтобы наполнить золотую шкалу. Большой звон прерывает атаки и отражает снаряды. Настоящий колокол можно ударить оружием или клавишей F.</p>
+       <p>После боя щёлкните по добыче, чтобы подойти и осмотреть её. В снаряжении откроется кузня. При переходе оставленные на земле вещи превратятся в медь.</p>
+       <p>Колесо мыши меняет масштаб. Состояние похода сохраняется в этом браузере, если доступно локальное хранилище.</p>
+     </div>
+   </div>`+actionRow(back()),'guide-panel');
+}
+function settings(a){
+  const s=a.settings;
+  const toggle=(k,label)=>`<button class="setting" data-act="toggle:${k}"><span>${label}</span><strong>${s[k]?'Вкл.':'Выкл.'}</strong></button>`;
+  const slider=(k,label)=>`<label class="setting"><span>${label}</span><input data-setting="${k}" type="range" min="0" max="100" value="${Math.round(s[k]*100)}"><output>${Math.round(s[k]*100)}%</output></label>`;
+  return framed(title('Меднояр','Настройки')+`<div class="settings">
+  ${toggle('audio','Весь звук [M]')}${slider('music','Музыка')}${slider('fx','Эффекты')}
+  ${toggle('quality','Детальный рендер')}${toggle('shake','Тряска камеры')}${toggle('numbers','Числа урона')}
+  <div class="setting"><span>Масштаб</span><button data-act="zoom:out">−</button><output>${Math.round(s.zoom*100)}%</output><button data-act="zoom:in">+</button></div>
+  ${a.run.started?'':toggle('assist','Щадящий режим для нового похода')}
+  </div>`+actionRow(btn('fullscreen','Во весь экран','expand','quiet'),back()),'settings-panel');
+}
+function character(a){
+  const p=a.profile;
+  const cards=Object.entries(vows).map(([key,v])=>{
+    const locked=p.voices<v.unlock;
+    return `<button class="choice ${a.vow===key?'picked':''}" data-act="vow:${key}" ${locked?'disabled':''}>${art(v.icon)}<h3>${v.name}</h3><p>${v.text}</p>
+    ${locked?'<small>Голосов нужно · '+v.unlock+'</small>':a.vow===key?'<small>Выбран</small>':''}</button>`;
+  });
+  return framed(title('Новый поход','Выбор героя','Возвращайте голоса колоколов, чтобы открыть новые начальные клятвы.')+
+    '<div class="choices characters">'+cards.join('')+'</div>'+
+    (p.wins>0?'<div class="danger">'+btn('danger:less','−')+'Излом '+a.danger+btn('danger:more','+')+'</div><p class="muted">За ступень противники получают +23% здоровья и +14% урона.</p>':'')+
+    '<div class="run-options"><label>Зерно мира <input id="worldNumber" value="'+a.worldNumber+'" type="text" inputmode="numeric" placeholder="Случайное" maxlength="10" autocomplete="off"></label>'+
+    (p.wins>0?btn('chronicle',p.memory?'Память · '+uniques[p.memory]?.name:'Выбрать память','manual','minor'):'')+'</div>'+
+    actionRow(btn('play','Вступить в бой','play','primary')),'select-panel');
+}
+function chronicle(a){
+  const p=a.profile;
+  const total=Object.keys(uniques).length;
+  return framed(title('Летопись','Память города')+`
+    <div class="summary"><div><strong>${p.wins}</strong>Побед</div><div><strong>${p.voices} / 3</strong>Голосов</div><div><strong>${p.maxKills}</strong>Рекорд убийств</div><div><strong>${p.best?countTime(p.best):'—'}</strong>Лучшее время</div></div>
+    <h4>Именные вещи · ${p.found.length} из ${total}</h4>
+    <div class="legend">${Object.values(uniques).map(u=>{
+      const seen=p.found.includes(u.id);
+      const active=p.memory===u.id;
+      return '<button data-act="memory:'+u.id+'" '+(!seen||!p.wins?'disabled':'')+' aria-pressed="'+active+'" class="'+(seen?active?'chosen':'':'unknown')+'">'+icon(seen?active?'check':u.icon:'seal',22)+'<span><b>'+(seen?u.name:'Неизвестно')+'</b><small>'+(seen?u.text:slots[u.slot].name)+'</small></span></button>';
+    }).join('')}</div>
+    <p class="muted">${p.wins?'Выберите один открытый дар для новых походов. Повторное нажатие снимает выбор. Такая же вещь не удваивает дар.':'Собирайте именные вещи. После первой победы один из их даров можно взять в новый поход.'}</p>
+    `+actionRow(back()),'book');
+}
+function end(g,winner) {
+  const h=g.hero;
+  return framed((winner?'<div class="dawn-mark">'+sigil+'</div>':'')+title(winner?'Три голоса • Эпилог':'Летопись прервана',winner?'Над Меднояром рассвет':'Звон угас',winner?districts[2].ending:'Последняя площадка — '+g.room.title+'. Город запомнит возвращённые голоса.')+`
+    <div class="summary"><div><strong>${countTime(g.time)}</strong>В бою</div><div><strong>${h.kills}</strong>Побеждено</div><div><strong>${h.level}</strong>Уровень</div><div><strong>${h.bosses} / 3</strong>Голосов</div></div>
+    <div class="finish-loadout">${Object.values(h.equip).filter(Boolean).map(it=>'<span style="color:'+rarity[it.tier].color+'">'+icon(equipIcon(it),20)+it.name+(it.boost?' +'+it.boost:'')+'</span>').join('')}</div>
+    <p class="muted">${vows[h.vow].name} · ${elements[h.element]?.name||'Без стихии'} · ${g.assist?'Щадящий режим':g.danger?'Излом '+g.danger:'Обычный поход'} · Зерно ${g.seed>>>0}</p>
+     ${winner?'<p class="lead">'+(g.freshDanger?'Открыта следующая ступень Излома. ':'')+'В Летописи можно выбрать дар именной вещи для нового похода.</p><p class="muted">H · посмотреть на пробуждение города</p>':''}
+    ${actionRow(btn('home','К звоннице','restart','primary'),btn('repeat','Тот же мир','route'))}`,'end-panel',false);
+}
+export function modalFor(a) {
+  const g=a.run,h=g.hero,mode=a.overlay||g.modal;
+  switch(mode){
+    case 'settings':return settings(a);
+    case 'help':return guide(a);
+    case 'character':return character(a);
+    case 'chronicle':return chronicle(a);
+    case 'loot':return loot(g);
+    case 'bag':return bag(a);
+    case 'map':return routeMap(g);
+    case 'element':case 'talent':return powers(g);
+    case 'win':case 'lost':return end(g,mode==='win');
+    case 'shrine':{
+      const blessing=blessings[g.room.shrine.blessing];
+      return framed(art('shrine','#ff8b76')+title('Кровная клятва',blessing.name,blessing.text+' до конца площадки. Алтарь заберёт '+g.shrineCost+' здоровья.')+actionRow(btn('bless','Принять','check','primary',h.hp<=g.shrineCost),back()),'narrow');
+    }
+    case 'revive':
+      return framed(art('bell')+title('Осталась одна нить','Вернуться в бой?','Восстановится 68% здоровья, а шкала звона наполнится. Это последнее возвращение за поход.')+actionRow(btn('revive','Вернуться','heart','primary'),btn('yield','Завершить поход','','quiet')),'narrow',false);
+    case 'restart':
+      return framed(title('Новый поход','Начать сначала?','Текущий поход завершится. Ваши открытия и летопись останутся.')+actionRow(btn('abandon','Завершить поход','restart'),back()),'narrow');
+    case 'pause':
+      return framed(title('Поход остановлен','Пауза')+
+        `<div class="menu-list">${btn('back','Продолжить '+keycap('Esc'),'play','primary')}${btn('bag','Снаряжение','bag')}${btn('help','Управление','manual')}${btn('settings','Настройки','gear')}${btn('savequit','Сохранить и выйти','bell','',!a.storage)}${btn('restart','Новый поход','restart','quiet')}</div><p class="muted">${a.storage?'Сохраняется в этом браузере':'Хранилище браузера недоступно'}</p>`,'narrow');
+    default:return '';
+  }
+}

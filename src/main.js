@@ -1,0 +1,318 @@
+import {Stage} from './art/stage.js';
+import {Run} from './game/run.js';
+import {elements,vows,uniques} from './game/catalog.js';
+import {Input} from './ui/input.js';
+import {Hud,el} from './ui/hud.js';
+import {landing,modalFor} from './ui/menu.js';
+import {Sound} from './audio.js';
+import {clamp} from './math.js';
+
+const prefs='mednoyar.preferences.1',saveKey='mednoyar.journey.1',book='mednoyar.chronicle.1';
+const read=(key,defaults)=>{try{return {...defaults,...JSON.parse(localStorage.getItem(key)||'{}')};}catch{return defaults;}};
+const seed=()=>Math.floor(Math.random()*0xffffffff);
+class App {
+  constructor(){
+    this.settings=read(prefs,{audio:true,music:.47,fx:.53,quality:true,shake:true,numbers:true,assist:false,zoom:1});
+    this.profile=read(book,{voices:0,found:[],maxKills:0,wins:0,best:0,maxDanger:0});
+    this.vow='pilgrim';this.danger=0;this.worldNumber='';
+    this.storage=true;this.resume=null;
+    try{
+      const raw=localStorage.getItem(saveKey);
+      if(raw){const r=Run.restore(raw);if(!r.over)this.resume=r;}
+    }catch{this.storage=false;}
+    this.stage=new Stage(el('field'));
+    this.stage.settings=this.settings;
+    this.stage.quality=Number(this.settings.quality);this.stage.resize();
+    this.sound=new Sound(this.settings);
+    this.ui=new Hud(this);
+    this.input=new Input(el('field'),this);
+    this.photo=false;this.overlay='';this.stack=[];
+    this.tick=0;this.acc=0;this.prev=performance.now();
+    this.holdTime=0;this.savedAt=0;
+    this.home();
+    window.addEventListener('resize',()=>{this.stage.resize();this.ui.resize();});
+    window.addEventListener('blur',()=>this.unfocus());
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)this.unfocus();
+      this.sound.suspend(document.hidden);
+    });
+    window.addEventListener('pagehide',()=>this.save());
+    el('field').addEventListener('webglcontextlost',e=>{
+      e.preventDefault();this.unfocus();
+      this.toast('Графический контекст потерян. Ждём восстановления…',12000);
+    });
+    el('field').addEventListener('webglcontextrestored',()=>{this.stage.reset(this.run);this.toast('Графика восстановлена');});
+    el('ui').addEventListener('click',e=>{
+      const b=e.target.closest('[data-act]');
+      if(!b||b.disabled)return;
+      if(this.run.started)this.sound.unlock();
+      if(e.detail>0)b.blur();
+      this.handle(b.dataset.act);
+    });
+    el('ui').addEventListener('input',e=>{
+      if(e.target.id==='worldNumber'){
+        const raw=e.target.value.replace(/[^0-9]/g,'').slice(0,10);
+        this.worldNumber=raw?String(Math.min(Number(raw),0xffffffff)):'';
+        e.target.value=this.worldNumber;return;
+      }
+      const key=e.target.dataset.setting;
+      if(!key)return;
+      this.settings[key]=Number(e.target.value)/100;
+      e.target.nextElementSibling.textContent=e.target.value+'%';
+      this.sound.sync();this.write(prefs,JSON.stringify(this.settings));
+    });
+    document.addEventListener('fullscreenchange',()=>this.input.reset());
+    // Optional read-only telemetry for entry-point testing and device diagnostics.
+    if(new URLSearchParams(location.search).get('inspect')==='1'){
+      Object.defineProperty(window,'inspectMednoyar',{value:()=>({
+        run:JSON.parse(this.run.snapshot()).data,
+        focus:this.stage.focus.toArray(),scale:this.stage.ppm,screen:[innerWidth,innerHeight],
+        frames:this.frameCounter||0,draws:this.stage.renderer.info.render.calls,
+        triangles:this.stage.renderer.info.render.triangles,
+        activeMusic:this.sound.active,player:this.sound.tracks[this.sound.active]?.currentTime||0,
+        audio:this.sound.ctx?.state||'idle'
+      })});
+    }
+    this.frame=this.frame.bind(this);
+    this.frame(performance.now());
+    el('loading').hidden=true;
+  }
+  write(key,value){
+    try{
+      if(value===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,value);
+      return true;
+    }catch{
+      if(this.storage)this.toast('Не удалось сохранить поход в этом браузере');
+      this.storage=false;return false;
+    }
+  }
+  save(){
+    const g=this.run;
+    if(!g?.started)return;
+    const p=this.profile,h=g.hero;
+    p.maxKills=Math.max(p.maxKills,h.kills);
+    p.voices=Math.max(p.voices,h.bosses);
+    p.found=Array.from(new Set([...p.found,...g.discoveries]));
+    if(g.modal==='win'&&!g.recorded){
+      g.freshDanger=g.danger>=p.maxDanger&&g.danger<10;
+      g.recorded=true;p.wins++;p.best=p.best?Math.min(g.time,p.best):g.time;
+      p.maxDanger=Math.max(p.maxDanger,Math.min(10,g.danger+1));
+    }
+    this.write(book,JSON.stringify(p));
+    this.write(saveKey,g.over?null:g.snapshot());
+    this.savedAt=g.time;
+  }
+  home(){
+    this.run=new Run();this.run.events=[];
+    this.overlay='';this.stack=[];this.photo=false;this.holdTime=0;
+    this.input.reset(true);this.ui.cache=null;this.ui.mapHeld=false;
+    el('toasts').textContent='';
+    this.redraw();
+  }
+  start(forceSeed){
+    this.sound.unlock();
+    const loaded=forceSeed==null&&this.resume;
+    const memory=forceSeed!=null?this.run.hero.memory:
+      this.profile.wins>0&&this.profile.found.includes(this.profile.memory)?this.profile.memory:null;
+    const number=this.worldNumber?Number(this.worldNumber):seed();
+    this.run=loaded||new Run({seed:forceSeed??number,vow:this.vow,memory,assist:this.settings.assist&&!this.danger,danger:this.danger});
+    this.run.numbers=this.settings.numbers;
+    this.resume=null;
+    this.run.begin();
+    this.input.reset(true);this.ui.mapHeld=false;this.overlay='';this.stack=[];
+    this.photo=false;this.holdTime=0;this.acc=0;
+    this.ui.cache=null;this.redraw();this.save();
+    this.events();this.sound.sync();
+    if(!this.storage)this.toast('Локальное сохранение недоступно',5000);
+  }
+  redraw(){
+    const g=this.run,modal=this.overlay||g.modal;
+    this.shown=modal;
+    const page=el('landing'),box=el('modal');
+    page.hidden=!!g.started||this.photo;
+    if(!g.started)page.innerHTML=landing(this);
+    page.inert=!!modal;
+    el('hud').inert=!!modal;
+    box.hidden=!modal||this.photo;
+    box.innerHTML=modal?modalFor(this):'';
+    el('ui').classList.toggle('photo',this.photo);
+    el('ui').classList.toggle('summit',modal==='win');
+    document.body.classList.toggle('playing',g.started&&!modal&&!this.photo);
+    if(modal){this.input.reset();this.ui.mapHeld=false;}
+  }
+  panel(name){
+    this.stack.push(this.overlay);this.overlay=name;this.redraw();
+  }
+  openBag(){
+    const g=this.run;
+    if(!g.started||g.over)return;
+    this.focusItem=g.hero.equip.weapon.id;
+    this.bagParent=g.modal;
+    this.bagOverlay=this.overlay;
+    this.overlay='';g.modal='bag';
+    this.sound.play('bag');this.redraw();
+  }
+  back(){
+    const g=this.run;
+    this.input.reset();
+    if(this.photo){this.togglePhoto();return;}
+    if(this.overlay){
+      this.overlay=this.stack.pop()||'';
+    }else if(g.modal==='bag'){
+      g.modal=this.bagParent||'';this.overlay=this.bagOverlay||'';
+    }else if(['loot','shrine','element','map'].includes(g.modal)){
+      g.modal='';g.inspect=null;
+    }else if(!g.modal){
+      this.panel(g.started?'pause':'settings');this.save();return;
+    }else return;
+    this.redraw();this.save();
+  }
+  unfocus(){
+    this.input.reset(true);this.ui.mapHeld=false;
+    if(this.run.started&&!this.overlay&&!this.run.modal&&!this.photo)this.panel('pause');
+    this.save();
+  }
+  togglePhoto(){
+    this.photo=!this.photo;this.input.reset();this.redraw();
+  }
+  toggleSound(){
+    this.settings.audio=!this.settings.audio;
+    this.sound.unlock();this.sound.sync();
+    this.write(prefs,JSON.stringify(this.settings));this.redraw();
+    this.toast(this.settings.audio?'Звук включён':'Звук выключен');
+  }
+  setZoom(v){
+    this.settings.zoom=clamp(v,.815,1.42);
+    this.write(prefs,JSON.stringify(this.settings));
+  }
+  goToExit(){
+    if(!this.run.clear)return;
+    this.run.gateway();this.events();this.redraw();
+  }
+  shortcut(code){
+    const mode=this.overlay||this.run.modal;
+    const digit=/^(Digit|Numpad)[1-3]$/.test(code)?Number(code.at(-1))-1:null;
+    if(digit!==null){
+      const g=this.run;
+      const action={element:'element:'+Object.keys(elements)[digit],talent:'talent:'+g.choices[digit],map:'route:'+digit,loot:'take:'+['equip','bag','smelt'][digit]}[mode];
+      if(action)this.handle(action);
+    }else if(code==='KeyI'||code==='KeyB'){
+      if(mode==='bag')this.back();else if(mode==='map'||mode==='pause')this.openBag();
+    }else if(code==='KeyC'&&mode==='help')this.back();
+    else if(code==='Enter'&&mode==='revive')this.handle('revive');
+  }
+  toast(message,duration=2150){
+    const box=el('toasts');
+    box.textContent=message;
+    clearTimeout(this.expire);this.expire=setTimeout(()=>box.textContent='',duration);
+  }
+  handle(action){
+    const [name,arg]=action.split(':');
+    const g=this.run,s=this.settings;
+    switch(name){
+      case 'play':this.start();return;
+      case 'back':this.back();return;
+      case 'audio':this.toggleSound();return;
+      case 'pause':case 'settings':case 'help':case 'character':case 'chronicle':case 'restart':
+        this.panel(name);return;
+      case 'fullscreen':
+        try{
+          const result=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+          result?.catch(()=>this.toast('Полный экран недоступен'));
+        }catch{this.toast('Полный экран недоступен');}
+        return;
+      case 'skill':if(!g.modal&&!this.overlay)this.input.queue[arg]=true;return;
+      case 'bag':this.openBag();return;
+      case 'vow':if(vows[arg]?.unlock<=this.profile.voices)this.vow=arg;break;
+      case 'memory':
+        if(this.profile.wins>0&&uniques[arg]&&this.profile.found.includes(arg)){
+          this.profile.memory=this.profile.memory===arg?null:arg;
+          this.write(book,JSON.stringify(this.profile));
+          this.sound.play('equip');
+        }
+        break;
+      case 'danger':this.danger=clamp(this.danger+(arg==='less'?-1:1),0,this.profile.maxDanger);break;
+      case 'toggle':
+        if(arg==='audio'){this.toggleSound();return;}
+        s[arg]=!s[arg];
+        if(arg==='numbers')g.numbers=s.numbers;
+        if(arg==='quality'){this.stage.quality=Number(s.quality);this.stage.resize();}
+        this.write(prefs,JSON.stringify(s));break;
+      case 'zoom':this.setZoom(s.zoom+(arg==='out'?-.0625:.0625));break;
+      case 'select':this.focusItem=arg;break;
+      case 'offer':this.focusItem='offer';break;
+      case 'item':
+        if(g.bagAction(this.focusItem,arg)&&arg==='smelt')this.focusItem=g.hero.equip.weapon.id;
+        break;
+      case 'buy':{
+        const slot=g.shop?.offer?.id;
+        if(g.buy(arg)){
+          if(arg==='gear')this.focusItem=slot;
+          if(arg==='refresh')this.focusItem='offer';
+        }
+        break;
+      }
+      case 'take':g.take(arg);break;
+      case 'element':g.attune(arg);break;
+      case 'route':g.travel(Number(arg));break;
+      case 'talent':g.chooseTalent(arg);break;
+      case 'reroll':g.rerollChoices();break;
+      case 'bless':g.acceptShrine();break;
+      case 'revive':g.revive();break;
+      case 'yield':g.modal='lost';g.emit('lost');break;
+      case 'repeat':this.vow=g.hero.vow;this.danger=g.danger;this.start(g.seed);return;
+      case 'home':this.save();this.resume=null;this.home();return;
+      case 'abandon':
+        this.write(saveKey,null);this.resume=null;this.home();this.panel('character');return;
+      case 'savequit':
+        this.save();if(!this.storage)return;
+        this.resume=Run.restore(g.snapshot());this.home();return;
+      default:return;
+    }
+    this.events();this.redraw();this.save();
+  }
+  events(){
+    const g=this.run;
+    let save=false;
+    for(const {type,data} of g.takeEvents()){
+      if(type==='save'){save=true;continue;}
+      if(type==='room'){this.ui.cache=null;this.input.reset();this.acc=0;}
+      if(type==='notice')this.toast(data);
+      else this.sound.play(type);
+    }
+    if(save)this.save();
+    if(this.shown!==(this.overlay||g.modal))this.redraw();
+  }
+  frame(now){
+    const dt=clamp((now-this.prev)*.001,0,.092);
+    this.prev=now;
+    const g=this.run;
+    const busy=g.started&&!this.overlay&&!g.modal&&!this.photo;
+    this.tick+=dt;
+    if(busy){
+      if(g.hitstop>0)g.hitstop=Math.max(0,g.hitstop-dt);
+      else{
+        this.acc=Math.min(this.acc+dt,.104);
+        while(this.acc>=1/60&&!g.modal){
+          this.acc-=1/60;g.step(1/60,this.input.take());
+        }
+      }
+      this.events();
+      if(g.time-this.savedAt>4.54)this.save();
+    }
+    this.sound.setTrack(g,this.overlay);this.sound.update(dt);
+    const idle=!busy;
+    if(!idle||!this.lastPaint||now-this.lastPaint>(this.overlay||g.modal&&g.modal!=='win'?76:33)){
+      this.lastPaint=now;
+      this.stage.play(g,this.tick,dt);this.frameCounter=(this.frameCounter||0)+1;
+      this.ui.draw(g,this.tick);
+    }
+    requestAnimationFrame(this.frame);
+  }
+}
+try{new App();}
+catch(e){
+  console.error(e);
+  el('loading').innerHTML='Не удалось запустить Меднояр<span>Проверьте, доступен ли WebGL 2 в браузере.</span>';
+}

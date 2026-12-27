@@ -1,0 +1,225 @@
+import {icon,sigil} from './icons.js';
+import {elements,districts,rarity,weapons,equipIcon} from '../game/catalog.js';
+import {needed,maxPotions} from '../game/run.js';
+import {enemies,eliteNames} from '../game/encounters.js';
+import {goals} from '../game/rooms.js';
+import {TAU,clamp,dist} from '../math.js';
+import {drawChart} from './chart.js';
+
+export const el=id=>document.getElementById(id);
+export const label=(id,s)=>{const e=el(id); if(e&&e.textContent!==String(s))e.textContent=s;};
+export const bar=(id,ratio)=>{const e=el(id);if(e)e.style.transform='scaleX('+clamp(ratio)+')';};
+export const keycap=s=>'<kbd>'+s+'</kbd>';
+export const tool=(action,glyph,name,short='')=>`<button class="tool" data-act="${action}" title="${name}${short?' · '+short:''}" aria-label="${name}">${icon(glyph,21)}</button>`;
+export const countTime=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+function skill(key,mark,glyph,name,help,color='#f8d494'){
+  return `<button class="skill" id="key-${key}" style="--skill:${color}" data-act="skill:${key}" aria-label="${name}" title="${name} · ${help}">
+    <span class="seal">${icon(glyph,32)}<span class="cover"></span><strong></strong></span>
+    <kbd>${mark}</kbd></button>`;
+}
+function task(g) {
+  if(g.clear){
+    if(g.stage===0)return 'К колоколу • F рядом или G сразу';
+    return g.stage===12?'Поднимите город • F у ворот':'У ворот нажмите F • в путь сразу G';
+  }
+  if(g.stage===0&&(g.wave===1||!g.foes.length))return 'Добейте подкрепление';
+  if(g.room.goal==='chime'&&g.chime>=1)return 'Добейте стражу';
+  return goals[g.room.goal].text;
+}
+export class Hud {
+  constructor(app){
+    this.app=app;
+    this.canvas=el('labels');
+    this.ctx=this.canvas.getContext('2d');
+    this.mapHeld=false;this.detail=false;
+    this.resize();this.tips=true;
+  }
+  resize(){
+    const dpr=this.dpr=Math.min(devicePixelRatio,1.55);
+    this.canvas.width=innerWidth*dpr;this.canvas.height=innerHeight*dpr;
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.w=innerWidth;this.h=innerHeight;
+  }
+  create(g) {
+    const h=g.hero,w=g.stats.weapon,b=elements[h.element];
+    this.cache=[g.stage,h.element,g.weapon,this.app.settings.audio].join('|');
+    el('hud').innerHTML=`
+      <div id="status">
+        <div class="flows">
+          <div id="life" class="meter"><div id="shieldBar"></div><div id="hpBar"></div><strong id="hp"></strong></div>
+          <div id="chord" class="meter"><div id="resBar"></div></div>
+          <div id="xpTrack"><div id="xpBar"></div></div>
+        </div>
+        <button id="level" data-act="bag" title="Уровень • снаряжение [I]"><span id="levelNumber">${h.level}</span></button>
+        <div class="resources"><span>${icon('coin',15)} <b id="coins"></b></span>
+          <span id="resValue"></span><span id="bubble"></span></div>
+      </div>
+      <div id="journal">
+        <div class="chapter">${districts[g.room.act].name} <span>◆</span> ${g.stage+1} / 13</div>
+        <h2>${g.room.title}</h2>
+        <span id="objective"></span>
+        <div id="mission"></div>
+      </div>
+      <div id="boss" hidden><div id="bossTitle"></div><div id="bossTrack"><div id="bossHp"></div><i></i><i></i></div></div>
+      <div id="shortcuts">
+        ${skill('attack','ЛКМ',g.weapon,w.swing,'Удерживайте ЛКМ или J для серии атак')}
+        ${skill('tech','ПКМ',{sword:'spin',pike:'ram',crossbow:'volley'}[g.weapon],w.skill,w.note,'#ffd68a')}
+        ${skill('roll','Пробел','dash','Рывок','Два заряда неуязвимости в направлении движения','#ade3ed')}
+        ${b?skill('spell','Q',b.icon,b.skill,b.action,b.hex):''}
+        ${skill('ring','E','bell','Большой звон','При полном заряде оглушает, отбрасывает и возвращает снаряды','#ffb24c')}
+        ${skill('potion','R','potion','Живая кровь','Восстанавливает здоровье','#ff7568')}
+      </div>
+      <div id="hudTools">
+        ${tool('bag','bag','Снаряжение','I')}${tool('help','manual','Управление','C')}${tool('pause','pause','Пауза','Esc')}
+      </div>
+      <div id="guide"><span>${keycap('WASD')} Движение</span><span>${keycap('ЛКМ')} Удар</span><span>${keycap('ПКМ')} Приём</span><span>${keycap('Пробел')} Рывок</span><span>${keycap('J')} Автоприцел</span><span>${keycap('F')} Колокол</span></div>
+      <div id="context"></div>
+      <div id="interact" hidden><button data-act="skill:interact"><kbd>F</kbd><span></span></button></div>
+    `;
+  }
+  cooldown(k,left,total,qty=undefined) {
+    const box=el('key-'+k);
+    if(!box)return;
+    const use=left>.02;
+    box.classList.toggle('cooling',use);
+    box.querySelector('.cover').style.transform='scaleY('+clamp(left/total)+')';
+    const txt=box.querySelector('strong');
+    const s=use&&k!=='attack'&&k!=='ring'?(left>=1?Math.ceil(left):left.toFixed(1)):qty??'';
+    if(txt.textContent!==String(s))txt.textContent=s;
+    txt.classList.toggle('qty',qty!==undefined&&!use);
+  }
+  draw(g,T) {
+    const ctx=this.ctx,h=g.hero,s=g.stats,a=this.app;
+    ctx.clearRect(0,0,this.w,this.h);
+    const visible=g.started&&!a.photo;
+    el('hud').hidden=!visible;
+    if(!visible)return;
+    if(this.cache!==[g.stage,h.element,g.weapon,a.settings.audio].join('|'))this.create(g);
+    bar('hpBar',h.hp/s.maxHp);bar('shieldBar',(h.hp+h.shield)/s.maxHp);bar('xpBar',h.xp/needed(h.level));
+    bar('resBar',h.resonance/100);label('levelNumber',h.level);
+    label('hp',Math.ceil(h.hp)+' / '+s.maxHp);
+    label('coins',h.gold);label('resValue','Звон '+Math.floor(h.resonance)+'%');label('bubble',h.shield>0?'Щит '+Math.round(h.shield):'');
+    el('life').classList.toggle('critical',h.hp<s.maxHp*.29);
+    el('level').title='Уровень '+h.level+' • '+h.xp+' / '+needed(h.level)+' опыта • Снаряжение [I]';
+    label('objective',task(g));
+    const goal=g.room.goal;
+    label('mission',g.clear?'':goal==='seal'?'Якоря  '+g.counts.anchors+' / 3':goal==='chime'?'Сила круга  '+Math.floor(100*g.chime)+'%':goal==='hunt'?'Отряд  '+(g.wave+1)+' / 3':goal==='chase'?'Вожаки  '+g.counts.elites+' / 2':'');
+    const boss=g.boss;
+    el('boss').hidden=!boss;
+    if(boss){
+      label('bossTitle',enemies[boss.type].name);
+      bar('bossHp',boss.hp/boss.maxHp);
+    }
+    this.cooldown('attack',h.attackCd,s.interval);
+    this.cooldown('tech',h.techCd,s.techTime);
+    this.cooldown('roll',h.charges===0?h.dashCd:0,s.dashTime,h.charges);
+    this.cooldown('spell',h.spellCd,s.spellTime);
+    this.cooldown('ring',100-h.resonance,100);
+    this.cooldown('potion',h.potionCd,1.38,h.potions);
+    el('key-potion').classList.toggle('empty',h.potions===0);
+    el('key-ring').classList.toggle('charged',h.resonance>=100);
+    el('guide').hidden=!(g.stage===0&&!g.clear&&g.time<20&&this.tips);
+    const next=g.nearby(),action=el('interact');
+    action.hidden=!next;
+    if(next){
+      const text=action.querySelector('span');
+      if(text.textContent!==next.label)text.textContent=next.label;
+      text.style.color=next.kind==='loot'?rarity[next.target.item.tier].color:'';
+    }
+    if(g.modal||a.overlay)return;
+    this.drawLabels(g,T,next);
+    if(this.mapHeld)drawChart(ctx,g,this.w,this.h);
+  }
+  tag(x,y,text,color='#ffe6ac',size=15,box=true,bold=false){
+    const ctx=this.ctx;
+    ctx.font=(bold?'700 ':'500 ')+size+'px Alegreya, sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    if(box){
+      const w=ctx.measureText(text).width;
+      ctx.fillStyle='#090710c7';ctx.fillRect(x-w/2-7,y-size*.724,w+14,size*1.421);
+      ctx.fillStyle=color+'63';ctx.fillRect(x-w/2-7,y+size*.688,w+14,1);
+    }else{
+      ctx.lineWidth=3.2;ctx.strokeStyle='#100d16b9';ctx.strokeText(text,x,y);
+    }
+    ctx.fillStyle=color;ctx.fillText(text,x,y);
+  }
+  drawLabels(g,T,near) {
+    const v=this.app.stage,ctx=this.ctx;
+    const project=(p,y)=>v.project(p.x,p.z,y);
+    const projected=this.dropBoxes=[];
+    for(const enemy of g.foes){
+      if(enemy.dead||enemy.boss||enemy.born>.365)continue;
+      const {x,y}=project(enemy,enemy.scale*(enemy.type==='hound'||enemy.type==='spore'?1.547:enemy.type==='brute'?2.496:2.085)+.096);
+      if(x<-30||x>this.w+30||y<4||y>this.h)continue;
+      const selected=enemy.id===this.app.input.hover;
+      if(selected||enemy.hp<enemy.maxHp||enemy.elite||enemy.stationary||enemy.cast){
+        const w=enemy.elite?62:enemy.stationary?54:38;
+        const c=enemy.elite?'#ffbd5c':enemy.stationary?'#d995ff':'#ec5d4c';
+        ctx.fillStyle='#0c0a0ee3';ctx.fillRect(x-w*.5-1,y-1,w+2,5);
+        ctx.fillStyle=c;ctx.fillRect(x-w*.5,y,clamp(enemy.hp/enemy.maxHp)*w,3);
+        if(selected)this.tag(x,y-13,enemies[enemy.type].name,'#ffe5a4',14,true,true);
+        else if(enemy.elite)this.tag(x,y-11,eliteNames[enemy.elite],c,13,false,true);
+      }
+    }
+    for(const d of g.drops){
+      const gap=dist(g.hero,d);
+      if(!g.clear&&gap>3.58&&d.item.tier<2)continue;
+      const p=project(d,.918),bold=near?.target===d;
+      if(p.x<-20||p.x>this.w+20||p.y<-15||p.y>this.h+28)continue;
+      ctx.font=(bold?'700 ':'500 ')+'14px Alegreya, sans-serif';
+      const w=ctx.measureText(d.item.name).width+14;
+      const x=clamp(p.x,12+w/2,this.w-12-w/2);
+      const y=clamp(p.y,20,this.h-26);
+      const overlaps=yy=>projected.some(q=>Math.abs(q.y-yy)<22&&Math.abs(q.x-x)<(w+q.w)*.5+5);
+      let yy=y;
+      while(overlaps(yy)&&yy>41)yy-=22;
+      if(overlaps(yy)){
+        yy=y+22;
+        while(overlaps(yy))yy+=22;
+      }
+      this.tag(x,yy,d.item.name,rarity[d.item.tier].color,14,true,bold);
+      projected.push({x,y:yy,w,id:d.id});
+    }
+    for(const f of g.effects){
+      if(f.kind!=='text')continue;
+      const {x,y}=project(f,f.up);
+      const k=1-f.life/f.duration;
+      ctx.globalAlpha=clamp(f.life*4.162);
+      this.tag(x+Math.sin(f.id*2.437)*k*35,y-k*53,f.text,'#'+f.color.toString(16).padStart(6,'0'),f.crit?23:17,false,true);
+    }
+    ctx.globalAlpha=1;
+    const target=g.stage?g.room.exit:g.room.bell;
+    if(g.clear){
+      const walk=this.app.input.walk;
+      if(walk){
+        const p=project(walk,.089);
+        ctx.beginPath();ctx.strokeStyle='#ffd180';ctx.lineWidth=2;
+        ctx.ellipse(p.x,p.y,12,6,0,0,TAU);ctx.stroke();
+      }
+      const {x,y}=project(target,g.stage?1.721:2.53);
+      this.tag(x,y+Math.sin(T*2)*3,g.stage?'Врата':'Колокол','#ffdb89',16,true,true);
+      this.edge(target,0xffcf6a,true);
+      if(this.mapHeld||g.time-g.clearAt>2)for(const d of g.drops)this.edge(d,parseInt(rarity[d.item.tier].color.slice(1),16),false);
+    }else{
+      if(g.room.shrine&&!g.blessing){
+        const {x,y}=project(g.room.shrine,2.48);
+        if(dist(g.room.shrine,g.hero)<5.5)this.tag(x,y,'Кровная клятва','#ff9b8b',14);
+      }
+      for(const e of g.foes){
+        if(!e.dead&&(e.boss||e.stationary||e.elite||g.foes.length<=5||e.cast))this.edge(e,e.stationary?0xcba2fb:0xff735a,!!e.boss);
+      }
+    }
+  }
+  edge(p,color,large){
+    const v=this.app.stage,{x,y}=v.project(p.x,p.z,.86);
+    const w=this.w,h=this.h,dx=x-w/2,dy=y-h/2;
+    if(y>19&&x>20&&x<w-20&&y<h-23)return;
+    const t=Math.min((w/2-34)/Math.abs(dx),(h/2-49)/Math.abs(dy)),ctx=this.ctx;
+    ctx.save();
+    ctx.translate(w/2+dx*t,h/2+dy*t);
+    ctx.rotate(Math.atan2(dy,dx));ctx.scale(large?1.23:.84,large?1.23:.84);
+    ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-7,-6);ctx.lineTo(-4,0);ctx.lineTo(-7,6);ctx.closePath();
+    ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.strokeStyle='#160e12';ctx.lineWidth=2;ctx.stroke();ctx.fill();
+    ctx.restore();
+  }
+}
