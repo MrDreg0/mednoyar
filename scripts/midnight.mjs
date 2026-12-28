@@ -1,7 +1,7 @@
 // Black-box tests of real, uninterrupted game saves. No inspect query,
 // state injection or code execution inside the game loop.
 import assert from 'node:assert/strict';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {adopt,click,receive,sampleFrame,selectFile,spireCheckpoints,visible} from './test-files.mjs';
 import {keys,emptyBook,pack,unpack} from '../src/game/storage.js';
 import {uniques,vows} from '../src/game/catalog.js';
@@ -89,12 +89,12 @@ await session(async({page:p,shot,url})=>{
     else if(z.sky.lock)z.sky.lock.duration=99;
     else z.sky.saved=12;
     await act('chronicle');await selectFile(p,JSON.stringify(bad));
-    await p.getByText('Файл не подходит',{exact:true}).waitFor({timeout:5000});
+    await p.getByText(expected('Invalid Save','Файл не подходит'),{exact:true}).waitFor({timeout:5000});
     match(file,await slot());await key('Escape');await key('Escape');
     await adopt(p,file);match(file,await slot());await p.reload();await p.waitForSelector('#play');
     match(file,await slot());await act('play');
     if(id==='trace1'){
-      await p.waitForFunction(()=>document.querySelector('#mission')?.textContent.includes('Минут возвращено 1'),null,{timeout:7700});
+      await p.waitForFunction(part=>document.querySelector('#mission')?.textContent.includes(part),expected('Minutes restored 1','Минут возвращено 1'),{timeout:7700});
       await shot('resolved');
     }else await wait(195);
     const after=(await pause()).data;

@@ -90,7 +90,7 @@ export function supernova(g,at){
   }
   if(magic==='frost'){shield(g,g.stats.maxHp*.24,6,.48);chargeMana(h,28);}
   if(magic==='storm')h.spellCd*=.68;
-  g.shake=.153;g.emit('nova');g.tell('Сверхновая • '+elements[magic].name);
+  g.shake=.153;g.emit('nova');g.tell('Сверхновая • ',elements[magic].name);
   return true;
 }
 

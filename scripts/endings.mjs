@@ -1,7 +1,7 @@
 // Play out the same saved second flood in three separate browser profiles.
 // Navigation uses read-only snapshots. All actions go through the game UI.
 import assert from 'node:assert/strict';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {keys} from '../src/game/storage.js';
 import {dist,DX,DZ,RX,RZ} from '../src/math.js';
 import {adopt,checkpoints,click,visible} from './test-files.mjs';
@@ -65,7 +65,7 @@ for(const plan of ['shelter','miss','fall']){
     }
     await visible(p,'home').waitFor({timeout:15000});
     const text=await p.locator('.end-panel').innerText();
-    assert.ok(text.includes(win?'Спасено лодок • '+boats+' из 2':'Победа на мосту сохранена.'));
+    assert.ok(text.includes(win?expected('Boats saved • '+boats+' of 2','Спасено лодок • '+boats+' из 2'):expected('Your bridge victory stands.','Победа на мосту сохранена.')));
     await wait(420);await shot('outcome');
     const stats=await book();
     assert.equal(stats.wins,1);assert.equal(stats.returns,win?1:0);

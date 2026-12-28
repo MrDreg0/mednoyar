@@ -1,4 +1,4 @@
-import {releaseName} from './version.mjs';
+import {edition,releaseName} from './version.mjs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -23,10 +23,15 @@ const legal=await readFile('dist/LICENSES.txt','utf8');
 assert.ok(game.includes(legal)&&legal.includes('MIT License')&&legal.includes('SIL OPEN FONT LICENSE'));
 for(const html of [game,web]){
   assert.equal((html.match(/data:font\/woff2;base64,/g)||[]).length,8);
-  assert.ok(html.includes('id="field"')&&html.includes('<html lang="ru">'));
+  assert.ok(html.includes('id="field"')&&html.includes('<html lang="en">'));
+  const welcome=html.indexOf('<script data-welcome>');
+  assert.ok(welcome>=0&&welcome<html.indexOf('<script>'));
+  assert.ok(html.includes('<title>Mednoyar '+edition+' · The Last Bell Ringer</title>'));
+  assert.doesNotMatch(html.slice(0,welcome),/\p{Script=Cyrillic}/u,'initial document must be in English');
   assert.ok(!/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["']https?:/i.test(html));
-  for(const secret of ['audio-source/', 'reference/', 'sourceMappingURL=', '/*GAME*/', '/*STYLE*/'])assert.ok(!html.includes(secret),'unexpected '+secret);
+  for(const secret of ['audio-source/', 'reference/', 'sourceMappingURL=', '/*GAME*/', '/*WELCOME*/', '/*STYLE*/'])assert.ok(!html.includes(secret),'unexpected '+secret);
 }
+assert.ok(game.indexOf('<script data-welcome>')<game.indexOf('id="score-gate"'),'select language before parsing offline music');
 let bytes=0;
 for(const name of tracks){
   const key='id="score-'+name+'">data:audio/mpeg;base64,';

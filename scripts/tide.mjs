@@ -1,7 +1,7 @@
 // Black-box transfer and layout checks on the real offline entry point.
 // Import simulation saves through the Chronicle. Only the game writes to storage.
 import assert from 'node:assert/strict';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {uniques} from '../src/game/catalog.js';
 import {adopt,checkpoints,click,receive,selectFile,visible} from './test-files.mjs';
 import {keys,emptyBook,pack} from '../src/game/storage.js';
@@ -63,7 +63,7 @@ await session(async({page:p,shot,url})=>{
     if(bad.journey.data.tide)bad.journey.data.tide.crest=90;
     else bad.journey.data.routes[0].layout=99;
     await click(p,'chronicle');await selectFile(p,JSON.stringify(bad));
-    await p.getByText('Файл не подходит',{exact:true}).waitFor({timeout:4500});
+    await p.getByText(expected('Invalid Save','Файл не подходит'),{exact:true}).waitFor({timeout:4500});
     compare(exported,await read(k.journey));
     await press('Escape');await press('Escape');
     await adopt(p,exported);

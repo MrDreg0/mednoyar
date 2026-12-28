@@ -1,7 +1,7 @@
 // Use live browser input for the last-moment dodge. The game clock, camera,
 // random stream, save data and character stats are never written from the page.
 import {strict as assert} from 'node:assert';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {adopt,checkpoints,click,visible} from './test-files.mjs';
 import {answerNames} from '../src/game/answer.js';
 import {vows,elements} from '../src/game/catalog.js';
@@ -42,7 +42,7 @@ await session(async({page:p,shot})=>{
     const departure=await read(),h=departure.hero;
     assert.equal(h.vow,vow);assert.equal(h.evades,1);
     assert.equal(h.answers,0);assert.ok(h.answer);
-    assert.ok((await p.locator('#link-tip').innerText()).includes(answerNames[gear]));
+    assert.ok((await p.locator('#link-tip').innerText()).includes(expected({sword:'Aegis',pike:'Spine',crossbow:'Triple Chime',staff:'Sunburst'}[gear],answerNames[gear])));
     if(vow==='pilgrim'){
       await key('Escape');await act('savequit');await p.reload();await visible(p,'play').waitFor();
       await act('play');assert.ok((await read()).hero.answer.left>0);

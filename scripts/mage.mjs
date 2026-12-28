@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {keys} from '../src/game/storage.js';
 
 if(process.argv.includes('--standalone'))process.env.BUILD='release/Mednoyar.html';
@@ -22,7 +22,7 @@ await session(async({page:p,shot})=>{
   await p.reload();await p.locator('#play').click();
   await p.waitForFunction(()=>document.querySelectorAll('#constellation .lit').length===1);
   await key('c');
-  assert.ok((await p.locator('.guide-page').innerText()).includes('сверхновую'));
+  assert.ok((await p.locator('.guide-page').innerText()).includes(expected('Supernova','сверхновую')));
   await key('Escape');
   await p.keyboard.down('d');await wait(707);await p.keyboard.up('d');await wait(610);
   await key('l');

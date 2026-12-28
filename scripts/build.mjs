@@ -13,9 +13,10 @@ const dir='dist';
 await mkdir(dir,{recursive:true});
 async function compile(){
   const {outputFiles}=await build({
-    entryPoints:['src/main.js'],target:['safari16','chrome102','firefox105'],write:false,
-    minify:!dev,bundle:true,format:'iife',legalComments:'none',outfile:'game.js'
+    entryPoints:{main:'src/main.js',welcome:'src/locale/welcome.js'},target:['safari16','chrome102','firefox105'],write:false,
+    minify:!dev,bundle:true,format:'iife',legalComments:'none',outdir:dir
   });
+  const script=entry=>outputFiles.find(f=>f.path===resolve(dir,entry+'.js')).text.replace(/<\/script/gi,'<\\/script');
   let fonts='';
   for(const [family,file,weights] of [['Alegreya','alegreya-sans',[500,700]],['Cormorant','cormorant-garamond',[600,700]]]){
     for(const weight of weights)for(const lang of ['cyrillic','latin']){
@@ -26,7 +27,7 @@ async function compile(){
   }
   const css=fonts+await readFile('src/style.css','utf8');
   const html=(await readFile('src/index.html','utf8')).replace('/*STYLE*/',()=>css)
-    .replace('/*GAME*/',()=>outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+    .replace('/*WELCOME*/',()=>script('welcome')).replace('/*GAME*/',()=>script('main'));
   await writeFile('dist/index.html',html);
   for(const name of await readdir('assets'))if(!name.startsWith('.'))await copyFile('assets/'+name,dir+'/'+name);
   await writeFile('dist/LICENSES.txt',(await readFile('LICENSE','utf8'))+'\n\n'+(await Promise.all(['three','@fontsource/alegreya-sans','@fontsource/cormorant-garamond'].map(async name=>name+'\n'+await readFile('node_modules/'+name+'/LICENSE','utf8')))).join('\n\n'));

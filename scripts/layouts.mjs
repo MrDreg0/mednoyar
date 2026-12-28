@@ -1,13 +1,13 @@
 import {keys as saveKeys} from '../src/game/storage.js';
 import assert from 'node:assert/strict';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {sampleFrame} from './test-files.mjs';
 
 const mage=process.argv.includes('--mage');
 const single=process.argv.includes('--standalone');
 if(single)process.env.BUILD='release/Mednoyar.html';
 await session(async({page:p,shot,url})=>{
-  const sizes=[[1024,640],[1280,720],[1440,900],[1920,1080],[1920,810]];
+  const sizes=[[1024,640],[1280,720],[1280,800],[1366,768],[1440,900],[1920,1080],[1920,810]];
   const key=k=>p.keyboard.press(k);
   const act=a=>p.locator('[data-act="'+a+'"]:visible').last().click({timeout:31000});
   const wait=ms=>p.waitForTimeout(ms);
@@ -55,7 +55,9 @@ await session(async({page:p,shot,url})=>{
     if(width===1024||height===810)await shot('title-'+id);
     for(const panel of ['settings','help','chronicle','character']){
       await act(panel);await wait(99);
-      await inspect(['.panel>.tool'],id+'-'+panel);
+      const labels=['.panel>.tool'];
+      if(['character','settings'].includes(panel))labels.push('.panel>.languages','.panel h1');
+      await inspect(labels,id+'-'+panel);
       await key('Escape');
     }
     console.log(id,'title, settings, help, collection, hero');
@@ -88,6 +90,6 @@ await session(async({page:p,shot,url})=>{
   }
   await key('Escape');await act('savequit');
   await p.waitForSelector('#play');
-  assert.match(await p.locator('#play').innerText(),/Продолжить/);
+  assert.match(await p.locator('#play').innerText(),expected(/Continue/,/Продолжить/));
   console.log('No diagnostic query string. Settings, fonts and saved run confirmed.');
 },{name:single?'ship-layout':'layout',width:1440,height:900,limit:400});

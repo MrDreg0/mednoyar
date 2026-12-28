@@ -1,3 +1,4 @@
+import {tr,language,useLanguage} from './locale/index.js';
 import {challenge,enterCourt} from './game/court.js';
 import {maskKeys} from './game/masks.js';
 import {Stage} from './art/stage.js';
@@ -41,8 +42,8 @@ class App {
     this.tick=0;this.acc=0;this.prev=performance.now();
     this.holdTime=0;this.savedAt=0;
     this.home();
-    if(!this.storage)this.toast('Хранилище недоступно • сохраняйте поход в файл через Esc',6000);
-    else if(this.migrated)this.toast('Перенесена летопись из 1.'+(this.migrated-1)+' • старые данные сохранены',4400);
+    if(!this.storage)this.toast(tr('Хранилище недоступно • сохраняйте поход в файл через Esc'),6000);
+    else if(this.migrated)this.toast(tr('Перенесена летопись из 1.')+(this.migrated-1)+tr(' • старые данные сохранены'),4400);
     window.addEventListener('resize',()=>this.queueResize());
     window.addEventListener('blur',()=>this.unfocus());
     document.addEventListener('visibilitychange',()=>{
@@ -53,11 +54,11 @@ class App {
     el('field').addEventListener('webglcontextlost',e=>{
       e.preventDefault();this.contextLost=true;this.unfocus();
       this.stage.releaseGpu();
-      this.toast('Графический контекст потерян. Ждём восстановления…',12000);
+      this.toast(tr('Графический контекст потерян. Ждём восстановления…'),12000);
     });
     el('field').addEventListener('webglcontextrestored',()=>{
       this.contextLost=false;this.queueResize();
-      this.toast('Графика восстановлена');
+      this.toast(tr('Графика восстановлена'));
     });
     el('ui').addEventListener('click',e=>{
       const b=e.target.closest('[data-act]');
@@ -99,7 +100,7 @@ class App {
     try{writeProgress(localStorage,this.profile,game);return true;}
     catch{
       this.storage=false;
-      this.toast('Не удалось сохранить поход • Esc → Сохранить в файл',5300);return false;
+      this.toast(tr('Не удалось сохранить поход • Esc → Сохранить в файл'),5300);return false;
     }
   }
   write(key,value){
@@ -109,7 +110,7 @@ class App {
       else localStorage.setItem(key,value);
       return true;
     }catch{
-      if(this.storage)this.toast('Не удалось сохранить поход в этом браузере');
+      if(this.storage)this.toast(tr('Не удалось сохранить поход в этом браузере'));
       this.storage=false;return false;
     }
   }
@@ -147,7 +148,7 @@ class App {
     this.profile=mergeBooks(this.profile,next.profile);
     if(next.game)this.resume=next.game;
     this.commit(this.resume);this.pending=null;
-    this.home();this.toast(this.storage?'Летопись перенесена':'Перенесено только на эту сессию',3800);
+    this.home();this.toast(this.storage?tr('Летопись перенесена'):tr('Перенесено только на эту сессию'),3800);
   }
   save(){
     const g=this.run;
@@ -161,6 +162,7 @@ class App {
     this.run=new Run();this.run.events=[];
     this.overlay='';this.stack=[];this.photo=false;this.holdTime=0;
     this.input.reset(true);this.ui.cache=null;this.ui.mapHeld=false;
+    el('hud').replaceChildren();
     el('toasts').textContent='';
     this.redraw();
   }
@@ -178,7 +180,7 @@ class App {
     this.photo=false;this.holdTime=0;this.acc=0;
     this.ui.cache=null;this.redraw();this.save();
     this.events();this.sound.sync();
-    if(!this.storage)this.toast('Локальное сохранение недоступно',5000);
+    if(!this.storage)this.toast(tr('Локальное сохранение недоступно'),5000);
   }
   redraw(){
     const g=this.run,modal=this.overlay||g.modal;
@@ -188,7 +190,7 @@ class App {
     this.stage.previewVow=this.resume?.hero.vow||this.vow;
     document.body.classList.toggle('gallery',modal==='character'||modal==='portrait'||modal==='court');
     this.lastPaint=0;
-    if(!g.started)page.innerHTML=landing(this);
+    page.innerHTML=g.started?'':landing(this);
     page.inert=!!modal;
     el('hud').inert=!!modal;
     box.hidden=!modal||this.photo;
@@ -251,7 +253,7 @@ class App {
     this.settings.audio=!this.settings.audio;
     this.sound.unlock();this.sound.sync();
     this.write(prefs,JSON.stringify(this.settings));this.redraw();
-    this.toast(this.settings.audio?'Звук включён':'Звук выключен');
+    this.toast(this.settings.audio?tr('Звук включён'):tr('Звук выключен'));
   }
   setZoom(v){
     this.settings.zoom=clamp(v,.815,1.42);
@@ -293,6 +295,17 @@ class App {
     const [name,arg]=action.split(':');
     const g=this.run,s=this.settings;
     switch(name){
+      case 'language':{
+        if(arg===language)return;
+        const keyboard=document.activeElement?.matches('.languages button');
+        useLanguage(arg);
+        el('toasts').textContent='';
+        this.ui.cache=null;
+        this.redraw();
+        this.ui.draw(g,this.tick);
+        if(keyboard)document.querySelector((this.overlay?'#modal':'#landing')+' [data-act="language:'+language+'"]')?.focus({preventScroll:true});
+        return;
+      }
       case 'play':this.start();return;
       case 'export':this.exportRun();return;
       case 'import':this.importRun();return;
@@ -308,8 +321,8 @@ class App {
       case 'fullscreen':
         try{
           const result=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-          result?.catch(()=>this.toast('Полный экран недоступен'));
-        }catch{this.toast('Полный экран недоступен');}
+          result?.catch(()=>this.toast(tr('Полный экран недоступен')));
+        }catch{this.toast(tr('Полный экран недоступен'));}
         return;
       case 'skill':if(!g.modal&&!this.overlay)this.input.queue[arg]=true;return;
       case 'bag':this.openBag();return;
@@ -388,7 +401,7 @@ class App {
     for(const {type,data} of g.takeEvents()){
       if(type==='save'){save=true;continue;}
       if(type==='room'){this.ui.cache=null;this.input.reset();this.acc=0;}
-      if(type==='notice')this.toast(data);
+      if(type==='notice')this.toast(data.map(tr).join(''));
       else this.sound.play(type);
     }
     if(save)this.save();
@@ -433,8 +446,8 @@ class App {
     requestAnimationFrame(this.frame);
   }
 }
-try{new App();}
+try{useLanguage();new App();}
 catch(e){
   console.error(e);
-  el('loading').innerHTML='Не удалось запустить Меднояр<span>Проверьте, доступен ли WebGL 2 в браузере.</span>';
+  el('loading').innerHTML=tr('Не удалось запустить Меднояр')+'<span>'+tr('Проверьте, доступен ли WebGL 2 в браузере.')+'</span>';
 }

@@ -1,141 +1,125 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 2.0 · Astra-based · Created with Astra Persistent
+Version 2.1 · Astra-based · Created with Astra Persistent
 
-The game is in Russian. Open Mednoyar.html in a desktop browser with WebGL 2.
-No installation, server or internet connection is required after download.
+Open Mednoyar.html in a desktop browser with WebGL 2. The file contains
+the complete game. Once downloaded, it needs no server or connection.
 
-THE MIDNIGHT SPIRE
+LANGUAGE
 
-At the third bell, press G and choose 3. The tower grants an echo to any
-hero. Press U to replay your last four seconds of movement, attacks,
-weapon techniques, Q and E at reduced strength. It recharges in 12 seconds.
+Use EN / RU at the top right of the title screen or the top left of
+Choose Hero and Settings. During a run, press Esc and open Settings.
+The switch takes effect immediately. The browser remembers the choice
+when local storage is available. New players start in English. Existing
+players keep Russian until they choose English.
 
-Avoid the clock hand, cut the twins' tether and catch falling stars.
-Your echo can catch a star while you fight elsewhere. On the roof, watch
-out for returning blades. Time stops twice. Step onto the blue moon,
-press U and run to the gold sun. The echo follows your path to the moon.
-Both seals together stun the boss, restore K and Q and return a minute.
-The sun alone protects you. Each stop recharges U and both dashes.
-Press H at the end to watch the clock turn to dawn. Each saved minute
-sets one of the two shadows free as a golden swift.
+THE FIRST BELL
 
-After winning, pick Ключ Полуночи in Летопись to bring the echo to the
-first bell of a new run. The Chronicle also tracks each hero's best
-Fracture for the city, the river and the tower starting in 2.0.
-
-THE COURT OF MASKS
-
-Choose an element, then press O on a city route map. Pick one of three
-masters with 1, 2 or 3. Win in 42 seconds. A master guards at half life.
-Dodge just before a hit to break the stance early. Your supplies and
-remaining lives are safe. Each district allows one attempt.
-
-Boar adds an incendiary brand to K. Owl leaves a shield on the path of
-your dodge, which you can collect by returning within four seconds.
-Kite turns Q into lightning feathers for your next normal attacks.
-Win again in another district for a higher rank or learn a new style.
-Find your techniques in I. Each run starts with a clean slate.
-
-THE ANSWERING BELL
-
-Press Space just before a hit. Look for the gold seal where you stood.
-Attack with J or the left button within 2.8 seconds. Your weapon at that
-moment decides the reply. A sword sweeps and shields you on contact.
-A spear stuns a line of ordinary enemies. A crossbow fires three piercing
-bolts. A staff creates a burst and returns 16 mana to the Stargazer.
-You can swap with V first. A technique alone will not spend the seal.
-
-NIGHT WATCH
-
-Press H on the title screen for a clear view across the aqueduct. Press H
-again to restore the menu. Under Настройки, enable Светлые тени for brighter
-shadows or turn off Погода и зарницы for calmer weather. You can also
-disable Тряска камеры to keep the rain without the distant lightning.
-
-FIVE OATHS
-
-Open Выбор героя on the title screen. The Guard and Stargazer are available
-from the start. Each restored bell unlocks another hero. To inspect your
-equipment in 3D during a run, press I and click Осмотреть героя. Turn with
-A or D, or use the arrow buttons. Press Esc to return to the bag.
-
-PLAYING A MAGE
-
-Choose Выбор героя → Звездочёт before starting. Hold J to launch comets.
-Press K to draw enemies into a vortex. T or L places a star for 32 mana.
-Move before placing the next one. Enemies crossing the lines take damage.
-Once you have an element, Q burns three active stars in a supernova.
-You can keep using this ability after equipping another weapon.
-
-YOUR FIRST FIGHT
+Choose Hero offers the Guard and the Stargazer from the start. Return
+the three voices to unlock the Lancer, Hunter and Ascetic. To try a
+repeatable set of route choices, enter 848131773 in World seed.
 
 Press Enter to start or continue. Move with WASD or the arrow keys.
-Aim with the mouse. Hold the left button to attack and press the right button
-to use your weapon technique. For automatic targeting, hold J and press K.
+Aim with the mouse. Hold the left button to attack and use the right
+button for your weapon technique. For automatic targeting, hold J and
+press K. Space dashes with brief invulnerability. You have two charges.
+R drinks a potion. At full resonance, E unleashes Great Peal, stunning
+enemies and reflecting projectiles.
 
-Space evades an incoming hit. You have two charges. F near the bell stuns
-nearby enemies. R drinks a potion. At full resonance, E reflects projectiles.
+Defeat the Horned Guard and the reinforcements. Click a drop or press F
+beside it. Choose Equip (1), Store (2), Salvage (3) or Reserve (4) for
+a weapon. Gear left on the ground becomes copper when you travel.
 
-After combat, click a dropped item or walk up and press F. Press 1 to equip,
-2 to store, 3 to smelt or 4 to reserve a weapon. Open equipment with I.
-The smith is available here between encounters. Leftover items become copper when you leave.
+Ring the bell with F nearby, or press G. Select Fire, Frost or Storm.
+Q casts your elemental skill. Choose your next route by clicking a card
+or pressing its number.
 
-Carry two weapons and swap with V. After a technique or third hit, switch
-to a different weapon type within 2.8 seconds. Attack within three seconds
-to unleash a shielded sweep, a spear wave, five piercing bolts or three comets.
+BUILD A FIGHT
 
-Ring the bell or press G. Pick an element and cast its skill with Q.
-Choose your next route by clicking a card or pressing its number.
+As the Stargazer, spend 32 mana with T or L to leave a star at your feet.
+Move a few steps, place a second star and draw enemies across the thread.
+Weapon hits refill mana. With three stars alight, Q casts Supernova.
 
-ENAMEL AT THE SMITH
+Press Space just before a hit lands. Attack within 2.8 seconds to make
+the golden seal answer with your current weapon. The sword sweeps, the
+spear stuns, the crossbow fires three bolts and the staff blasts a foe.
 
-Equip the chest piece from the belfry. Press N after a battle to open
-the workshop. Choose a weapon, click a stamp to preview it, then confirm
-with Нанести. Stamp your chest piece as well to activate one of ten pairs.
-A reserve weapon can carry another stamp. Swap it in with V.
-Smelting a stamped item in your bag returns one enamel.
-On the route screen, Проба огнём adds two masters to the next fight.
+Carry two weapons and swap with V. Within 2.8 seconds of a technique or
+a third strike, switch to another weapon type. Your next basic attack
+within three seconds delivers a linked strike.
+
+Press I to open Equipment. Choose Inspect Hero to rotate the model with
+A / D or the arrow keys. Esc returns to the bag. After a battle you can
+visit the smith, temper gear up to +3, refill potions and rest.
+
+MASTER STAMPS
+
+Equip the armor from the belfry. Press N after battle, choose a weapon,
+preview a stamp and click Apply. Stamp your armor to activate one of ten
+pairs. A reserve weapon can carry another stamp. Swap it in with V.
+Salvaging a stamped item in your bag returns one enamel.
+
+On the route map, Trial by Fire adds two masters to the next fight.
 Complete it to earn one enamel and a relic or named item.
 
-RESCUING COMPANIONS
+COURT OF MASKS
+
+After choosing an element, press O on a city route map. Choose a master
+and win in 42 seconds. A master guards at half health. A perfect dash
+breaks the guard. Your supplies and remaining lives are safe.
+
+Boar gives your technique an explosive brand. Owl leaves a shield on
+your dash mark. Kite turns Q into lightning feathers for your next
+attacks. Each district allows one challenge. Win again in another
+district to gain a rank or learn a new style. Review skills in Equipment.
+
+RESCUE A COMPANION
 
 In each of the first three districts, clear the first room. Press G and
-choose Вылазка or use F at the cage. Beat the two trappers, collect both keys and run back to
-the cage before time runs out. Dodge to break free from a net.
-The rook marks targets, the moth heals and the salamander burns groups.
-Switch between fights with Y or rescue the same species to raise its rank.
+choose Rescue a companion or use F at the cage. Defeat two trappers,
+collect both keys and reach the cage before time runs out. Dash to tear
+a net. The Rook marks targets, the Luna Moth heals and the Salamander
+burns groups. Switch between fights with Y or rescue the same species
+again to raise its rank.
 
 THREE PATHS AT THE THIRD BELL
 
-After defeating the Blind Founder, open the gate with G. Choose 1 to bring
-the city back, 2 to descend to the Drowned Quarter or 3 to climb the tower.
-Both extra paths add four battles. Your bridge victory is safe on either.
+After defeating the Blind Founder, press G. Choose 1 to raise the city,
+2 to descend to the Drowned Quarter or 3 to climb the Midnight Spire.
+Both extra paths add four battles. Your bridge victory stands on either.
 
-Light three lamps by standing near them. Stay inside the moving ferry's
-circle to escort it. Roll clear of whirlpools before they erupt.
-At the last pier watch for the Pilot's hook and the gaps in the sluices.
-Stand in the lit circle as the wave breaks to rescue a boat. You get two
-chances, one per phase change. Each rescued crew fires when you press E.
+In the Quarter, light three beacons by standing near them. Stay inside
+the boat’s light to escort it. Dash clear of whirlpools. At the last
+pier, stand in a boat’s circle as the wave breaks to rescue the crew.
+You get two chances, one per phase change. Rescued crews fire with E.
+
+In the Spire, press U every 12 seconds to call an echo of your last
+four seconds of movement, attacks, techniques, Q and E at reduced power.
+Avoid the clock hand, cut the twins’ tether and catch falling stars.
+An echo can catch a star while you fight elsewhere.
+
+On the roof, time stops twice. Step onto the blue moon, press U and run
+to the golden sun. The echo follows your path to the moon. Both seals
+together stun the Keeper of Midnight, ready K and Q and restore a minute.
+The sun alone protects you. Each stop recharges U and both dashes.
+At the end press H to see the clock turn to dawn.
 
 THE ROAD BACK
 
 Hold Tab for a local map. Combat continues while the map is open.
-C opens help. Esc pauses. M toggles sound. H hides the interface.
+C opens Controls. Esc pauses. M toggles sound. H hides the interface.
 The mouse wheel adjusts the camera.
 
-Use Esc and select Save and exit (Сохранить и выйти). Saves are local to
-the browser and address. Moving an offline file may hide its previous saves.
+Use Esc → Save and Quit, then Continue in the same browser at the same
+address. Moving a file may hide a previous save. An offline file and
+a hosted game use separate storage. Version 2.1 uses the 2.0 save format.
 
-If upgrading from 1.0, keep a backup of the original HTML. Use the same
-path, name and browser profile to copy progress into a new versioned slot.
-From 1.1 on, export a save with Летопись → Сохранить в файл. Import with
-Летопись → Загрузить файл. Back up an active run before replacing it.
-A local HTML file and a website use separate storage. Use the same transfer
-when moving from one to the other. Completed runs stay complete.
+To move a save, use Chronicle → Export Save or Esc → Export Save.
+At the destination, choose Chronicle → Import Save. Review the preview.
+Discoveries merge. An incoming active run replaces the current run, so
+export a backup first. Your language preference stays in the browser.
+If local storage is unavailable, export before closing the tab.
 
-A save at the old final gate has all three options in 2.0. If the game
-reports that storage is unavailable, export a file before closing the tab.
-
-Defeat the first three guardians to unlock more starting vows. After a victory,
-use the Chronicle to choose one of 20 named item gifts for your next run.
-Enter 848131773 on the character screen to try a reproducible world seed.
+After winning, use Chronicle → Found to take one of the named item gifts
+into a new run. Chronicle → Spire lists tower gifts. Pick Midnight Key
+to bring the echo to the first bell. Class Victories · Highest Fracture
+records each hero’s best tier on the three paths.

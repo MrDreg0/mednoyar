@@ -79,7 +79,7 @@ function finish(g,success){
     h.friends[k]=(h.friends[k]||0)+1;h.rescues++;
     choosePet(g,k);
     g.fx('peal',t,.683,{size:5.34,color:familiars[k].color});
-    g.tell(familiars[k].name+' с вами • ранг '+h.friends[k]);
+    g.tell(familiars[k].name,' с вами • ранг ',h.friends[k]);
     g.emit('bell');
   }else{
     g.emit('down');g.tell('Время вышло. Стая скрылась в тумане.');

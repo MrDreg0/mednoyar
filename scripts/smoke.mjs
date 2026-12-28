@@ -1,5 +1,5 @@
 import {keys as saveKeys} from '../src/game/storage.js';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import assert from 'node:assert/strict';
 
 const single=process.argv.includes('--standalone'),web=process.argv.includes('--web');
@@ -31,7 +31,7 @@ await session(async ({page:p,shot})=>{
   assert.notEqual(playing.hero.x,first.hero.x);
   assert.ok(playing.time>first.time);
   await click('savequit');
-  assert.match(await p.locator('#play').innerText(),/Продолжить/);
+  assert.match(await p.locator('#play').innerText(),expected(/Continue/,/Продолжить/));
   await p.reload();
   await p.waitForSelector('#play');
   await key('Enter');await sleep(224);
@@ -47,10 +47,10 @@ await session(async ({page:p,shot})=>{
     if(i%9===6)await key('r');
     await key('k');await key('e');await sleep(539);
     const text=await p.locator('#objective').innerText();
-    if(text.includes('колоколу'))break;
+    if(text.includes(expected('Ring the bell','колоколу')))break;
   }
   await p.keyboard.up('j');await sleep(333);await shot('drops');
-  assert.match(await p.locator('#objective').innerText(),/колоколу/);
+  assert.match(await p.locator('#objective').innerText(),expected(/Ring the bell/,/колоколу/));
   await key('g');await sleep(120);await shot('powers');await key('1');await sleep(140);await shot('map');
   await key('1');await sleep(912);await key('q');await sleep(567);await shot('act1');
   await key('Escape');

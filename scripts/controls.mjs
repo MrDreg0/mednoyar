@@ -1,7 +1,7 @@
 import {keys as saveKeys} from '../src/game/storage.js';
 // Exercise pointer targeting and pickup through visible controls, with a
 // real world number entered through the hero screen.
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {RX,RZ,DX,DZ,TILT,UP,dist} from '../src/math.js';
 import assert from 'node:assert/strict';
 import {Flow} from '../src/game/rooms.js';
@@ -75,6 +75,7 @@ await session(async({page:p,shot,silentEngine})=>{
   assert.ok(drop);
   await p.mouse.click(...project(t,drop,.405));
   await wait('loot');await shot('pickup');
+  assert.match(await p.locator('[data-act="take:bag"] span').first().innerText(),expected(/^Store\b/,/^В сумку/));
   const found=await read();
   assert.equal(found.run.inspect,drop.id);assert.ok(dist(found.run.hero,drop)<1.822);
   await click('take:equip');await key('i');await wait('bag');await shot('wear');

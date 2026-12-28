@@ -51,7 +51,6 @@ const makeStats=[
   ['leech','Лечение за 5 убийств','',4,.51],['thorns','Ответный урон','',9,1.58]
 ];
 export const stats=Object.fromEntries(makeStats.map(([key,name,unit,base,growth])=>[key,{name,unit,base,growth}]));
-export const statText=(key,v)=> (v>0?'+':'')+v+stats[key].unit+' '+stats[key].name.toLowerCase();
 export const skyGifts={hands:'pendulum',twins:'mirrorplate',comets:'falling',boss:'key'};
 export const riverGifts={lights:'wick',ferry:'sail',brine:'gaff',boss:'wheel'};
 const uniqueList=[
@@ -94,6 +93,7 @@ const named={
   charm:['Язык колокола','Затонувшая звезда','Знак ветвей','Малая печать']
 };
 const suffix=['пепла','зари','отзвука','врат','высоты','руды','воды','отваги','солнца','кузни','памяти'];
+export {named as itemBases,suffix as itemSuffixes};
 export function initialWeapon(gear='sword'){
   return {id:'origin',level:1,tier:0,slot:'weapon',gear,name:named[gear][0],boost:0,rolls:[['damage',5]]};
 }

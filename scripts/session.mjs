@@ -1,3 +1,4 @@
+import {observeLanguage} from './language-audit.mjs';
 import { chromium, webkit } from 'playwright';
 import {VERSION} from '../src/game/run.js';
 import { resolve } from 'node:path';
@@ -5,7 +6,11 @@ import { pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 
-export async function session(callback,{name='default',width=1440,height=870,watch=false,limit=120}={}){
+export const testLanguage=process.env.GAME_LANGUAGE||'en';
+if(!['en','ru'].includes(testLanguage))throw Error('GAME_LANGUAGE must be en or ru');
+export const expected=(en,ru)=>testLanguage==='en'?en:ru;
+
+export async function session(callback,{name='default',width=1440,height=870,watch=false,limit=120,profile='preset',audit=process.env.AUDIT_LANGUAGE==='1'}={}){
   const out='output/playwright';
   await mkdir(out,{recursive:true});
   const shell=resolve('output/chromium/chrome-mac/headless_shell');
@@ -25,9 +30,20 @@ export async function session(callback,{name='default',width=1440,height=870,wat
     const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:+process.env.DPR||1,offline:offline&&!silentEngine});
     // WebKit's offline switch also blocks file: on certain platforms. Block
     // HTTP explicitly. Never open system browser profiles or change OS volume.
+    if(audit)await page.context().addInitScript(observeLanguage);
+    if(profile==='preset')await page.context().addInitScript(lang=>{
+      if(!localStorage.getItem('mednoyar.language'))localStorage.setItem('mednoyar.language',lang);
+    },testLanguage);
     if(silentEngine){
       if(offline)await page.context().route(/^https?:/,r=>r.abort());
-      await page.context().addInitScript(version=>{
+      // A second mute barrier covers the intentionally empty profile as well.
+      await page.context().addInitScript(()=>{
+        for(const key of ['AudioContext','webkitAudioContext']){
+          Object.defineProperty(window,key,{value:undefined,configurable:true});
+        }
+        HTMLMediaElement.prototype.play=async function(){this.muted=true;};
+      });
+      if(profile!=='fresh')await page.context().addInitScript(version=>{
         // The migration test may boot ANY older version in this new context.
         for(let n=1;n<=version;n++){
           const key='mednoyar.preferences.'+n;
@@ -54,6 +70,7 @@ export async function session(callback,{name='default',width=1440,height=870,wat
     await page.waitForSelector('#play',{timeout:12000});
     await page.evaluate(()=>document.fonts.ready);
     await callback({page,shot,url,out,errors,log,silentEngine});
+    if(audit)console.log('English text audit',await page.evaluate(()=>window.languageAudit()));
     if(errors.length)throw Error(errors[0].slice(0,900));
   }finally{clearTimeout(stop);await browser.close();}
 }

@@ -80,7 +80,7 @@ function unlock(g,dt,wave){
     g.fx('lightning',p.moon,.73,{x2:p.sun.x,z2:p.sun.z,up:1.5,color:0x8ef5ff});
     g.fx('burst',e,.81,{size:4.038,color:0xffcc73,count:30});
     g.emit('unlatch');
-    g.tell('Минута возвращена • '+s.saved+' из 2 • Q и приём готовы');
+    g.tell('Минута возвращена • ',s.saved,' из 2 • Q и приём готовы');
   }else{
     // Lighting just the sun is a fully valid, low-input way through.
     g.fx('peal',e,.73,{size:13.84,color:p.solar?0xffc770:0xe17d95});
@@ -132,7 +132,7 @@ function catchStar(g,dt,wave){
   if(held||ghost&&dist(echoPose(ghost),p)<catchRadius){
     s.next++;gain(g,13);shield(g,g.stats.maxHp*.091,5);
     g.fx('peal',p,.652,{size:4.74,color:echoTint});
-    g.emit('star');g.tell((held?'Звезда поймана':'Эхо поймало звезду')+' • '+s.next+' из 3');
+    g.emit('star');g.tell(held?'Звезда поймана':'Эхо поймало звезду',' • ',s.next,' из 3');
     s.star=s.next<3?landing(g):null;
     if(s.star)wave(g,++g.wave);
     g.saveSoon();return !!s.star;

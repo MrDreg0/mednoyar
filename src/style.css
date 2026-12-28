@@ -612,3 +612,14 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 }
 @media(max-width:900px){.crossing .choice h3{font-size:20px}}
 @media(max-width:600px){.crossing .choice{padding-block:8px}#shortcuts:has(#key-echo){max-width:98vw;padding-inline:6px}}
+
+/* Language controls share the frame and metal finish of the toolbar. */
+.languages{display:inline-flex;align-items:stretch;gap:1px;padding:3px;height:39px;background:#130f13ee;border:1px solid #c89c6299;border-radius:4px;box-shadow:0 3px 10px #0007}
+.languages button{min-width:37px;border-radius:2px;color:#d5bb94;font:700 14px/1 var(--body);letter-spacing:1px;padding-left:1px}
+.languages button[aria-pressed=true]{color:#281a13;background:linear-gradient(#ffe3aa,#c28b4e);text-shadow:0 1px #fff2}
+.languages button[aria-pressed=false]:hover{background:#73432973;color:#fff0cd}
+.panel>.languages~h1{width:fit-content;margin-inline:auto}
+.panel>.languages{position:absolute;left:18px;top:17px;height:34px;z-index:2}
+@media(max-width:560px){
+  .panel>.languages{position:relative;left:auto;top:auto;margin:0 auto 11px}
+}

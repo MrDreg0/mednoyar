@@ -3,7 +3,7 @@ import {maskKeys} from '../src/game/masks.js';
 import {keys as saveKeys,emptyBook,pack,recordProgress} from '../src/game/storage.js';
 // The browser sends keyboard and mouse events through Playwright. The only page
 // reads are the public DOM, the real save and optional read-only diagnostics.
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {boundaries} from './corners.mjs';
 import {sampleFrame} from './test-files.mjs';
 import {Flow,clearSight} from '../src/game/rooms.js';
@@ -16,6 +16,7 @@ import {drive,scoreItem} from '../tests/driver.mjs';
 import {perks,smithCost,derive} from '../src/game/catalog.js';
 import {writeFile,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {tr} from '../src/locale/index.js';
 
 const fromGate=process.argv.includes('--from-gate');
 const corners=process.argv.includes('--corners');
@@ -94,7 +95,7 @@ await session(async({page:p,shot,silentEngine})=>{
     await log('Imported a complete simulation at the final bell via the Chronicle');
   }else if(process.env.SEED){
     await click('character');
-    if(mage){await click('vow:mage');await snap('character');}
+    if(mage){await click('vow:mage');await p.waitForTimeout(441);await snap('character');}
     await p.locator('#worldNumber').fill(process.env.SEED);
     await click('play');
   }else await p.locator('#play').click();
@@ -115,8 +116,8 @@ await session(async({page:p,shot,silentEngine})=>{
       stage=g.stage;flow=new Flow(g.room);
       if(mage)assert.equal(h.vow,'mage');
       await held();
-      visited.push([stage,g.room.title,g.room.goal,g.room.curse]);
-      await log(stage,'•',g.room.title,g.room.goal,g.room.curse,'·',h.equip.weapon.gear,'·',h.element,'·',h.level,'· seed',g.seed);
+      visited.push([stage,tr(g.room.title),g.room.goal,g.room.curse]);
+      await log(stage,'•',tr(g.room.title),g.room.goal,g.room.curse,'·',h.equip.weapon.gear,'·',h.element,'·',h.level,'· seed',g.seed);
     }
     if(g.modal){
       await held();stuck++;
@@ -182,6 +183,11 @@ await session(async({page:p,shot,silentEngine})=>{
           assert.equal((await read()).run.hero.reserve.id,h.reserve.id);
         }
         if(stage===4||stage===10)await snap('forge'+stage);
+        if(stage===10){
+          await click('portrait');await p.waitForTimeout(391);await snap('hero',true);
+          await click('turn:right');await p.waitForTimeout(322);await snap('hero-side',true);
+          await key('Escape');
+        }
         if(stage===8&&(await read()).run.hero.gold>=24){
           await click('buy:refresh');await snap('market');
           assert.equal((await read()).run.shop.visits,1);
@@ -287,7 +293,7 @@ await session(async({page:p,shot,silentEngine})=>{
       await log('stage',g.stage,'·',Math.round(g.roomTime),'sec',Math.round(h.hp),'hp',g.foes.length,'foes',view.draws,'calls',view.triangles,'triangles',Math.round(1000*combatFrames/Math.max(combatDuration,1)),'fps',view.activeMusic,Math.round(view.player),view.audio);
       lastLog=now;
     }
-    if(g.roomTime>185)throw Error('stuck in '+g.room.title+' at '+h.x+' '+h.z+' · '+JSON.stringify([g.foes.map(e=>[e.type,e.x,e.z,e.hp]),g.chime,g.drops.length]));
+    if(g.roomTime>185)throw Error('stuck in '+tr(g.room.title)+' at '+h.x+' '+h.z+' · '+JSON.stringify([g.foes.map(e=>[e.type,e.x,e.z,e.hp]),g.chime,g.drops.length]));
     let target=null,roll=false,attack=false,taps=[];
     if(g.clear){
       if(rescue&&g.trial?.status==='free'){
@@ -475,7 +481,7 @@ await session(async({page:p,shot,silentEngine})=>{
     assert.equal(stats.summits,1);assert.equal(stats.saved,r.sky.saved);assert.ok(stats.bestSummit>stats.best);
     assert.equal(stats.saved,minutes);assert.equal(stats.returns,0);
     assert.ok(stats.found.includes('key'));
-    assert.equal(await p.locator('.end-panel h1').innerText(),['После полуночи','Минута в подарок','Город встречает утро'][minutes]);
+    assert.equal(await p.locator('.end-panel h1').innerText(),expected(['After Midnight','A Minute to Spare','The City Greets the Dawn'],['После полуночи','Минута в подарок','Город встречает утро'])[minutes]);
     if(minutes)assert.ok(r.hero.replayed>=5);
     else assert.equal(r.hero.reprises,0);
     assert.equal(stats.medals[r.hero.vow].spire,r.danger);
@@ -500,9 +506,15 @@ await session(async({page:p,shot,silentEngine})=>{
   const gift=spire?'key':river?'wheel':stats.found[0];
   if(spire)await click('shelf:spire');
   if(gift)await click('memory:'+gift);
+  if(spire){
+    await p.locator('.medals summary').click();
+    await snap('spire-chronicle',true);
+    await click('shelf:found');
+    await snap('discoveries',true);
+  }
   await key('Escape');
   await click('character');await click('vow:monk');await click('danger:more');
-  await snap('unlocks');
+  await p.waitForTimeout(460);await snap('unlocks');
   await click('play');await p.waitForTimeout(350);
   const next=(await read()).run;
   assert.equal(next.hero.vow,'monk');assert.equal(next.danger,1);

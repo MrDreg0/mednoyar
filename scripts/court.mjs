@@ -1,7 +1,7 @@
 // Import a cleared belfry through the Chronicle. The optional inspector is
 // read-only. The duel, guard break and first use of each prize need real inputs.
 import assert from 'node:assert/strict';
-import {session} from './session.mjs';
+import {session,expected} from './session.mjs';
 import {adopt,checkpoints,click,receive,visible} from './test-files.mjs';
 import {unpack} from '../src/game/storage.js';
 import {maskKeys,masks} from '../src/game/masks.js';
@@ -103,9 +103,9 @@ await session(async({page:p,shot})=>{
     await key('Enter');assert.equal((await read()).modal,'map');
     assert.equal(await visible(p,'court').count(),0);
     await key('i');
-    assert.match(await p.locator('.lesson').innerText(),new RegExp(masks[id].name));
+    assert.match(await p.locator('.lesson').innerText(),new RegExp(expected({boar:'Boar',owl:'Owl',kite:'Kite'}[id],masks[id].name)));
     await act('portrait');await wait(417);
-    assert.match(await p.locator('.mask-record').innerText(),new RegExp(masks[id].name));
+    assert.match(await p.locator('.mask-record').innerText(),new RegExp(expected({boar:'Boar',owl:'Owl',kite:'Kite'}[id],masks[id].name)));
     await shot(id+'-brooch');await key('Escape');await key('i');
     await key('1');await wait(612);
     assert.ok((await read()).room.ordeal);

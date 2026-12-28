@@ -7,6 +7,7 @@ import {Flow} from '../src/game/rooms.js';
 import {nearest} from '../src/game/combat.js';
 import {dist} from '../src/math.js';
 import assert from 'node:assert/strict';
+import {tr} from '../src/locale/index.js';
 
 const baseline=process.argv.includes('--expect-cull');
 const single=process.argv.includes('--standalone');
@@ -50,7 +51,7 @@ await session(async({page:p,shot})=>{
     if(tour){
       await key('Escape');await click(p,'savequit');
       await p.locator('#play').waitFor({state:'visible'});
-      console.log('Finished camera route for',stage,first.room.title);
+      console.log('Finished camera route for',stage,tr(first.room.title));
     }
   }
   if(tour){

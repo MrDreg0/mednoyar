@@ -1,3 +1,4 @@
+import {tr,quote,decimal} from '../locale/index.js';
 import {hasEcho,secondsStored,echoCooldown} from '../game/echo.js';
 import {plateRadius} from '../game/spire.js';
 import {masks,maskKeys,rank} from '../game/masks.js';
@@ -26,31 +27,31 @@ function skill(key,mark,glyph,name,help,color='#f8d494'){
     <kbd>${mark}</kbd></button>`;
 }
 function task(g) {
-  if(g.duel?.guard)return 'Точный рывок сломает защиту • Пробел';
-  if(g.duel)return masks[g.duel.id].tactic;
-  if(g.trial?.status==='active')return g.trial.found>=2?'Вернитесь к клетке':g.trial.keys.length?'Подберите золотые ключи':'Одолейте ловчих с ключами';
-  if(g.trial?.status==='ready')return 'У клетки F • на карту G';
+  if(g.duel?.guard)return tr('Точный рывок сломает защиту • Пробел');
+  if(g.duel)return tr(masks[g.duel.id].tactic);
+  if(g.trial?.status==='active')return g.trial.found>=2?tr('Вернитесь к клетке'):g.trial.keys.length?tr('Подберите золотые ключи'):tr('Одолейте ловчих с ключами');
+  if(g.trial?.status==='ready')return tr('У клетки F • на карту G');
   if(g.clear){
-    if(g.stage===0)return 'К колоколу • F рядом или G сразу';
-    return g.stage===12?'Выберите финал • F у ворот или G':g.stage===16?'Встретьте рассвет • F или G':'У ворот нажмите F • в путь сразу G';
+    if(g.stage===0)return tr('К колоколу • F рядом или G сразу');
+    return g.stage===12?tr('Выберите финал • F у ворот или G'):g.stage===16?tr('Встретьте рассвет • F или G'):tr('У ворот нажмите F • в путь сразу G');
   }
   if(g.sky){
     const {lock,star,twin,next}=g.sky;
     if(lock){
-      if(lock.lunar||lock.imprinted)return lock.solar?'Ждите Эха на луне':'Войдите в золотое солнце';
-      return dist(g.hero,lock.moon)<plateRadius?'Нажмите U и бегите к солнцу':'Встаньте в голубую луну';
+      if(lock.lunar||lock.imprinted)return lock.solar?tr('Ждите Эха на луне'):tr('Войдите в золотое солнце');
+      return dist(g.hero,lock.moon)<plateRadius?tr('Нажмите U и бегите к солнцу'):tr('Встаньте в голубую луну');
     }
-    if(g.room.goal==='twins')return next===2?'Добейте стражу':twin?'Одолейте второго близнеца':'Следите за нитью близнецов';
-    if(g.room.goal==='hands')return 'Уйдите с красной полосы стрелки';
-    if(g.room.goal==='comets')return star?'Ловите звезду в голубом круге':'Добейте стражу';
-    return g.boss?'Остерегайтесь обратного полёта клинков':'Добейте стражу';
+    if(g.room.goal==='twins')return next===2?tr('Добейте стражу'):twin?tr('Одолейте второго близнеца'):tr('Следите за нитью близнецов');
+    if(g.room.goal==='hands')return tr('Уйдите с красной полосы стрелки');
+    if(g.room.goal==='comets')return star?tr('Ловите звезду в голубом круге'):tr('Добейте стражу');
+    return g.boss?tr('Остерегайтесь обратного полёта клинков'):tr('Добейте стражу');
   }
-  if(g.boss?.cast?.skiff)return 'Встаньте в круг у лодки!';
-  if(g.boss?.cast?.surge)return 'Девятый вал • в свет маяка!';
-  if(g.room.goal==='lights'&&g.tide.next===3||g.tide?.boat?.progress>=1)return 'Добейте стражу';
-  if(g.stage===0&&(g.wave===1||!g.foes.length))return 'Добейте подкрепление';
-  if(g.room.goal==='chime'&&g.chime>=1)return 'Добейте стражу';
-  return goals[g.room.goal].text;
+  if(g.boss?.cast?.skiff)return tr('Встаньте в круг у лодки!');
+  if(g.boss?.cast?.surge)return tr('Девятый вал • в свет маяка!');
+  if(g.room.goal==='lights'&&g.tide.next===3||g.tide?.boat?.progress>=1)return tr('Добейте стражу');
+  if(g.stage===0&&(g.wave===1||!g.foes.length))return tr('Добейте подкрепление');
+  if(g.room.goal==='chime'&&g.chime>=1)return tr('Добейте стражу');
+  return tr(goals[g.room.goal].text);
 }
 export class Hud {
   constructor(app){
@@ -77,36 +78,36 @@ export class Hud {
           <div id="chord" class="meter"><div id="resBar"></div></div>
           <div id="xpTrack"><div id="xpBar"></div></div>
         </div>
-        <button id="level" data-act="bag" title="Уровень • снаряжение [I]"><span id="levelNumber">${h.level}</span></button>
+        <button id="level" data-act="bag" title="${tr('Уровень • снаряжение [I]')}"><span id="levelNumber">${h.level}</span></button>
         <div class="resources"><span>${icon('coin',15)} <b id="coins"></b></span>
           <span id="resValue"></span><span id="bubble"></span></div>
-        ${h.vow==='mage'?'<div id="constellation" title="Поставьте звёзды клавишей T или L"><i></i><i></i><i></i><span id="starTip"></span></div>':''}
-        ${g.stats.harmony?`<div id="duet" title="${harmonies[g.stats.harmony].text}">${icon(stamps[h.equip.weapon.stamp].icon,17)} ${harmonies[g.stats.harmony].name}<span id="duetCount"></span></div>`:''}
-        ${h.duels.some(d=>d.won)?'<div id="schools">'+maskKeys.filter(id=>rank(h,id)).map(id=>'<span style="color:'+masks[id].hex+'" title="'+masks[id].skills.slice(0,rank(h,id)).join(' ')+'">'+icon(masks[id].icon,17)+masks[id].name+' '+['','I','II','III'][rank(h,id)]+'<b id="ready-'+id+'"></b></span>').join('')+'</div>':''}
-        ${h.companion?'<div id="bond" title="'+familiars[h.companion].text+'" style="color:'+familiars[h.companion].hex+'">'+icon(familiars[h.companion].icon,21)+' <span id="bondLabel"></span></div>':''}
+        ${h.vow==='mage'?'<div id="constellation" title="'+tr('Поставьте звёзды клавишей T или L')+'"><i></i><i></i><i></i><span id="starTip"></span></div>':''}
+        ${g.stats.harmony?`<div id="duet" title="${tr(harmonies[g.stats.harmony].text)}">${icon(stamps[h.equip.weapon.stamp].icon,17)} ${tr(harmonies[g.stats.harmony].name)}<span id="duetCount"></span></div>`:''}
+        ${h.duels.some(d=>d.won)?'<div id="schools">'+maskKeys.filter(id=>rank(h,id)).map(id=>'<span style="color:'+masks[id].hex+'" title="'+masks[id].skills.slice(0,rank(h,id)).map(tr).join(' ')+'">'+icon(masks[id].icon,17)+tr(masks[id].name)+' '+['','I','II','III'][rank(h,id)]+'<b id="ready-'+id+'"></b></span>').join('')+'</div>':''}
+        ${h.companion?'<div id="bond" title="'+tr(familiars[h.companion].text)+'" style="color:'+familiars[h.companion].hex+'">'+icon(familiars[h.companion].icon,21)+' <span id="bondLabel"></span></div>':''}
       </div>
       <div id="journal">
-        <div class="chapter">${districts[g.room.act].name} <span>◆</span> ${g.stage+1} / ${stageCount(g.stage)}</div>
-        <h2>${g.duel?'Палата масок':g.room.title}</h2>
+        <div class="chapter">${tr(districts[g.room.act].name)} <span>◆</span> ${g.stage+1} / ${stageCount(g.stage)}</div>
+        <h2>${g.duel?tr('Палата масок'):tr(g.room.title)}</h2>
         <span id="objective"></span>
         <div id="mission"></div>
       </div>
       <div id="boss" hidden><div id="bossTitle"></div><div id="bossTrack"><div id="bossHp"></div><i></i><i></i></div></div>
       <div id="shortcuts">
-        ${skill('attack','ЛКМ',g.weapon,w.swing,'Удерживайте ЛКМ или J для серии атак')}
-        ${skill('tech','ПКМ',{sword:'spin',pike:'ram',crossbow:'volley',staff:'spin'}[g.weapon],w.skill,w.note,'#ffd68a')}
-        ${h.reserve?skill('switch','V',h.reserve.gear,'Сменить оружие • '+h.reserve.name,linkAction[h.reserve.gear]+' после смены в связке','#92e3c5'):''}
-        ${skill('roll','Пробел','dash','Рывок','Два заряда. Рывок перед самым попаданием оставит печать. Ударьте за 2,8 с для ответа.','#ade3ed')}
-        ${h.vow==='mage'?skill('star','T','weave','Созвездие • 32 маны','T или L ставит звезду у ног на 10 с. Нити между звёздами ранят врагов. Q сжигает три звезды ради сверхновой.','#98f8ff'):''}
-        ${b?skill('spell','Q',b.icon,b.skill,b.action,b.hex):''}
-        ${skill('ring','E','bell','Большой звон','При полном заряде оглушает, отбрасывает и возвращает снаряды','#ffb24c')}
-        ${hasEcho(g)?skill('echo','U','hourglass','Эхо пути','Повторяет ваши движения, удары, Q и E за последние четыре секунды. Урон меньше.','#7afaf2'):''}
-        ${skill('potion','R','potion','Живая кровь','Восстанавливает здоровье','#ff7568')}
+        ${skill('attack',tr('ЛКМ'),g.weapon,tr(w.swing),tr('Удерживайте ЛКМ или J для серии атак'))}
+        ${skill('tech',tr('ПКМ'),{sword:'spin',pike:'ram',crossbow:'volley',staff:'spin'}[g.weapon],tr(w.skill),tr(w.note),'#ffd68a')}
+        ${h.reserve?skill('switch','V',h.reserve.gear,tr('Сменить оружие • ')+tr(h.reserve.name),tr(linkAction[h.reserve.gear])+tr(' после смены в связке'),'#92e3c5'):''}
+        ${skill('roll',tr('Пробел'),'dash',tr('Рывок'),tr('Два заряда. Рывок перед самым попаданием оставит печать. Ударьте за 2,8 с для ответа.'),'#ade3ed')}
+        ${h.vow==='mage'?skill('star','T','weave',tr('Созвездие • 32 маны'),tr('T или L ставит звезду у ног на 10 с. Нити между звёздами ранят врагов. Q сжигает три звезды ради сверхновой.'),'#98f8ff'):''}
+        ${b?skill('spell','Q',b.icon,tr(b.skill),tr(b.action),b.hex):''}
+        ${skill('ring','E','bell',tr('Большой звон'),tr('При полном заряде оглушает, отбрасывает и возвращает снаряды'),'#ffb24c')}
+        ${hasEcho(g)?skill('echo','U','hourglass',tr('Эхо пути'),tr('Повторяет ваши движения, удары, Q и E за последние четыре секунды. Урон меньше.'),'#7afaf2'):''}
+        ${skill('potion','R','potion',tr('Живая кровь'),tr('Восстанавливает здоровье'),'#ff7568')}
       </div>
       <div id="hudTools">
-        ${tool('bag','bag','Снаряжение','I')}${tool('help','manual','Управление','C')}${tool('pause','pause','Пауза','Esc')}
+        ${tool('bag','bag',tr('Снаряжение'),'I')}${tool('help','manual',tr('Управление'),'C')}${tool('pause','pause',tr('Пауза'),'Esc')}
       </div>
-      <div id="guide"><span>${keycap('WASD')} Движение</span><span>${keycap('ЛКМ')} Удар</span><span>${keycap('ПКМ')} Приём</span><span>${keycap('Пробел')} Рывок</span><span>${keycap('J')} Автоприцел</span>${h.vow==='mage'?'<span>'+keycap('T')+' Звезда</span>':'<span>'+keycap('F')+' Колокол</span>'}</div>
+      <div id="guide"><span>${keycap('WASD')}${tr(' Движение')}</span><span>${keycap(tr('ЛКМ'))}${tr(' Удар')}</span><span>${keycap(tr('ПКМ'))}${tr(' Приём')}</span><span>${keycap(tr('Пробел'))}${tr(' Рывок')}</span><span>${keycap('J')}${tr(' Автоприцел')}</span>${h.vow==='mage'?'<span>'+keycap('T')+tr(' Звезда')+'</span>':'<span>'+keycap('F')+tr(' Колокол')+'</span>'}</div>
       <div id="context"></div><div id="link-tip" hidden></div>
       <div id="interact" hidden><button data-act="skill:interact"><kbd>F</kbd><span></span></button></div>
     `;
@@ -118,7 +119,7 @@ export class Hud {
     box.classList.toggle('cooling',use);
     box.querySelector('.cover').style.transform='scaleY('+clamp(left/total)+')';
     const txt=box.querySelector('strong');
-    const s=use&&k!=='attack'&&k!=='ring'?(left>=1?Math.ceil(left):left.toFixed(1)):qty??'';
+    const s=use&&k!=='attack'&&k!=='ring'?(left>=1?Math.ceil(left):decimal(left)):qty??'';
     if(txt.textContent!==String(s))txt.textContent=s;
     txt.classList.toggle('qty',qty!==undefined&&!use);
   }
@@ -132,51 +133,51 @@ export class Hud {
     bar('hpBar',h.hp/s.maxHp);bar('shieldBar',(h.hp+h.shield)/s.maxHp);bar('xpBar',h.xp/needed(h.level));
     bar('resBar',h.resonance/100);label('levelNumber',h.level);
     label('hp',Math.ceil(h.hp)+' / '+s.maxHp);
-    label('coins',h.gold);label('resValue','Звон '+Math.floor(h.resonance)+'%');label('bubble',h.shield>0?'Щит '+Math.round(h.shield):'');
+    label('coins',h.gold);label('resValue',tr('Звон ')+Math.floor(h.resonance)+'%');label('bubble',h.shield>0?tr('Щит ')+Math.round(h.shield):'');
     el('life').classList.toggle('critical',h.hp<s.maxHp*.29);
-    el('level').title='Уровень '+h.level+' • '+h.xp+' / '+needed(h.level)+' опыта • Снаряжение [I]';
+    el('level').title=tr('Уровень ')+h.level+' • '+h.xp+' / '+needed(h.level)+tr(' опыта • Снаряжение [I]');
     label('objective',task(g));
     const goal=g.room.goal;
-    let mission=g.clear?'':goal==='seal'?'Якоря  '+g.counts.anchors+' / 3':goal==='chime'?'Сила круга  '+Math.floor(100*g.chime)+'%':goal==='hunt'?'Отряд  '+(g.wave+1)+' / 3':goal==='chase'?'Вожаки  '+g.counts.elites+' / 2':'';
+    let mission=g.clear?'':goal==='seal'?tr('Якоря  ')+g.counts.anchors+' / 3':goal==='chime'?tr('Сила круга  ')+Math.floor(100*g.chime)+'%':goal==='hunt'?tr('Отряд  ')+(g.wave+1)+' / 3':goal==='chase'?tr('Вожаки  ')+g.counts.elites+' / 2':'';
     if(g.room.ordeal&&!g.clear&&g.trial?.status!=='active'){
       const n=g.foes.filter(e=>e.crucible&&!e.dead).length;
-      mission+=(mission?' · ':'')+(n?'Мастеров '+n:'Проба огнём');
+      mission+=(mission?' · ':'')+(n?tr('Мастеров ')+n:tr('Проба огнём'));
     }
     if(g.tide&&!g.clear){
-      if(goal==='lights')mission='Огни '+g.tide.next+' / 3';
-      if(goal==='brine')mission='Волна '+(g.wave+1)+' / 3';
-      if(goal==='ferry')mission='Переправа '+Math.floor(100*g.tide.boat.progress)+'%';
-      if(goal==='boss')mission='Лодки '+g.tide.convoy.length+' / 2'+(g.tide.convoy.length?' • E для залпа':'');
-      if(g.boss?.cast?.surge)mission='До волны '+g.boss.cast.left.toFixed(1)+' с';
+      if(goal==='lights')mission=tr('Огни ')+g.tide.next+' / 3';
+      if(goal==='brine')mission=tr('Волна ')+(g.wave+1)+' / 3';
+      if(goal==='ferry')mission=tr('Переправа ')+Math.floor(100*g.tide.boat.progress)+'%';
+      if(goal==='boss')mission=tr('Лодки ')+g.tide.convoy.length+' / 2'+(g.tide.convoy.length?tr(' • E для залпа'):'');
+      if(g.boss?.cast?.surge)mission=tr('До волны ')+decimal(g.boss.cast.left)+tr(' с');
     }
     if(g.sky&&!g.clear){
       const {lock,next,twin,saved}=g.sky;
-      if(goal==='hands')mission='Волна '+(g.wave+1)+' / 3 · U призовёт эхо';
-      if(goal==='twins')mission=twin?'До возрождения '+twin.left.toFixed(1)+' с':'Близнецы '+next+' / 2';
-      if(goal==='comets')mission='Звёзды '+next+' / 3 · Ловит и эхо';
-      if(goal==='boss')mission=lock?'До удара '+lock.left.toFixed(1)+' с':'Минут возвращено '+saved+' / 2';
+      if(goal==='hands')mission=tr('Волна ')+(g.wave+1)+tr(' / 3 · U призовёт эхо');
+      if(goal==='twins')mission=twin?tr('До возрождения ')+decimal(twin.left)+tr(' с'):tr('Близнецы ')+next+' / 2';
+      if(goal==='comets')mission=tr('Звёзды ')+next+tr(' / 3 · Ловит и эхо');
+      if(goal==='boss')mission=lock?tr('До удара ')+decimal(lock.left)+tr(' с'):tr('Минут возвращено ')+saved+' / 2';
     }
-    if(g.duel)mission='До конца поединка · '+Math.ceil(g.duel.remaining)+' с';
+    if(g.duel)mission=tr('До конца поединка · ')+Math.ceil(g.duel.remaining)+tr(' с');
     if(h.duels.length){
       label('ready-boar',h.brand?' ✦':'');
-      label('ready-owl',h.glass?' '+Math.ceil(h.glass.left)+' с':'');
+      label('ready-owl',h.glass?' '+Math.ceil(h.glass.left)+tr(' с'):'');
       label('ready-kite',h.plumes?' ×'+h.plumes:'');
     }
     label('mission',mission);
     if(s.harmony==='bellbell')label('duetCount',h.smallPeal+' / 3');
-    if(g.trial?.status==='active')label('mission','Ключи '+g.trial.found+' / 2  ·  '+Math.ceil(g.trial.left)+' с');
-    if(h.companion)label('bondLabel',familiars[h.companion].name+' · '+h.friends[h.companion]+(g.clear&&Object.keys(h.friends).length>1?'   Y • Сменить':''));
+    if(g.trial?.status==='active')label('mission',tr('Ключи ')+g.trial.found+' / 2  ·  '+Math.ceil(g.trial.left)+tr(' с'));
+    if(h.companion)label('bondLabel',tr(familiars[h.companion].name)+' · '+h.friends[h.companion]+(g.clear&&Object.keys(h.friends).length>1?tr('   Y • Сменить'):''));
     const boss=g.boss||(g.duel&&g.foes[0]);
     el('boss').classList.toggle('guarding',!!g.duel?.guard||!!g.sky?.lock);
     el('boss').classList.toggle('duelist',!!g.duel);
     el('boss').hidden=!boss;
     if(boss){
-      label('bossTitle',g.sky?.lock?'Часы замерли · '+g.sky.lock.left.toFixed(1).replace('.',',')+' с':g.duel?.guard?'Защита · '+g.duel.guard.toFixed(1).replace('.',',')+' с':enemies[boss.type].name);
+      label('bossTitle',g.sky?.lock?tr('Часы замерли · ')+decimal(g.sky.lock.left)+tr(' с'):g.duel?.guard?tr('Защита · ')+decimal(g.duel.guard)+tr(' с'):tr(enemies[boss.type].name));
       bar('bossHp',boss.hp/boss.maxHp);
     }
     if(hasEcho(g)){
       const seconds=secondsStored(g),left=g.tape?.cool||0;
-      this.cooldown('echo',left,echoCooldown,g.clear?'':Math.floor(seconds+.05)+'с');
+      this.cooldown('echo',left,echoCooldown,g.clear?'':Math.floor(seconds+.05)+tr('с'));
       el('key-echo').classList.toggle('primed',!left&&seconds>=.6&&!!g.sky?.lock);
       el('key-echo').classList.toggle('empty',g.clear||seconds<.6);
     }
@@ -184,19 +185,19 @@ export class Hud {
     this.cooldown('tech',h.techCd,s.techTime);
     if(h.vow==='mage'){
       const n=h.stars.length,ready=n===3&&h.element&&h.spellCd<=0;
-      bar('mpBar',h.mana/maxMana(h));label('mp','Мана '+Math.floor(h.mana)+' / '+maxMana(h));
+      bar('mpBar',h.mana/maxMana(h));label('mp',tr('Мана ')+Math.floor(h.mana)+' / '+maxMana(h));
       this.cooldown('star',h.starCd,STAR_COOLDOWN,n);
       el('key-star').classList.toggle('empty',h.mana<STAR_COST||g.clear);
       el('key-spell')?.classList.toggle('primed',!!ready);
       const constellation=el('constellation');
       constellation.hidden=g.clear;
       for(let j=0;j<3;j++)constellation.children[j].classList.toggle('lit',j<n);
-      label('starTip',n===3&&h.element?'Q • Сверхновая':h.mana<STAR_COST?'Удары восполняют ману':n===0?'T • Звезда за 32 маны':n===1?'Шаг в сторону и T • Нить':n===2?'T • Замкнуть созвездие':'Созвездие замкнуто');
+      label('starTip',n===3&&h.element?tr('Q • Сверхновая'):h.mana<STAR_COST?tr('Удары восполняют ману'):n===0?tr('T • Звезда за 32 маны'):n===1?tr('Шаг в сторону и T • Нить'):n===2?tr('T • Замкнуть созвездие'):tr('Созвездие замкнуто'));
     }
     if(h.answer){
-      const left=h.answer.left.toFixed(1).replace('.',',');
+      const left=decimal(h.answer.left);
       el('link-tip').hidden=false;el('key-attack').classList.add('primed');
-      label('link-tip','ЛКМ / J • '+answerNames[g.weapon]+(h.comboReady>0?' и связка':'')+' • '+left+' с');
+      label('link-tip',tr('ЛКМ / J • ')+tr(answerNames[g.weapon])+(h.comboReady>0?tr(' и связка'):'')+' • '+left+tr(' с'));
       if(h.reserve)this.cooldown('switch',h.switchCd,1.17);
     }else if(h.reserve){
       this.cooldown('switch',h.switchCd,1.17);
@@ -204,12 +205,12 @@ export class Hud {
       el('key-switch').classList.toggle('primed',open);
       el('key-attack').classList.toggle('primed',armed);
       el('link-tip').hidden=!armed&&!open;
-      if(armed||open)label('link-tip',armed?'Удар • '+linkAction[g.weapon]:'V • Связка с оружием «'+weapons[h.reserve.gear].name+'»');
+      if(armed||open)label('link-tip',armed?tr('Удар • ')+tr(linkAction[g.weapon]):tr('V • Связка с оружием ')+quote(tr(weapons[h.reserve.gear].name)));
     }else{
       const lesson=this.tips&&!g.stage&&!g.clear&&!h.evades&&h.charges>0&&h.invul<=0&&g.time<20&&
         g.foes.some(e=>e.type==='brute'&&e.cast?.kind==='cone');
       el('link-tip').hidden=!lesson;el('key-attack').classList.remove('primed');
-      if(lesson)label('link-tip','Пробел перед ударом • затем ЛКМ или J в ответ');
+      if(lesson)label('link-tip',tr('Пробел перед ударом • затем ЛКМ или J в ответ'));
     }
     this.cooldown('roll',h.charges===0?h.dashCd:0,s.dashTime,h.charges);
     this.cooldown('spell',h.spellCd,s.spellTime);
@@ -222,7 +223,7 @@ export class Hud {
     action.hidden=!next;
     if(next){
       const text=action.querySelector('span');
-      if(text.textContent!==next.label)text.textContent=next.label;
+      if(text.textContent!==tr(next.label))text.textContent=tr(next.label);
       text.style.color=next.kind==='loot'?rarity[next.target.item.tier].color:'';
     }
     if(g.modal||a.overlay)return;
@@ -257,17 +258,17 @@ export class Hud {
       for(const p of g.tide.lanterns)if(p.charge<1){
         const {x,y}=project(p,2.207);
         this.edge(p,0x78eaff,true);
-        this.tag(x,y,dist(h,p)<lampReach?'Маяк '+Math.floor(p.charge*100)+'%':'Маяк','#8feeff',14);
+        this.tag(x,y,dist(h,p)<lampReach?tr('Маяк ')+Math.floor(p.charge*100)+'%':tr('Маяк'),'#8feeff',14);
       }
       if(b&&b.progress<1){
         this.edge(b,0x78eaff,true);
         const {x,y}=project(b,2.009);
-        if(dist(h,b)>ferryReach)this.tag(x,y,'К лодке','#8feeff',15);
+        if(dist(h,b)>ferryReach)this.tag(x,y,tr('К лодке'),'#8feeff',15);
       }
       if(safe?.surge){
         this.edge(safe,0x65ffbd,true);
         const {x,y}=project(safe,2.208),inLight=dist(h,safe)<safe.inner-h.r*.51;
-        this.tag(x,y,safe.skiff?(inLight?'Защищайте лодку':'К лодке!'):inLight?'Под защитой':'Укрытие','#74ffc3',17,true,true);
+        this.tag(x,y,safe.skiff?(inLight?tr('Защищайте лодку'):tr('К лодке!')):inLight?tr('Под защитой'):tr('Укрытие'),'#74ffc3',17,true,true);
       }
     }
     if(g.sky&&!g.clear){
@@ -277,13 +278,13 @@ export class Hud {
         const here=dist(g.hero,p.moon)<plateRadius;
         if(!p.lunar&&!p.imprinted)this.edge(p.moon,0x79ffe8,true);
         else if(!p.solar)this.edge(p.sun,0xffc665,true);
-        if(moon)this.tag(moon.x,moon.y,p.lunar?'Луна горит':p.imprinted?'Эхо идёт':here?'U • затем к солнцу':'Луна • войти и U','#87fff3',16,true,true);
-        if(sun)this.tag(sun.x,sun.y,p.solar?'Под защитой':'Солнце • войти','#ffdf89',16,true,true);
+        if(moon)this.tag(moon.x,moon.y,p.lunar?tr('Луна горит'):p.imprinted?tr('Эхо идёт'):here?tr('U • затем к солнцу'):tr('Луна • войти и U'),'#87fff3',16,true,true);
+        if(sun)this.tag(sun.x,sun.y,p.solar?tr('Под защитой'):tr('Солнце • войти'),'#ffdf89',16,true,true);
       }
       if(star){
         this.edge(star,0x70fff1,true);
         const a=nearPlate(star);
-        if(a)this.tag(a.x,a.y,star.left>0?'Звезда · '+star.left.toFixed(1)+' с':'Поймайте звезду','#9cfff7',15);
+        if(a)this.tag(a.x,a.y,star.left>0?tr('Звезда · ')+decimal(star.left)+tr(' с'):tr('Поймайте звезду'),'#9cfff7',15);
       }
       if(twin){
         const other=g.foes.find(e=>e.twin&&!e.dead);
@@ -295,11 +296,11 @@ export class Hud {
       const cage=project(t,2.67);
       if(t.status==='ready'||t.found===2){
         this.edge(t,0x77ffd6,true);
-        if(!near||near.kind!=='rescue')this.tag(cage.x,cage.y,t.status==='ready'?'Клетка · Вылазка':'Сюда с ключами','#8affdf',15);
+        if(!near||near.kind!=='rescue')this.tag(cage.x,cage.y,t.status==='ready'?tr('Клетка · Вылазка'):tr('Сюда с ключами'),'#8affdf',15);
       }
       for(const k of t.keys){
         const key=project(k,1.692);
-        this.tag(key.x,key.y,'Ключ','#ffe477',15);this.edge(k,0xffdf74,true);
+        this.tag(key.x,key.y,tr('Ключ'),'#ffe477',15);this.edge(k,0xffdf74,true);
       }
     }
     const projected=this.dropBoxes=[];
@@ -313,8 +314,8 @@ export class Hud {
         const c=enemy.elite?'#ffbd5c':enemy.stationary?'#d995ff':'#ec5d4c';
         ctx.fillStyle='#0c0a0ee3';ctx.fillRect(x-w*.5-1,y-1,w+2,5);
         ctx.fillStyle=c;ctx.fillRect(x-w*.5,y,clamp(enemy.hp/enemy.maxHp)*w,3);
-        if(selected)this.tag(x,y-13,enemies[enemy.type].name,'#ffe5a4',14,true,true);
-        else if(enemy.elite)this.tag(x,y-11,enemy.twin?enemies[enemy.type].name:eliteNames[enemy.elite],c,13,false,true);
+        if(selected)this.tag(x,y-13,tr(enemies[enemy.type].name),'#ffe5a4',14,true,true);
+        else if(enemy.elite)this.tag(x,y-11,enemy.twin?tr(enemies[enemy.type].name):tr(eliteNames[enemy.elite]),c,13,false,true);
       }
     }
     const headroom=project(g.hero,2.147),boots=project(g.hero,0);
@@ -324,7 +325,7 @@ export class Hud {
       const p=project(d,.918),bold=near?.target===d;
       if(p.x<-20||p.x>this.w+20||p.y<-15||p.y>this.h+28)continue;
       ctx.font=(bold?'700 ':'500 ')+'14px Alegreya, sans-serif';
-      const w=ctx.measureText(d.item.name).width+14;
+      const w=ctx.measureText(tr(d.item.name)).width+14;
       const x=clamp(p.x,12+w/2,this.w-12-w/2);
       const y=clamp(p.y,20,this.h-26);
       const coversHero=yy=>Math.abs(x-boots.x)<w*.5+v.ppm*.6&&yy>headroom.y-13&&yy<boots.y+11;
@@ -335,7 +336,7 @@ export class Hud {
         yy=y+22;
         while(overlaps(yy))yy+=22;
       }
-      this.tag(x,yy,d.item.name,rarity[d.item.tier].color,14,true,bold);
+      this.tag(x,yy,tr(d.item.name),rarity[d.item.tier].color,14,true,bold);
       projected.push({x,y:yy,w,id:d.id});
     }
     for(const f of g.effects){
@@ -343,7 +344,7 @@ export class Hud {
       const {x,y}=project(f,f.up);
       const k=1-f.life/f.duration;
       ctx.globalAlpha=clamp(f.life*4.162);
-      this.tag(x+Math.sin(f.id*2.437)*k*35,y-k*53,f.text,'#'+f.color.toString(16).padStart(6,'0'),f.crit?23:17,false,true);
+      this.tag(x+Math.sin(f.id*2.437)*k*35,y-k*53,tr(f.text),'#'+f.color.toString(16).padStart(6,'0'),f.crit?23:17,false,true);
     }
     ctx.globalAlpha=1;
     const target=g.stage?g.room.exit:g.room.bell;
@@ -355,13 +356,13 @@ export class Hud {
         ctx.ellipse(p.x,p.y,12,6,0,0,TAU);ctx.stroke();
       }
       const {x,y}=project(target,g.stage?1.721:2.53);
-      this.tag(x,y+Math.sin(T*2)*3,g.stage?'Врата':'Колокол','#ffdb89',16,true,true);
+      this.tag(x,y+Math.sin(T*2)*3,g.stage?tr('Врата'):tr('Колокол'),'#ffdb89',16,true,true);
       this.edge(target,0xffcf6a,true);
       if(this.mapHeld||g.time-g.clearAt>2)for(const d of g.drops)this.edge(d,parseInt(rarity[d.item.tier].color.slice(1),16),false);
     }else{
       if(g.room.shrine&&!g.blessing){
         const {x,y}=project(g.room.shrine,2.48);
-        if(dist(g.room.shrine,g.hero)<5.5)this.tag(x,y,'Кровная клятва','#ff9b8b',14);
+        if(dist(g.room.shrine,g.hero)<5.5)this.tag(x,y,tr('Кровная клятва'),'#ff9b8b',14);
       }
       for(const e of g.foes){
         if(!e.dead&&(e.boss||e.stationary||e.elite||g.foes.length<=5||e.cast))this.edge(e,e.stationary?0xcba2fb:0xff735a,!!e.boss);

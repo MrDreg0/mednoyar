@@ -30,6 +30,34 @@ The Node tests cover world generation, reachability, combat, equipment, saving, 
 
 `npm run test:schools` plays 20 complete runs. Every starting class can specialize in each of the three masks or take one rank in each. Add `-- --extended` for 60 seeded runs. It imports snapshots during training and after using the techniques. The same driver checks every round of the three masters, their highest ranks and the mixed build on the river. The driver can time its dodges every tick.
 
+## Language checks
+
+`npm test` covers both language defaults, the English phrase catalogs, numeric effects and key bindings in both languages, all 356 possible equipment names, class and equipment panels, route maps, named gifts and all ending variants. The tests also compare generated gear and the serialized run before and after a language change.
+
+For a direct comparison with 2.0, unpack the [original source release](https://github.com/MrDreg0/mednoyar/releases/download/v2.0/Mednoyar-2.0-source.zip) into a separate directory and run `npm run test:locale-replay -- ../source-2.0`. This optional check imports the combat driver from that directory, so use only trusted source. Each of the five heroes plays all three paths at a fixed simulation rate. The check compares state digests at regular intervals and menu choices, end states and all Russian notifications, then scans the corresponding English notifications. It reads no player saves.
+
+Use Playwright to check the normal offline entry point in a clean profile. The test starts with no preference, switches languages by mouse and keyboard, inspects a Stargazer, fights at the belfry and verifies that a changed language survives a reload. It also checks the Russian default for returning players by removing only the language key in its own temporary profile.
+
+```sh
+npx playwright install webkit
+export CURRENT=webkit
+npm run test:languages
+AUDIT_LANGUAGE=1 npm run test:smoke -- --standalone
+GAME_LANGUAGE=ru npm run test:smoke -- --standalone
+npm run test:transfer -- --standalone --fresh --switch-language
+```
+
+For the same bilingual check over HTTP, start `npm start` and run `npm run test:languages -- --web` in another terminal. The test works without a diagnostic query string. The WebKit harness blocks audio playback and Web Audio before navigation, including on the empty first visit.
+
+The shared browser runner starts in English unless `GAME_LANGUAGE=ru` is set. Use `AUDIT_LANGUAGE=1` to flag Cyrillic text, missing values and invalid numbers in the English DOM, tooltips, accessible names and canvas text throughout the run. The observer lives only in the test harness. The language test enables it automatically and simulates a failed preference write at the end. In the transfer test, `--fresh --switch-language` imports the generated run into a separate profile using the other language and checks that the destination keeps its own choice.
+
+For more coverage, use these two campaigns. Each starts at hero selection, plays 17 encounters through real inputs and checks the gift in the next run.
+
+```sh
+AUDIT_LANGUAGE=1 CASE=spire-en npm run test:journey -- --proof --mage --rescue --court --inscribe --spire --compact
+GAME_LANGUAGE=ru CASE=river-ru npm run test:journey -- --proof --relay --answer --river --compact
+```
+
 ## Browser checks
 
 On macOS the test runner defaults to the bundled Playwright WebKit engine in a disposable profile. It disables game audio before startup and blocks remote requests from offline pages. Set `CURRENT=webkit` to select the same engine on another platform. The remaining browser defaults use Playwright's headless Chromium shell with audio muted. Install only the engine you plan to use and run the commands from the repository root.
@@ -78,7 +106,7 @@ npm run test:journey -- --proof --mage --rescue --inscribe --river --compact
 | `test:night` | Sample the final image at the belfry, gate, garden, forge, river, flood and dawn. Check the two weather and brightness options, menu bounds at three sizes and settings after reload. Add `-- --compare /path/to/1.6/Mednoyar.html` to compare the opening against 1.6. |
 | `test:gallery` | Inspect locked and unlocked rosters, fight and reload with every class, rotate each hero, check retained equipment and examine a late river save |
 | `test:smoke` | Start from the offline HTML, attack, evade, save, reload, inspect gear, choose an element and advance |
-| `test:layouts` | Fonts, settings, menus, combat HUD and rendered pixels at five desktop sizes |
+| `test:layouts` | Fonts, settings, menus, combat HUD and rendered pixels at seven desktop sizes from 1024×640 to 1920×1080, including 1280×800 and 1366×768 |
 | `test:controls` | Mouse targeting, both buttons, world seed, zoom, mute, pickup path, equipment and reload |
 | `test:defeat` | Fall, reload at the last-chance prompt, revive, lose, retry the same seed and surrender |
 | `test:perf` | Frame intervals on both quality settings |
@@ -140,6 +168,6 @@ For the web build, run `npm start` and execute `npm run test:smoke -- --web` or 
 
 Use `--compact` on a full journey to keep just the key screenshots. The optional `--software` flag selects SwiftShader for diagnostics on machines without a usable GPU.
 
-The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The smoke, layout, transfer, midnight, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Add `--court` to fight a different master at the start of each district. Set `SCHOOLS=kite,kite,kite` for a specialist run. Timing, drops and the final build vary between runs.
+The WebKit tests verify silent playback state. Music clock and mute-toggle checks use Chromium's `--mute-audio` mode. Offline file tests block network access. The language, smoke, layout, transfer, midnight, tide and defeat tests use the standard player entry point. Automated navigation and frame measurements use `?inspect=1` for read-only snapshots. The driver sends actual keyboard and mouse events. The proof route starts from seed 848131773 and favors lightning with the guard or frost with the Stargazer. With `--rescue`, the guard favors fire and tries all three timed rescues, collecting both keys each time and switching companions between fights. Run with `--inscribe` to try different pair effects, challenge the two masters in all nine eligible rooms and check their rewards. Add `--court` to fight a different master at the start of each district. Set `SCHOOLS=kite,kite,kite` for a specialist run. Timing, drops and the final build vary between runs.
 
 Local captures go to `output/playwright/`. The test output is excluded from the repository.

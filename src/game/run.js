@@ -64,7 +64,8 @@ export class Run {
   get weapon(){return this.hero.equip.weapon.gear;}
   emit(type,data){this.events.push({type,data});}
   takeEvents(){const q=this.events;this.events=[];return q;}
-  tell(text){this.emit('notice',text);}
+  // Keep variable parts separate until the HUD chooses a language.
+  tell(...parts){this.emit('notice',parts);}
   fx(kind,at,duration,extra={}){
     if(this.effects.length>280)this.effects.shift();
     this.effects.push({id:this.fxId++,kind,x:at.x,z:at.z,duration,life:duration,...extra});
@@ -136,7 +137,7 @@ export class Run {
     if(e.type==='anchor'){
       this.counts.anchors++;
       if(this.counts.anchors===2)wave(this,++this.wave);
-      this.tell('Разбито якорей • '+this.counts.anchors+' из 3');
+      this.tell('Разбито якорей • ',this.counts.anchors,' из 3');
     }
     this.orbs.push({x:e.x,z:e.z,id:this.id++,kind:'coin',worth:e.boss?35:e.elite?8:this.random.int(1,3),start:this.time});
     if(h.hp<this.stats.maxHp*.857&&this.random()<.112){
@@ -337,7 +338,7 @@ export class Run {
     h.attackCd=this.clear?0:linked?.031:.126;h.switchCd=this.clear?0:1.17;
     h.swapCount++;this.statRefresh();
     this.emit('change');this.fx('burst',h,.284,{size:linked?1.911:1.02,color:linked?0xffcc5c:0xe2dbcb});
-    if(linked)this.tell('Связка • '+this.stats.weapon.swing);
+    if(linked)this.tell('Связка • ',this.stats.weapon.swing);
     this.saveSoon();
     return true;
   }

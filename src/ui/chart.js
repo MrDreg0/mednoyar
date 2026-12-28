@@ -1,3 +1,4 @@
+import {tr} from '../locale/index.js';
 import {echoPose} from '../game/echo.js';
 import {DX,DZ,RX,RZ,TAU,TILT} from '../math.js';
 import {rarity,districts} from '../game/catalog.js';
@@ -52,9 +53,9 @@ export function drawChart(ctx,g,w,h){
     diamond(0,y,2.8,'#ebbd77');
   }
   ctx.fillStyle='#ecd5ad';ctx.font='700 '+(22*k)+'px Cormorant, serif';
-  ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(r.title,0,top+27*k);
+  ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(tr(r.title),0,top+27*k);
   for(const direction of [-1,1]){
-    const start=(ctx.measureText(r.title).width/2+12*k)*direction;
+    const start=(ctx.measureText(tr(r.title)).width/2+12*k)*direction;
     line(start,top+27*k,direction*(size/2-34*k),top+27*k,'#b78d5070');
     diamond(direction*(size/2-34*k),top+27*k,4*k,'#cfac6b');
   }
@@ -133,7 +134,7 @@ export function drawChart(ctx,g,w,h){
   ctx.strokeStyle='#13212a';ctx.lineWidth=2.3;ctx.stroke();ctx.fillStyle=colors.you;ctx.fill();
   ctx.restore();
   const labels=Object.keys(legend).filter(t=>entries.has(t));
-  const desc=t=>t==='gate'&&!g.stage?'Колокол':t==='chief'&&g.boss?'Смотритель':legend[t];
+  const desc=t=>t==='gate'&&!g.stage?tr('Колокол'):t==='chief'&&g.boss?tr('Смотритель'):tr(legend[t]);
   ctx.font='500 '+(15*k)+'px Alegreya, sans-serif';
   const widths=labels.map(key=>ctx.measureText(desc(key)).width+(labels.length>5?25:32)*k);
   const span=widths.reduce((a,b)=>a+b,0);
@@ -172,8 +173,8 @@ export function floorPlan(r,index) {
     return '<path d="M'+fixed(x-k)+' '+y+'v-'+fixed(up)+'h'+fixed(2*k)+'v'+fixed(up)+'q-'+fixed(k)+' '+fixed(.98*k)+' -'+fixed(k*2)+' 0" fill="#231c21" stroke-width=".64"/>'+ring(x,fixed(y-up),k,'fill="#674931" stroke-width=".75"');
   };
   const medallion=r.bell||r.goal==='hands'||r.goal==='boss'?ring(ox,oz,r.radius*scale,'stroke-width="1.2"')+ring(ox,oz,(r.radius-.47)*scale,'stroke-dasharray="2 3"'):'';
-  const desc=districts[r.act].name+' · '+r.title;
-  return '<svg class="sketch" viewBox="0 0 266 110" role="img" aria-label="План площадки '+desc+'" xmlns="http://www.w3.org/2000/svg">'+
+  const desc=tr(districts[r.act].name)+' · '+tr(r.title);
+  return '<svg class="sketch" viewBox="0 0 266 110" role="img" aria-label="'+tr('План площадки ')+desc+'" xmlns="http://www.w3.org/2000/svg">'+
     '<defs><linearGradient id="floor'+index+'" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".17"/><stop offset="1" stop-color="currentColor" stop-opacity=".03"/></linearGradient></defs>'+
     '<g fill="none" stroke="currentColor" stroke-linejoin="round"><polygon transform="translate(0 4)" points="'+outline+'" opacity=".47" stroke-width=".8"/>'+
     '<polygon points="'+outline+'" fill="url(#floor'+index+')" stroke-width="1.3"/>'+

@@ -1,4 +1,4 @@
-import {session} from './session.mjs';
+import {session,expected,testLanguage} from './session.mjs';
 import {receive} from './test-files.mjs';
 import {keys} from '../src/game/storage.js';
 import {VERSION} from '../src/game/run.js';
@@ -80,7 +80,7 @@ await session(async({page:p,shot})=>{
   await key('Escape');await click('savequit');await click('chronicle');
   const copy={name:'Saved.json',mimeType:'application/json',buffer:Buffer.from(raw)};
   await load({...copy,buffer:Buffer.from('{"format":"broken"}')});
-  assert.match(await p.locator('.panel h1').innerText(),/не подходит/);
+  assert.match(await p.locator('.panel h1').innerText(),expected(/Invalid Save/,/не подходит/));
   assert.equal((await readActive()).data.seed,272727);
   await key('Escape');await load(copy);await shot('confirm');
   await key('Escape');
@@ -100,11 +100,15 @@ if(process.argv.includes('--fresh')){
     const click=act=>p.locator('[data-act="'+act+'"]:visible').last().click({timeout:45000});
     const journey=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),keys().journey);
     assert.equal(await journey(),null);
+    const destination=process.argv.includes('--switch-language')?expected('ru','en'):testLanguage;
+    if(destination!==testLanguage)await click('language:'+destination);
     await click('chronicle');
     const chooser=p.waitForEvent('filechooser');await click('import');
     await (await chooser).setFiles({name:'Earlier.json',mimeType:'application/json',buffer:Buffer.from(older||exported)});
     await click('adopt');await p.reload();
     const imported=await journey();
+    assert.equal(await p.locator('html').getAttribute('lang'),destination);
+    assert.equal(await p.locator('#play').innerText(),destination==='ru'?'Продолжить':'Continue');
     assert.equal(imported.version,VERSION);
     assert.equal(imported.data.seed,testSeed);
     assert.deepEqual(imported.data.hero,reference.data.hero);

@@ -63,7 +63,7 @@ export function riverTick(g,dt,wave){
       if(a.charge===1){
         g.fx('peal',a,.67,{size:5.22,color:0xffcf68});g.emit('bell');
         t.next++;gain(g,22);
-        g.tell('Маяки горят • '+t.next+' из 3');
+        g.tell('Маяки горят • ',t.next,' из 3');
         wave(g,++g.wave);g.saveSoon();
       }
     }
@@ -154,7 +154,7 @@ export function shelter(g,t){
     if(t.skiff){
       const boats=g.tide.convoy;
       if(!boats.some(b=>b.id===t.skiff))boats.push({x:t.x,z:t.z,id:t.skiff});
-      g.tell('Лодки спасены • '+boats.length+' из 2 • E для залпа');
+      g.tell('Лодки спасены • ',boats.length,' из 2 • E для залпа');
       g.fx('peal',t,.65,{size:5.1,color:0xffd479});
     }else g.tell('Маяк укрыл вас • щит и звон');
     return true;

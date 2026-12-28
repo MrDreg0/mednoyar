@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {rng,DX,DZ,RX,RZ,TILT} from '../src/math.js';
 import {makeRoom,nextRoutes} from '../src/game/rooms.js';
 import {chartBounds,floorPlan} from '../src/ui/chart.js';
+import {tr,selectLanguage} from '../src/locale/index.js';
 import {Input} from '../src/ui/input.js';
 
 test('local chart fits every corner of all six layouts and the starting bridge',()=>{
@@ -21,10 +22,14 @@ test('local chart fits every corner of all six layouts and the starting bridge',
         assert.ok(Math.abs((x-midX)*DX+(z-midZ)*DZ)*TILT*scale<=h/2+1e-6);
       }
     }
-    const plan=floorPlan(r,1);
-    assert.doesNotMatch(plan,/NaN|Infinity|undefined/);
-    assert.ok(plan.includes(r.title));
-    assert.equal(plan,floorPlan(makeRoom(r),1));
+    for(const lang of ['ru','en']){
+      selectLanguage(lang);
+      const plan=floorPlan(r,1);
+      assert.doesNotMatch(plan,/NaN|Infinity|undefined/);
+      assert.ok(plan.includes(lang==='ru'?r.title:tr(r.title)));
+      if(lang==='en')assert.doesNotMatch(plan,/\p{Script=Cyrillic}/u);
+      assert.equal(plan,floorPlan(makeRoom(r),1));
+    }
   }
 });
 

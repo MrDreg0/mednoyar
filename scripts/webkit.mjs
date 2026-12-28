@@ -31,6 +31,8 @@ try{
     await p.locator('#play').waitFor({state:'visible',timeout:35000});
     assert.equal(await p.evaluate(key=>JSON.parse(localStorage.getItem(key))?.audio,k.prefs),false);
     assert.ok(await p.evaluate(()=>document.querySelector('#field')?.getContext('webgl2')));
+    // Existing preferences without a language key retain the Russian UI.
+    assert.equal(await p.locator('html').getAttribute('lang'),'ru');
     await click(p,'settings');
     assert.match(await visible(p,'toggle:audio').innerText(),/Выкл/);
     await press('Escape');

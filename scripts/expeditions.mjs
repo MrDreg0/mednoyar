@@ -1,6 +1,7 @@
 // Repeatable mixed campaigns. A legitimate death is a result. Getting stuck,
 // skipping a boss or leaving the hero in a non-finite state is a failure.
 import assert from 'node:assert/strict';
+import {tr} from '../src/locale/index.js';
 import {drive} from '../tests/driver.mjs';
 import {rng} from '../src/math.js';
 import {vows,uniques} from '../src/game/catalog.js';
@@ -36,7 +37,7 @@ for(let i=0;i<cases;i++){
     const {game:g,win,stage}=drive(options);
     const type=track+' '+(win?'win':g.over?'loss':'unfinished');
     results[type]=(results[type]||0)+1;
-    if(!win)console.log('Case',i+1,type,heroClass,element,'Fracture',danger,'room',stage,g.room.title);
+    if(!win)console.log('Case',i+1,type,heroClass,element,'Fracture',danger,'room',stage,tr(g.room.title));
     assert.ok(g.over,JSON.stringify([stage,g.room.goal,g.hero.x,g.hero.z,g.foes.length,g.roomTime,g.sky]));
     assert.ok(Number.isFinite(g.hero.hp+g.hero.x+g.hero.z+g.time+g.hero.gold));
     if(win){
