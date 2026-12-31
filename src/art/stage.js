@@ -214,7 +214,11 @@ export class Stage extends View{
     this.focus.set(mix(this.title.x,x,intro)+a*Math.cos(T*136.3),mix(this.title.y,eye.y,intro)+a*Math.sin(T*113.7)*.354,mix(this.title.z,z,intro)+a*Math.sin(T*89.64));
     this.prologue=1-intro;
     this.focus.y+=.644*this.prologue;
-    const normal=(this.settings.zoom||1)*(summit?.909:g.boss?.998:g.sky?.994:1.104);
+    // Keep the hero legible in portrait. The paired seals still use the
+    // wider shot below, and the player's zoom setting remains independent.
+    const portrait=this.touch?clamp((1-this.w/this.h)*.62,0,.32):0;
+    const zoom=this.settings.zoom||1;
+    const normal=(zoom+portrait*clamp((1.42-zoom)/.42))*(summit?.909:g.boss?.998:g.sky?.994:1.104);
     this.zoom=mix(.914,mix(normal,Math.min(normal,frame.zoom??normal),this.plateView),intro);
     if(g.modal==='win'){
       if(!this.arrival)this.arrival=T;

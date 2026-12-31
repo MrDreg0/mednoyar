@@ -1,16 +1,34 @@
 MEDNOYAR · THE LAST BELL RINGER
-Version 2.1 · Astra-based · Created with Astra Persistent
+Version 2.2 · Astra-based · Created with Astra Persistent
 
-Open Mednoyar.html in a desktop browser with WebGL 2. The file contains
-the complete game. Once downloaded, it needs no server or connection.
+Open the hosted game in a WebGL 2 browser on a phone, tablet or desktop.
+For offline desktop play, open Mednoyar.html in your browser. The file
+contains the complete game. It needs no server or connection.
 
 LANGUAGE
 
-Use EN / RU at the top right of the title screen or the top left of
-Choose Hero and Settings. During a run, press Esc and open Settings.
+Use EN / RU at the top of the title screen, Choose Hero or Settings.
+During a run, open Settings from Pause or press Esc and open Settings.
 The switch takes effect immediately. The browser remembers the choice
 when local storage is available. New players start in English. Existing
 players keep Russian until they choose English.
+
+ON A TOUCHSCREEN
+
+Tap Choose Hero and Start Run. Drag the left stick and hold the weapon
+on the right to attack with auto-aim. Touch and drag on the battlefield
+for manual aim. Tap the blue chevrons to dash, the button above your
+weapon for its technique or the red flask to drink a potion.
+
+Use the bell at full resonance, the star pattern for a constellation,
+the elemental symbol to cast, a second weapon to swap or the hourglass
+to call an echo. Pause → Controls shows your current icons.
+
+Tap the nearby prompt to interact. Tap loot to approach it after battle.
+Use the travel button for the bell or gate. Open the bag for Equipment,
+stamps and companions. Hold the folded map to see the arena. Combat
+continues while the map is open. Save from the pause menu.
+Rotate to landscape if the game is embedded in a small frame.
 
 THE FIRST BELL
 
@@ -111,7 +129,7 @@ The mouse wheel adjusts the camera.
 
 Use Esc → Save and Quit, then Continue in the same browser at the same
 address. Moving a file may hide a previous save. An offline file and
-a hosted game use separate storage. Version 2.1 uses the 2.0 save format.
+a hosted game use separate storage. Version 2.2 uses the 2.0 save format.
 
 To move a save, use Chronicle → Export Save or Esc → Export Save.
 At the destination, choose Chronicle → Import Save. Review the preview.

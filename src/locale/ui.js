@@ -1,6 +1,15 @@
 // Russian source phrases double as stable keys for saved names and game events.
 // Keep the strings free of markup. UI code supplies icons, numbers and hotkeys.
 export default {
+  // Touch
+  "Скрыть интерфейс": "Hide interface",
+  "Скрыть интерфейс · касание для возврата": "Hide interface · tap to return",
+  "Стик слева · удерживайте оружие справа": "Drag left stick · hold weapon to attack",
+  "Ведите стик для движения": "Drag the stick to move",
+  "Удерживайте для атак с автоприцелом": "Hold to attack with auto-aim",
+  "Удерживайте для карты": "Hold to see the arena map",
+  "Пауза и настройки": "Pause and settings",
+
   // Shell
   "Язык": "Language",
   "Английский": "English",

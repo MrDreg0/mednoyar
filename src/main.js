@@ -44,13 +44,13 @@ class App {
     this.home();
     if(!this.storage)this.toast(tr('Хранилище недоступно • сохраняйте поход в файл через Esc'),6000);
     else if(this.migrated)this.toast(tr('Перенесена летопись из 1.')+(this.migrated-1)+tr(' • старые данные сохранены'),4400);
-    window.addEventListener('resize',()=>this.queueResize());
+    window.addEventListener('resize',()=>{this.input.touch.cancel();this.queueResize();});
     window.addEventListener('blur',()=>this.unfocus());
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)this.unfocus();
       this.sound.suspend(document.hidden);
     });
-    window.addEventListener('pagehide',()=>this.save());
+    window.addEventListener('pagehide',()=>{this.input.touch.cancel();this.save();});
     el('field').addEventListener('webglcontextlost',e=>{
       e.preventDefault();this.contextLost=true;this.unfocus();
       this.stage.releaseGpu();
@@ -168,6 +168,7 @@ class App {
   }
   start(forceSeed){
     this.sound.unlock();
+    if(this.input.touch.enabled)el('toasts').textContent='';
     const loaded=forceSeed==null&&this.resume;
     const memory=forceSeed!=null?this.run.hero.memory:
       this.profile.wins>0&&this.profile.found.includes(this.profile.memory)?this.profile.memory:null;
@@ -184,6 +185,7 @@ class App {
   }
   redraw(){
     const g=this.run,modal=this.overlay||g.modal;
+    const same=this.shown===modal;
     this.shown=modal;
     const page=el('landing'),box=el('modal');
     page.hidden=!!g.started||this.photo;
@@ -194,7 +196,9 @@ class App {
     page.inert=!!modal;
     el('hud').inert=!!modal;
     box.hidden=!modal||this.photo;
+    const scroll=same?box.scrollTop:0;
     box.innerHTML=modal?modalFor(this):'';
+    if(this.input.touch.enabled)box.scrollTop=scroll;
     el('ui').classList.toggle('photo',this.photo);
     el('ui').classList.toggle('summit',modal==='win');
     document.body.classList.toggle('playing',g.started&&!modal&&!this.photo);
@@ -307,6 +311,8 @@ class App {
         return;
       }
       case 'play':this.start();return;
+      case 'next':if(!g.modal&&!this.overlay)this.goToExit();return;
+      case 'photo':if(this.overlay==='pause'||!this.overlay&&g.modal==='win')this.togglePhoto();return;
       case 'export':this.exportRun();return;
       case 'import':this.importRun();return;
       case 'adopt':this.acceptImport();return;
@@ -391,6 +397,9 @@ class App {
       default:return;
     }
     this.events();this.redraw();this.save();
+    if(this.input.touch.enabled&&(name==='select'||name==='offer')){
+      document.querySelector('.inventory .inspect')?.scrollIntoView({block:'nearest'});
+    }
     if(name==='memory'&&this.overlay==='chronicle'&&Object.hasOwn(uniques,arg)){
       document.querySelector('[data-act="memory:'+arg+'"]')?.scrollIntoView({block:'nearest'});
     }

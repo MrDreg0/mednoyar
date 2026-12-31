@@ -1,4 +1,4 @@
-import {tr,quote,decimal} from '../locale/index.js';
+import {tr,quote,decimal,touchMode} from '../locale/index.js';
 import {hasEcho,secondsStored,echoCooldown} from '../game/echo.js';
 import {plateRadius} from '../game/spire.js';
 import {masks,maskKeys,rank} from '../game/masks.js';
@@ -18,13 +18,13 @@ import {drawChart} from './chart.js';
 export const el=id=>document.getElementById(id);
 export const label=(id,s)=>{const e=el(id); if(e&&e.textContent!==String(s))e.textContent=s;};
 export const bar=(id,ratio)=>{const e=el(id);if(e)e.style.transform='scaleX('+clamp(ratio)+')';};
-export const keycap=s=>'<kbd>'+s+'</kbd>';
-export const tool=(action,glyph,name,short='')=>`<button class="tool" data-act="${action}" title="${name}${short?' · '+short:''}" aria-label="${name}">${icon(glyph,21)}</button>`;
+export const keycap=s=>touchMode?'':'<kbd>'+s+'</kbd>';
+export const tool=(action,glyph,name,short='')=>`<button class="tool" data-act="${action}" title="${name}${short&&!touchMode?' · '+short:''}" aria-label="${name}">${icon(glyph,21)}</button>`;
 export const countTime=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');
 function skill(key,mark,glyph,name,help,color='#f8d494'){
   return `<button class="skill" id="key-${key}" style="--skill:${color}" data-act="skill:${key}" aria-label="${name}" title="${name} · ${help}">
     <span class="seal">${icon(glyph,32)}<span class="cover"></span><strong></strong></span>
-    <kbd>${mark}</kbd></button>`;
+    ${keycap(mark)}</button>`;
 }
 function task(g) {
   if(g.duel?.guard)return tr('Точный рывок сломает защиту • Пробел');
@@ -65,7 +65,7 @@ export class Hud {
     const dpr=this.dpr=Math.min(devicePixelRatio,1.55);
     this.canvas.width=innerWidth*dpr;this.canvas.height=innerHeight*dpr;
     this.ctx.setTransform(dpr,0,0,dpr,0,0);
-    this.w=innerWidth;this.h=innerHeight;
+    this.w=innerWidth;this.h=innerHeight;this.insets=null;
   }
   create(g) {
     const h=g.hero,w=g.stats.weapon,b=elements[h.element];
@@ -104,13 +104,18 @@ export class Hud {
         ${hasEcho(g)?skill('echo','U','hourglass',tr('Эхо пути'),tr('Повторяет ваши движения, удары, Q и E за последние четыре секунды. Урон меньше.'),'#7afaf2'):''}
         ${skill('potion','R','potion',tr('Живая кровь'),tr('Восстанавливает здоровье'),'#ff7568')}
       </div>
+      ${touchMode?`<button id="stick" data-pad="stick" aria-label="${tr('Движение по экрану')}"><i></i></button>
+      <button id="next" data-act="next" hidden>${icon(g.stage?'route':'bell',21)}<span>${tr(!g.stage?'Ударить в колокол':g.stage===12?'Выбрать последний путь':g.stage===16?'Встретить рассвет':'Перейти дальше')}</span></button>
+      <div id="touch-hint" hidden>${tr('Стик слева · удерживайте оружие справа')}</div>`:''}
       <div id="hudTools">
-        ${tool('bag','bag',tr('Снаряжение'),'I')}${tool('help','manual',tr('Управление'),'C')}${tool('pause','pause',tr('Пауза'),'Esc')}
+        ${touchMode?`<button class="tool" data-pad="map" aria-label="${tr('Удерживайте для карты')}">${icon('route',22)}</button>`:''}
+        ${tool('bag','bag',tr('Снаряжение'),'I')}${touchMode?'':tool('help','manual',tr('Управление'),'C')}${tool('pause','pause',tr('Пауза'),'Esc')}
       </div>
       <div id="guide"><span>${keycap('WASD')}${tr(' Движение')}</span><span>${keycap(tr('ЛКМ'))}${tr(' Удар')}</span><span>${keycap(tr('ПКМ'))}${tr(' Приём')}</span><span>${keycap(tr('Пробел'))}${tr(' Рывок')}</span><span>${keycap('J')}${tr(' Автоприцел')}</span>${h.vow==='mage'?'<span>'+keycap('T')+tr(' Звезда')+'</span>':'<span>'+keycap('F')+tr(' Колокол')+'</span>'}</div>
       <div id="context"></div><div id="link-tip" hidden></div>
-      <div id="interact" hidden><button data-act="skill:interact"><kbd>F</kbd><span></span></button></div>
+      <div id="interact" hidden><button data-act="skill:interact">${touchMode?icon('seal',21):keycap('F')}<span></span></button></div>
     `;
+    this.insets=null;this.app.input.touch.repaint();
   }
   cooldown(k,left,total,qty=undefined) {
     const box=el('key-'+k);
@@ -221,6 +226,17 @@ export class Hud {
     el('guide').hidden=!(g.stage===0&&!g.clear&&g.time<20&&this.tips);
     const next=g.nearby(),action=el('interact');
     action.hidden=!next;
+    if(touchMode){
+      if(!this.insets){
+        const css=getComputedStyle(document.body);
+        this.insets=Object.fromEntries(['l','r','t','b'].map(k=>[k,parseFloat(css.getPropertyValue('--safe-'+k))||0]));
+      }
+      // Don't put travel under a finger finishing the last combo.
+      el('next').hidden=!g.clear||g.time-g.clearAt<.35;
+      // The travel button already rings the bell / opens the gate from anywhere.
+      if(next?.kind==='exit')action.hidden=true;
+      el('touch-hint').hidden=el('guide').hidden||g.time>9||!!next;
+    }
     if(next){
       const text=action.querySelector('span');
       if(text.textContent!==tr(next.label))text.textContent=tr(next.label);
@@ -326,7 +342,7 @@ export class Hud {
       if(p.x<-20||p.x>this.w+20||p.y<-15||p.y>this.h+28)continue;
       ctx.font=(bold?'700 ':'500 ')+'14px Alegreya, sans-serif';
       const w=ctx.measureText(tr(d.item.name)).width+14;
-      const x=clamp(p.x,12+w/2,this.w-12-w/2);
+      const x=clamp(p.x,12+w/2+(this.insets?.l||0),this.w-12-w/2-(this.insets?.r||0));
       const y=clamp(p.y,20,this.h-26);
       const coversHero=yy=>Math.abs(x-boots.x)<w*.5+v.ppm*.6&&yy>headroom.y-13&&yy<boots.y+11;
       const overlaps=yy=>coversHero(yy)||projected.some(q=>Math.abs(q.y-yy)<22&&Math.abs(q.x-x)<(w+q.w)*.5+5);
@@ -356,7 +372,11 @@ export class Hud {
         ctx.ellipse(p.x,p.y,12,6,0,0,TAU);ctx.stroke();
       }
       const {x,y}=project(target,g.stage?1.721:2.53);
-      this.tag(x,y+Math.sin(T*2)*3,g.stage?tr('Врата'):tr('Колокол'),'#ffdb89',16,true,true);
+      let labelY=y+Math.sin(T*2)*3;
+      if(touchMode){
+        while(projected.some(q=>Math.abs(q.x-x)<q.w/2+38&&Math.abs(q.y-labelY)<24))labelY-=24;
+      }
+      this.tag(x,labelY,g.stage?tr('Врата'):tr('Колокол'),'#ffdb89',16,true,true);
       this.edge(target,0xffcf6a,true);
       if(this.mapHeld||g.time-g.clearAt>2)for(const d of g.drops)this.edge(d,parseInt(rarity[d.item.tier].color.slice(1),16),false);
     }else{
@@ -372,8 +392,11 @@ export class Hud {
   edge(p,color,large){
     const v=this.app.stage,{x,y}=v.project(p.x,p.z,.86);
     const w=this.w,h=this.h,dx=x-w/2,dy=y-h/2;
-    if(y>19&&x>20&&x<w-20&&y<h-23)return;
-    const t=Math.min((w/2-34)/Math.abs(dx),(h/2-49)/Math.abs(dy)),ctx=this.ctx;
+    const inset=this.insets;
+    const side=inset?(dx<0?inset.l:inset.r):0,end=inset?(dy<0?inset.t:inset.b):0;
+    if(y>19+end&&x>20+side&&x<w-20-side&&y<h-23-end)return;
+    const pad=inset?Math.min(h*.235,dy<0?117:115):49;
+    const t=Math.min((w/2-34-side)/Math.abs(dx),(h/2-pad-end)/Math.abs(dy)),ctx=this.ctx;
     ctx.save();
     ctx.translate(w/2+dx*t,h/2+dy*t);
     ctx.rotate(Math.atan2(dy,dx));ctx.scale(large?1.23:.84,large?1.23:.84);

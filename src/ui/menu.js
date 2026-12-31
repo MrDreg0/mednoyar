@@ -1,4 +1,4 @@
-import {language,tr,quote,decimal} from '../locale/index.js';
+import {language,tr,quote,decimal,touchMode} from '../locale/index.js';
 import {districtAt,invitation} from '../game/court.js';
 import {masks,maskKeys,rank} from '../game/masks.js';
 import {forgeSlots,harmonies,markedItem,previewPair,stamps,stampList} from '../game/enamel.js';
@@ -16,13 +16,14 @@ const statText=(key,v)=>(v>0?'+':'')+v+stats[key].unit+' '+tr(stats[key].name).t
 const gold=n=>`<span class="gold">${icon('coin',16)}${n}</span>`;
 const back=()=>btn('back',tr('Назад'),'','quiet');
 const close=()=>tool('back','close',tr('Закрыть'),'Esc');
-const numbered=(i)=>`<kbd>${i+1}</kbd>`;
+const numbered=i=>keycap(i+1);
 const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
 const actionRow=(...actions)=>`<footer>${actions.join('')}</footer>`;
 const title=(small,big,desc='')=>`<div class="kicker">${small}</div><h1>${big}</h1>${desc?'<p class="lead">'+desc+'</p>':''}`;
 const art=(name,c='#eac68b')=>`<div class="emblem" style="--accent:${c}">${icon(name,45)}</div>`;
 const framed=(content,kind='',canClose=true)=>`<section class="panel ${kind}">${canClose?close():''}${content}</section>`;
-const trait=(p,h)=>`<div class="trait" title="${tr(p.text)}">${icon(p.icon,18)} <span>${tr(p.name)}</span><b>${roman[(h.perks[p.key]||1)-1]}</b></div>`;
+const trait=(p,h)=>`<div class="trait" title="${tr(p.text)}">${icon(p.icon,18)} <span>${tr(p.name)}</span>${h?'<b>'+roman[(h.perks[p.key]||1)-1]+'</b>':''}</div>`+
+  (touchMode?'<p class="note">'+tr(p.text)+'</p>':'');
 const cue=(key,description)=>`<div class="hint"><strong>${key.split('|').map(keycap).join(' ')}</strong><span>${description}</span></div>`;
 
 function languages(){
@@ -44,7 +45,7 @@ export function landing(a){
     </div>
     <div class="start-area">
       <button id="play" data-act="play"><i></i><span>${save?tr('Продолжить'):tr('Вступить в бой')}</span><i></i></button>
-      <small>${save?tr(save.room.title)+tr(' · Ур. ')+save.hero.level:'Enter'}</small>
+      <small>${save?tr(save.room.title)+tr(' · Ур. ')+save.hero.level:touchMode?tr('Стик слева · удерживайте оружие справа'):'Enter'}</small>
     </div>
     <div class="landing-right">${btn('help',tr('Управление'),'manual','simple')}</div>
   </div>`;
@@ -161,7 +162,9 @@ function bag(a){
         </div>
       </div>
       <div class="hero-stats"><h4>${tr('Показатели')}</h4>${displayStats(g)}
-      ${h.memory&&uniques[h.memory]?'<h4>'+tr('Память')+'</h4><div class="trait" title="'+tr(uniques[h.memory].text)+'">'+icon(uniques[h.memory].icon,18)+' <span>'+tr(uniques[h.memory].name)+'</span></div>':''}
+      ${h.memory&&uniques[h.memory]?'<h4>'+tr('Память')+'</h4>'+trait(uniques[h.memory]):''}
+      ${touchMode&&h.companion?trait(familiars[h.companion]):''}
+      ${touchMode&&g.stats.harmony?trait({...harmonies[g.stats.harmony],icon:stamps[h.equip.weapon.stamp].icon}):''}
       ${learned(h)}<h4>${h.element?tr(elements[h.element].name):tr('Таланты')}</h4><div class="traits">${Object.keys(h.perks).map(k=>trait(perks[k],h)).join('')||'<p class="note">'+tr('Первый талант откроется на втором уровне.')+'</p>'}</div></div>
     </div>
     ${actionRow(g.clear?smithLink(h):'',h.companion?btn('pet',tr(familiars[h.companion].name)+' · '+h.friends[h.companion]+(g.clear&&h.rescues>1?tr(' • Сменить'):''),familiars[h.companion].icon,'minor',!g.clear||Object.keys(h.friends).length<2):'',btn('back',tr('Вернуться ')+keycap('I'),'arrow','quiet'))}`,'equipment');
@@ -272,7 +275,7 @@ function powers(g){
     return `<button class="choice" style="--accent:${accent}" data-act="${elem?'element':'talent'}:${key}">
       ${numbered(i)}${art(p.icon,accent)}
       <h3>${tr(p.name)}</h3>
-      ${elem?'<p>'+tr(p.passive)+'</p><div class="prizes"><b>Q · '+tr(p.skill)+'</b><p>'+tr(p.action)+'</p></div>':'<small>'+tr('Ранг ')+(rank+1)+tr(' из ')+p.limit+'</small><p>'+tr(p.text)+'</p>'}
+      ${elem?'<p>'+tr(p.passive)+'</p><div class="prizes"><b>'+(touchMode?'':'Q · ')+tr(p.skill)+'</b><p>'+tr(p.action)+'</p></div>':'<small>'+tr('Ранг ')+(rank+1)+tr(' из ')+p.limit+'</small><p>'+tr(p.text)+'</p>'}
       ${elem&&h.vow==='mage'?'<p class="nova-copy"><b>'+tr('Сверхновая')+'</b> · '+nova[key]+'</p>':''}
       </button>`;
   }).join('');
@@ -280,11 +283,32 @@ function powers(g){
     'attune',elem);
 }
 
+function touchGuide(g){
+  const row=(glyph,description)=>`<div class="hint"><strong>${icon(glyph,24)}</strong><span>${description}</span></div>`;
+  const tech={sword:'spin',pike:'ram',crossbow:'volley',staff:'spin'};
+  return row('stick',tr('Ведите стик для движения'))+
+    row(g.weapon,tr('Удерживайте для атак с автоприцелом'))+
+    row(tech[g.weapon],tr('Особый приём оружия'))+
+    row('dash',tr('Рывок с неуязвимостью, 2 заряда'))+
+    (g.hero.vow==='mage'?row('weave',tr('Поставить звезду • 32 маны')):'')+
+    row(elements[g.hero.element]?.icon||'storm',tr('Навык выбранной стихии'))+
+    row('bell',tr('Большой звон при полном заряде'))+
+    row('potion',tr('Глоток живой крови'))+
+    row(g.hero.reserve?.gear||'cross',tr('Сменить основное и запасное оружие'))+
+    row('hourglass',tr('Эхо пути в Башне Полуночи'))+
+    row('seal',tr('Взять предмет или действовать рядом'))+
+    row('route',tr('Удерживайте для карты'))+
+    row('bag',tr('Между боями клейма или смена спутника'))+
+    row('pause',tr('Пауза и настройки'))+
+    row('expand',tr('Скрыть интерфейс · касание для возврата'));
+}
+
 function guide(a) {
   const g=a.run,w=weapons[g.weapon],el=elements[g.hero.element];
   return framed(title(tr('Памятка звонаря'),tr('Управление'))+`
    <div class="guide-body">
      <div>
+       ${touchMode?touchGuide(g):`
        ${cue('WASD|↑↓←→',tr('Движение по экрану'))}
        ${cue(tr('ЛКМ|J'),tr('Удерживать для серии атак'))}
        ${cue(tr('ПКМ|K'),tr('Особый приём оружия'))}
@@ -299,7 +323,7 @@ function guide(a) {
        ${cue('I|Tab',tr('Снаряжение или план площадки'))}
        ${cue('G',tr('После боя сразу открыть карту пути'))}
        ${cue('N|Y',tr('Между боями клейма или смена спутника'))}
-       ${cue('Esc|M|H',tr('Пауза, звук, фоторежим'))}
+       ${cue('Esc|M|H',tr('Пауза, звук, фоторежим'))}`}
      </div>
      <div class="guide-page">
        <h3>${tr('Три голоса')}</h3><p>${tr('Пройдите три района и победите их смотрителей. Выбирайте путь у ворот. Розовые алтари дают силу на одну площадку за часть здоровья.')}</p>
@@ -409,7 +433,7 @@ function end(g,winner) {
     ${h.inscriptions||h.ordeals?'<p class="muted">'+tr('Клейма · ')+h.inscriptions+tr(' &nbsp; Срабатывания пар · ')+h.chords+tr(' &nbsp; Пробы огнём · ')+h.ordeals+'</p>':''}
     <div class="finish-loadout">${Object.values(h.equip).filter(Boolean).map(it=>'<span style="color:'+rarity[it.tier].color+'">'+icon(equipIcon(it),20)+tr(it.name)+(it.boost?' +'+it.boost:'')+'</span>').join('')}</div>
     <p class="muted">${tr(vows[h.vow].name)} · ${tr(elements[h.element]?.name)||tr('Без стихии')} · ${g.assist?tr('Щадящий режим'):g.danger?tr('Излом ')+g.danger:tr('Обычный поход')}${tr(' · Зерно ')}${g.seed>>>0}</p>
-     ${winner?'<p class="lead">'+(g.freshDanger?tr('Открыта следующая ступень Излома. '):'')+tr('В Летописи можно выбрать дар именной вещи для нового похода.')+'</p><p class="muted">'+tr('H · посмотреть на пробуждение города')+'</p>':''}
+     ${winner?'<p class="lead">'+(g.freshDanger?tr('Открыта следующая ступень Излома. '):'')+tr('В Летописи можно выбрать дар именной вещи для нового похода.')+'</p>'+(touchMode?btn('photo',tr('H · посмотреть на пробуждение города'),'expand','quiet'):'<p class="muted">'+tr('H · посмотреть на пробуждение города')+'</p>'):''}
     ${actionRow(btn('home',tr('К звоннице'),'restart','primary'),btn('repeat',tr('Тот же мир'),'route'))}`,'end-panel',false);
 }
 export function modalFor(a) {
@@ -449,7 +473,7 @@ export function modalFor(a) {
       return framed(title(tr('Новый поход'),tr('Начать сначала?'),tr('Текущий поход завершится. Ваши открытия и летопись останутся.'))+actionRow(btn('abandon',tr('Завершить поход'),'restart'),back()),'narrow');
     case 'pause':
       return framed(title(tr('Поход остановлен'),tr('Пауза'))+
-        `<div class="menu-list">${btn('back',tr('Продолжить ')+keycap('Esc'),'play','primary')}${btn('bag',tr('Снаряжение'),'bag')}${btn('help',tr('Управление'),'manual')}${btn('settings',tr('Настройки'),'gear')}${btn('savequit',tr('Сохранить и выйти'),'bell','',!a.storage)+btn('export',tr('Сохранить в файл'),'manual')}${btn('restart',tr('Новый поход'),'restart','quiet')}</div><p class="muted">${a.storage?tr('Сохраняется в этом браузере'):tr('Хранилище браузера недоступно')}</p>`,'narrow');
+        `<div class="menu-list">${btn('back',tr('Продолжить ')+keycap('Esc'),'play','primary')}${btn('bag',tr('Снаряжение'),'bag')}${btn('help',tr('Управление'),'manual')}${btn('settings',tr('Настройки'),'gear')}${touchMode?btn('photo',tr('Скрыть интерфейс'),'expand'):''}${btn('savequit',tr('Сохранить и выйти'),'bell','',!a.storage)+btn('export',tr('Сохранить в файл'),'manual')}${btn('restart',tr('Новый поход'),'restart','quiet')}</div><p class="muted">${a.storage?tr('Сохраняется в этом браузере'):tr('Хранилище браузера недоступно')}</p>`,'narrow');
     default:return '';
   }
 }

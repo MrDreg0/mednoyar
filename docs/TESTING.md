@@ -58,6 +58,28 @@ AUDIT_LANGUAGE=1 CASE=spire-en npm run test:journey -- --proof --mage --rescue -
 GAME_LANGUAGE=ru CASE=river-ru npm run test:journey -- --proof --relay --answer --river --compact
 ```
 
+## Touch checks
+
+Run these checks after `npm run release`. Use the engines installed with Playwright. Each test uses a temporary profile, blocks audio before startup and reads only its own run. To use an existing standalone Chromium Headless Shell, set `CHROMIUM_SHELL` to the binary path.
+
+```sh
+npx playwright install webkit chromium
+CURRENT=webkit npm run test:touch
+CURRENT=chromium GAME_LANGUAGE=ru DPR=2 npm run test:touch -- --standalone
+CURRENT=webkit GAME_LANGUAGE=ru npm run test:touch -- --spire
+CURRENT=chromium npm run test:touch -- --spire
+CURRENT=webkit GAME_LANGUAGE=ru npm run test:touch -- --finale --portrait --standalone
+CURRENT=chromium npm run test:touch -- --finale
+```
+
+The default entry is `dist/index.html`. With `npm start` running, set `URL=http://127.0.0.1:4178/` for the served game. The mobile check starts at Choose Hero and plays two battles with the Stargazer. It covers native taps, moving while attacking, a third contact for dash, cancellation, lost focus, pause and photo mode, loot, talents, the forge, rotation, save and resume, and switching back to a keyboard and mouse.
+
+The separate `--spire` case imports a campaign played by the simulation through the Chronicle. It exercises all nine buttons on screen, weapon switching with other fingers held down, Path Echo and fourteen layouts from a 320×180 inline preview to tablet sizes. The `--finale` case starts from the same import, then plays the Keeper fight with touch controls, recovers both minutes and checks the victory in the Chronicle. Use `--portrait` for the upright version. The test supplies representative safe-area insets because emulated devices can report zero. Captures appear under `output/playwright/touch-*`.
+
+For an inline player, start `npm start` and run `CURRENT=webkit npm run test:touch:frame` or `CURRENT=chromium GAME_LANGUAGE=ru npm run test:touch:frame`. A local parent embeds the regular game page without diagnostic flags. The test checks the hit targets in twelve embedded sizes, including a 320×180 preview, and plays through class selection, casting a star, pause, settings and attack. Chromium also swipes through hero cards while the host page stays in place. This fixture does not reproduce restrictions imposed by any particular site.
+
+Both engines use mobile viewport handling and touch-enabled profiles. Chromium sends simultaneous contacts through the browser input protocol. Playwright WebKit exposes native taps only, so the test combines these with DOM pointer events for holds and drags. Real-device checks are still useful for Safari browser bars, hardware cutouts, OS edge gestures and embedded hosts.
+
 ## Browser checks
 
 On macOS the test runner defaults to the bundled Playwright WebKit engine in a disposable profile. It disables game audio before startup and blocks remote requests from offline pages. Set `CURRENT=webkit` to select the same engine on another platform. The remaining browser defaults use Playwright's headless Chromium shell with audio muted. Install only the engine you plan to use and run the commands from the repository root.

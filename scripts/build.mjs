@@ -25,7 +25,7 @@ async function compile(){
       fonts+='@font-face{font-family:'+family+';font-weight:'+weight+';font-display:swap;src:url(data:font/woff2;base64,'+bytes.toString('base64')+') format("woff2");'+(lang==='cyrillic'?'unicode-range:U+0400-052F,U+2116;':'unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-2199,U+2212;')+'}\n';
     }
   }
-  const css=fonts+await readFile('src/style.css','utf8');
+  const css=fonts+await readFile('src/style.css','utf8')+await readFile('src/touch.css','utf8');
   const html=(await readFile('src/index.html','utf8')).replace('/*STYLE*/',()=>css)
     .replace('/*WELCOME*/',()=>script('welcome')).replace('/*GAME*/',()=>script('main'));
   await writeFile('dist/index.html',html);

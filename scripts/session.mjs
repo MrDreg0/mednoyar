@@ -1,5 +1,5 @@
 import {observeLanguage} from './language-audit.mjs';
-import { chromium, webkit } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import {VERSION} from '../src/game/run.js';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,11 +10,11 @@ export const testLanguage=process.env.GAME_LANGUAGE||'en';
 if(!['en','ru'].includes(testLanguage))throw Error('GAME_LANGUAGE must be en or ru');
 export const expected=(en,ru)=>testLanguage==='en'?en:ru;
 
-export async function session(callback,{name='default',width=1440,height=870,watch=false,limit=120,profile='preset',audit=process.env.AUDIT_LANGUAGE==='1'}={}){
+export async function session(callback,{name='default',width=1440,height=870,watch=false,limit=120,mobile=false,profile='preset',audit=process.env.AUDIT_LANGUAGE==='1'}={}){
   const out='output/playwright';
   await mkdir(out,{recursive:true});
   const shell=resolve('output/chromium/chrome-mac/headless_shell');
-  const executable=existsSync(shell)&&!process.env.CURRENT?{executablePath:shell}:process.env.CURRENT==='chrome'?{channel:'chrome'}:{};
+  const executable=process.env.CHROMIUM_SHELL?{executablePath:resolve(process.env.CHROMIUM_SHELL)}:existsSync(shell)&&!process.env.CURRENT?{executablePath:shell}:process.env.CURRENT==='chrome'?{channel:'chrome'}:{};
   const args=['--mute-audio','--disable-background-networking','--no-first-run','--enable-gpu'];
   if(process.argv.includes('--software'))args.push('--use-angle=swiftshader');
   else if(process.platform==='darwin')args.push('--use-angle=metal');
@@ -27,14 +27,18 @@ export async function session(callback,{name='default',width=1440,height=870,wat
     const local=process.env.URL||pathToFileURL(resolve(process.env.BUILD||'dist/index.html')).href;
     const url=local+(watch?'?inspect=1':'');
     const offline=url.startsWith('file:');
-    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:+process.env.DPR||1,offline:offline&&!silentEngine});
+    const device=mobile?devices[silentEngine?'iPhone 13':'Pixel 5']:null;
+    const page=await browser.newPage({
+      ...(mobile?{isMobile:true,hasTouch:true,userAgent:device.userAgent,screen:{width,height}}:{}),
+      viewport:{width,height},deviceScaleFactor:+process.env.DPR||1,offline:offline&&!silentEngine
+    });
     // WebKit's offline switch also blocks file: on certain platforms. Block
     // HTTP explicitly. Never open system browser profiles or change OS volume.
     if(audit)await page.context().addInitScript(observeLanguage);
     if(profile==='preset')await page.context().addInitScript(lang=>{
       if(!localStorage.getItem('mednoyar.language'))localStorage.setItem('mednoyar.language',lang);
     },testLanguage);
-    if(silentEngine){
+    if(silentEngine||mobile){
       if(offline)await page.context().route(/^https?:/,r=>r.abort());
       // A second mute barrier covers the intentionally empty profile as well.
       await page.context().addInitScript(()=>{

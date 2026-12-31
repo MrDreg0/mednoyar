@@ -2,6 +2,7 @@ import {renderPage,languageKey} from './page.js';
 import {itemBases,itemSuffixes} from '../game/catalog.js';
 import world from './world.js';
 import ui from './ui.js';
+import touch from './touch.js';
 
 // Names in snapshots stay in their original form. Resolve complete names and
 // all legal base + suffix pairs here, without rerolling or mutating an item.
@@ -13,7 +14,13 @@ for(const base of Object.values(itemBases).flat()){
 }
 
 export let language='en';
-export const tr=value=>language==='ru'?value:english.get(value)??value;
+export let touchMode=false;
+export function useTouch(on){touchMode=on;}
+export function tr(value){
+  const pad=touchMode&&touch.get(value);
+  if(pad)return pad[language==='ru'?0:1];
+  return language==='ru'?value:english.get(value)??value;
+}
 export const quote=value=>language==='ru'?'«'+value+'»':'“'+value+'”';
 export const decimal=(n,digits=1)=>language==='ru'?n.toFixed(digits).replace('.',','):n.toFixed(digits);
 

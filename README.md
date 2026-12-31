@@ -1,21 +1,33 @@
 # Mednoyar · The Last Bell Ringer
 
-**[Download Mednoyar 2.1 for offline play](https://github.com/MrDreg0/mednoyar/releases/download/v2.1/Mednoyar.html)** · [Release notes](https://github.com/MrDreg0/mednoyar/releases/tag/v2.1) · [Source](https://github.com/MrDreg0/mednoyar/releases/download/v2.1/Mednoyar-2.1-source.zip) · [Static site ZIP](https://github.com/MrDreg0/mednoyar/releases/download/v2.1/Mednoyar-2.1-web.zip)
+**[Download Mednoyar 2.2 for offline play](https://github.com/MrDreg0/mednoyar/releases/download/v2.2/Mednoyar.html)** · [Release notes](https://github.com/MrDreg0/mednoyar/releases/tag/v2.2) · [Source](https://github.com/MrDreg0/mednoyar/releases/download/v2.2/Mednoyar-2.2-source.zip) · [Static site ZIP](https://github.com/MrDreg0/mednoyar/releases/download/v2.2/Mednoyar-2.2-web.zip)
 
 A city hangs from copper chains above the flood. The Blind Founder is casting its bells into anchors. Restore three voices before his last hammer blow, then decide where the final peal should sound.
 
 ![Mednoyar at the Watch Belfry with the English title screen and language switch](docs/screenshots/belfry.png)
 
-**Mednoyar** is an Astra-based, single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. Play in English or Russian in a desktop browser with WebGL 2, a keyboard and a mouse.
+**Mednoyar** is an Astra-based, single-player isometric action RPG by **MrDreg0**, created with **Astra Persistent**. Play in English or Russian in a WebGL 2 browser. Use [touch controls](#play-on-a-phone) on a phone or tablet, or play with a keyboard and mouse.
 
 ## Play in English or Russian
 
-1. Save [Mednoyar.html](https://github.com/MrDreg0/mednoyar/releases/download/v2.1/Mednoyar.html) and open the downloaded file in your browser. It includes the whole game, music, effects and fonts. After download you can play offline.
-2. **EN / RU** is in the upper right on the title screen and the upper left in **Choose Hero** and **Settings**. New players start in English. A browser that already has Mednoyar progress or preferences keeps Russian until you choose another language. Change it during a run with **Esc → Settings**. Your choice is remembered in this browser when local storage is available.
-3. Press **Enter** to start or continue. Move with **WASD**, hold **J** to attack the nearest enemy and use **K** for a weapon technique. With a mouse, aim at a foe and use the left and right buttons instead.
-4. Defeat the Horned Guard and the reinforcements. Press **F** near a drop to compare gear. Ring the bell or press **G**, choose an element, then pick your next fight. Leftover gear turns into copper when you travel.
+1. On a phone, open the hosted game in a browser. For offline desktop play, save [Mednoyar.html](https://github.com/MrDreg0/mednoyar/releases/download/v2.2/Mednoyar.html) and open the downloaded file in your browser. It includes the whole game, music, effects and fonts. After download you can play offline.
+2. Find **EN / RU** at the top of the title screen, **Choose Hero** and **Settings**. New players start in English. A browser that already has Mednoyar progress or preferences keeps Russian until you choose another language. Change it during a run with **Pause → Settings** or **Esc → Settings**. Your choice is remembered in this browser when local storage is available.
+3. Tap **Start Run** or **Continue**. On a keyboard, press **Enter**. Move with **WASD**, hold **J** to attack the nearest enemy and use **K** for a weapon technique. With a mouse, aim at a foe and use the left and right buttons instead.
+4. Defeat the Horned Guard and the reinforcements. Tap a drop after the battle or press **F** nearby to compare gear. Use **Ring the bell** or press **G**, choose an element, then pick your next fight. Leftover gear turns into copper when you travel.
 
 [Heroes](#five-ways-to-start) · [Builds](#build-a-run) · [Endings](#three-ways-home) · [Controls](#controls) · [Saves](#saves) · [Build from source](#build-from-source)
+
+## Play on a phone
+
+![The Stargazer faces the Keeper of Midnight with touch controls in landscape](docs/screenshots/touch-keeper.png)
+
+The controls appear automatically on touchscreens. Both [portrait](docs/screenshots/touch-belfry.png) and landscape work. Turn the phone sideways for a wider view of an arena. On a small embedded player, use the host’s full-screen option if available.
+
+- Drag the left stick to move. Hold the large weapon button to keep attacking the nearest enemy, or touch a foe and drag on the battlefield to aim manually.
+- Tap the blue chevrons to dash in the direction of movement. The button above the weapon uses its technique. Tap the bell at full resonance for **Great Peal**. The red flask above the stick drinks a potion.
+- The Stargazer can place stars with the constellation button. After choosing an element, tap its symbol to cast. Tap a reserve weapon to swap, or the hourglass to call an echo. **Pause → Controls** shows the icons for your current build.
+- Tap the nearby prompt to interact. After a fight, tap loot to walk over and compare it. Use the travel button to ring the bell or pick the next route. Open the bag to inspect gear, temper items, apply stamps or switch companions.
+- Hold the folded map to see the arena while combat continues. Pause to change **Settings**, save, or hide the interface. Tap the scene to return from photo mode.
 
 ## Five ways to start
 
@@ -160,7 +172,7 @@ For a bright room, enable **Settings → Brighter shadows**. Switch off **Weathe
 
 ## Saves
 
-Choose **Esc → Save and Quit** to return to the title. Use **Continue** in the same browser at the same address. The 2.1 release uses the 2.0 save format. Changing language leaves your world seed, gear, discoveries and combat state intact.
+Choose **Pause → Save and Quit** or **Esc → Save and Quit** to return to the title. Use **Continue** in the same browser at the same address. Version 2.2 uses the same save format as 2.0 and 2.1. Changing language leaves your world seed, gear, discoveries and combat state intact.
 
 Moving a downloaded HTML file can change where the browser looks for a save. A hosted game and an offline file also use separate storage. To move a run, use **Chronicle → Export Save** or **Esc → Export Save**, then **Chronicle → Import Save** at the destination. Review the preview before you confirm. Discoveries merge. A file containing an active run replaces the destination run, so export a backup first. A Chronicle alone preserves your current run.
 
@@ -168,7 +180,7 @@ The language preference stays in your browser and travels separately from the sa
 
 ## Build from source
 
-Use Node.js and npm. The release was built with Node.js 26 and npm 11 on Apple silicon. Packaging uses `zip` and `unzip`. Run from the repository root or unpack the [source archive](https://github.com/MrDreg0/mednoyar/releases/download/v2.1/Mednoyar-2.1-source.zip).
+Use Node.js and npm. The release was built with Node.js 26 and npm 11 on Apple silicon. Packaging uses `zip` and `unzip`. Run from the repository root or unpack the [source archive](https://github.com/MrDreg0/mednoyar/releases/download/v2.2/Mednoyar-2.2-source.zip).
 
 ```sh
 npm ci
@@ -184,7 +196,7 @@ Open [127.0.0.1:4178](http://127.0.0.1:4178/). Press Control+C to stop. Use `npm
 | --- | --- |
 | `release/Mednoyar.html` | Standalone offline game |
 | `dist/` | Static site with relative asset URLs |
-| `release/Mednoyar-2.1-web.zip` | Eight files, including `index.html` at the archive root |
+| `release/Mednoyar-2.2-web.zip` | Eight files, including `index.html` at the archive root |
 | `npm run package` | Source archive, quick start, license and checksums after the release build |
 
 [Quick start](docs/QUICKSTART.txt) · [Visual direction](docs/STYLE.md) · [Testing and language checks](docs/TESTING.md)
@@ -192,10 +204,11 @@ Open [127.0.0.1:4178](http://127.0.0.1:4178/). Press Control+C to stop. Use `npm
 <details>
 <summary>Earlier releases and their original downloads</summary>
 
-Version 2.1 introduces English. These earlier builds and their archived screenshots are in Russian. The release notes describe the controls in English.
+Version 2.1 introduced English. Builds before 2.1 and their archived screenshots are in Russian. The release notes describe the controls in English.
 
 | Release | What to try |
 | --- | --- |
+| [2.1 · Two Languages, One City](https://github.com/MrDreg0/mednoyar/releases/tag/v2.1) | Switch languages during a run. |
 | [2.0 · The Midnight Spire](https://github.com/MrDreg0/mednoyar/releases/tag/v2.0) | Rewind your own attacks and restart the city clock. |
 | [1.9 · The Court of Masks](https://github.com/MrDreg0/mednoyar/releases/tag/v1.9) | Duel the three masters for their techniques. |
 | [1.8 · The Answering Bell](https://github.com/MrDreg0/mednoyar/releases/tag/v1.8) | Turn a last-moment dash into a weapon strike. |

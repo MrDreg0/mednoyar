@@ -12,7 +12,7 @@ export function initialLanguage(storage){
 }
 
 const labels={
-  "Меднояр 2.1 · Последний звонарь": "Mednoyar 2.1 · The Last Bell Ringer",
+  "Меднояр 2.2 · Последний звонарь": "Mednoyar 2.2 · The Last Bell Ringer",
   "Рубите дозорных, верните голоса трёх колоколов и поднимите город из воды. Изометрическая ролевая игра о последнем звонаре.": "Fight through the watch, restore three bells and raise the city from the flood in this isometric action RPG.",
   "Загрузить летопись": "Import Chronicle",
   "МЕДНОЯР": "MEDNOYAR",
@@ -25,7 +25,7 @@ const labels={
 export function renderPage(language){
   const tr=value=>language==='ru'?value:labels[value];
   document.documentElement.lang=language;
-  document.title=tr('Меднояр 2.1 · Последний звонарь');
+  document.title=tr('Меднояр 2.2 · Последний звонарь');
   document.querySelector('meta[name="description"]').content=tr('Рубите дозорных, верните голоса трёх колоколов и поднимите город из воды. Изометрическая ролевая игра о последнем звонаре.');
   document.getElementById('field').setAttribute('aria-label',tr('Меднояр'));
   document.getElementById('journey-file').setAttribute('aria-label',tr('Загрузить летопись'));

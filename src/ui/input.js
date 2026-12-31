@@ -1,3 +1,4 @@
+import {TouchPad} from './touch.js';
 import {screenVector,unit,dist} from '../math.js';
 import {safePoint} from '../game/rooms.js';
 const bindings={KeyU:'echo',KeyY:'companion',KeyT:'star',KeyL:'star',KeyV:'switch',Space:'roll',ShiftLeft:'roll',ShiftRight:'roll',KeyQ:'spell',KeyE:'ring',KeyF:'interact',KeyR:'potion',KeyK:'tech',KeyX:'tech'};
@@ -7,14 +8,15 @@ export class Input {
   constructor(canvas,app){
     this.app=app;this.pointer={x:0,y:0};this.lastMouse=-10000;
     this.held=new Set();this.reset();
+    this.touch=new TouchPad(this,canvas);
     window.addEventListener('keydown',e=>this.key(e));
     window.addEventListener('keyup',e=>{this.held.delete(e.code);this.keys.delete(e.code);if(e.code==='Tab')app.ui.mapHeld=false;});
-    window.addEventListener('pointerup',e=>{if(e.button===0)this.attack=false;});
-    window.addEventListener('pointercancel',()=>this.reset());
-    canvas.addEventListener('pointermove',e=>this.aim(e));
+    window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&e.button===0)this.attack=false;});
+    window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')this.reset();});
+    canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')this.aim(e);});
     canvas.addEventListener('contextmenu',e=>e.preventDefault());
     canvas.addEventListener('pointerdown',e=>{
-      if(app.overlay||app.run.modal||app.photo)return;
+      if(e.pointerType==='touch'||app.overlay||app.run.modal||app.photo)return;
       if(e.button!==0&&e.button!==2)return;
       e.preventDefault();
       if(!app.run.started){app.start();return;}
@@ -66,11 +68,12 @@ export class Input {
     this.walkUntil=g.time+7.88;
   }
   reset(release=false){
+    this.touch?.reset();
     if(release)this.held.clear();
     // Preserve held movement and auto-attack through a talent choice. One-shot
     // commands and mouse buttons are always released when a panel changes.
     this.keys=new Set(this.held);this.queue={};this.attack=false;this.walk=null;this.hover=null;
-    this.lastMouse=-10000;this.stick=null;
+    this.lastMouse=-10000;this.stick=null;this.manualTap=false;
   }
   key(e){
     const a=this.app,g=a.run,k=e.code;
@@ -108,6 +111,7 @@ export class Input {
     if(!bindings[k]&&!moveKeys.includes(k)&&!auto.includes(k))return;
     e.preventDefault();
     if(e.repeat)return;
+    this.touch.enable(false);
     if(!g.started)a.start();
     if(moveKeys.includes(k)||auto.includes(k))this.held.add(k);
     this.keys.add(k);
@@ -121,8 +125,9 @@ export class Input {
     const m=this.stick||unit(x,z);
     const dir=screenVector(m.x,m.z);
     const command=this.queue;this.queue={};
-    const keyboard=pressed(...auto);
-    const mouse=this.attack||!keyboard&&performance.now()-this.lastMouse<3400;
+    const keyboard=pressed(...auto)||this.touch.has('skill:attack');
+    const manual=this.manualTap||this.touch.has('aim');this.manualTap=false;
+    const mouse=this.attack||manual||!keyboard&&performance.now()-this.lastMouse<3400;
     const g=this.app.run;
     if(this.walk&&(x||z||this.attack||keyboard||!g.clear||command.interact||command.roll||command.tech||g.time>this.walkUntil))this.walk=null;
     if(this.walk){
@@ -138,6 +143,6 @@ export class Input {
       }
     }
     if(!mouse||g.clear)this.hover=null;
-    return {...command,attack:!!(this.attack||keyboard||command.attack),aim:mouse&&!g.clear?this.target(g):null,mx:dir.x,mz:dir.z};
+    return {...command,attack:!!(this.attack||manual||keyboard||command.attack),aim:mouse&&!g.clear?this.target(g):null,mx:dir.x,mz:dir.z};
   }
 }

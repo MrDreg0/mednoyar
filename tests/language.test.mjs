@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {initialLanguage,languageKey,selectLanguage,tr,decimal,quote} from '../src/locale/index.js';
+import {initialLanguage,languageKey,selectLanguage,useTouch,tr,decimal,quote} from '../src/locale/index.js';
 import world from '../src/locale/world.js';
 import ui from '../src/locale/ui.js';
 import {landing,modalFor} from '../src/ui/menu.js';
@@ -116,6 +116,12 @@ test('English panels include every class, talent, gift, companion, stamp, route,
     g.modal=mode;
     const html=modalFor(a);
     assert.ok(html.length>50,mode);english(html,mode);
+    useTouch(true);
+    try{
+      const mobile=modalFor(a);
+      english(mobile,mode+' on touch');
+      assert.doesNotMatch(mobile,/<kbd>|\b(?:WASD|LMB|RMB|Esc|Space|Tab|[QETFUG])\b/,mode);
+    }finally{useTouch(false);}
     return html;
   };
   for(const mode of ['settings','help','character','portrait','chronicle','loot','bag','engrave','rescue','crossing',

@@ -5,6 +5,7 @@ import {makeRoom,nextRoutes} from '../src/game/rooms.js';
 import {chartBounds,floorPlan} from '../src/ui/chart.js';
 import {tr,selectLanguage} from '../src/locale/index.js';
 import {Input} from '../src/ui/input.js';
+import {TouchPad} from '../src/ui/touch.js';
 
 test('local chart fits every corner of all six layouts and the starting bridge',()=>{
   const rooms=[makeRoom()];
@@ -35,7 +36,8 @@ test('local chart fits every corner of all six layouts and the starting bridge',
 
 test('holding an attack through a talent selection does not buffer an action or stick after blur',()=>{
   const g={started:true,modal:'',clear:false};
-  const input=Object.assign(Object.create(Input.prototype),{held:new Set(),app:{run:g}});
+  const touch=Object.assign(Object.create(TouchPad.prototype),{enabled:false,fingers:new Map()});
+  const input=Object.assign(Object.create(Input.prototype),{held:new Set(),app:{run:g},touch});
   input.reset(true);
   for(const key of ['KeyD','KeyJ','KeyQ'])input.key({code:key,preventDefault(){}});
   g.modal='talent';input.reset();g.modal='';
